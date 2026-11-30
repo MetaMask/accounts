@@ -16,7 +16,13 @@ describe('InternalAccount', () => {
       address: 'GAKGOF5HPQSMKOJ6L4I2LNTLY6EERIRC7ZB6F7MOAXDLPZ7D5I4NZGNZ',
       scopes: ['stellar:pubnet', 'stellar:testnet'],
     },
+    {
+      type: 'xrpl:account',
+      address: 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh',
+      scopes: ['xrpl:0'],
+    },
   ])('should have the correct structure: %s', ({ type, address, scopes }) => {
+
     const account = {
       id: '606a7759-b0fb-48e4-9874-bab62ff8e7eb',
       address,

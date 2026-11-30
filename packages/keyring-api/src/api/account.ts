@@ -50,6 +50,19 @@ export enum XlmAccountType {
 }
 
 /**
+ * Supported XRPL account types.
+ *
+ * We currently model only the classic XRPL account (`r…` address).
+ * This excludes X-addresses (`X…`); use a classic address plus an optional
+ * destination tag instead.
+ *
+ * @see https://xrpl.org/docs/concepts/accounts/addresses
+ */
+export enum XrpAccountType {
+  Account = 'xrpl:account',
+}
+
+/**
  * A generic account type. It can be used to represent any account type that is
  * not covered by the other account types. It only applies to non-EVM chains.
  */
@@ -70,6 +83,7 @@ export type KeyringAccountType =
   | `${SolAccountType.DataAccount}`
   | `${TrxAccountType.Eoa}`
   | `${XlmAccountType.Account}`
+  | `${XrpAccountType.Account}`
   | `${AnyAccountType.Account}`;
 
 /**
@@ -85,8 +99,10 @@ export const KeyringAccountTypeStruct = enums([
   `${SolAccountType.DataAccount}`,
   `${TrxAccountType.Eoa}`,
   `${XlmAccountType.Account}`,
+  `${XrpAccountType.Account}`,
   `${AnyAccountType.Account}`,
 ]);
+
 
 /**
  * A struct which represents a Keyring account object. It is abstract enough to
@@ -114,8 +130,10 @@ export const KeyringAccountStruct = object({
     `${SolAccountType.DataAccount}`,
     `${TrxAccountType.Eoa}`,
     `${XlmAccountType.Account}`,
+    `${XrpAccountType.Account}`,
     `${AnyAccountType.Account}`,
   ]),
+
 
   /**
    * Account main address.
