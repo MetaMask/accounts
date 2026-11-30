@@ -20,7 +20,6 @@ import {
   XrpAccountType,
   XrpAccountStruct,
 } from '@metamask/keyring-api';
-
 import type { Infer, Struct } from '@metamask/superstruct';
 import { exactOptional, object, string, number } from '@metamask/superstruct';
 
@@ -31,7 +30,6 @@ export type InternalAccountType =
   | TrxAccountType
   | XlmAccountType
   | XrpAccountType;
-
 
 export const InternalAccountMetadataStruct = object({
   metadata: object({
@@ -102,7 +100,6 @@ export const InternalXrpAccountStruct = object({
 
 export type InternalEthEoaAccount = Infer<typeof InternalEthEoaAccountStruct>;
 
-
 export type InternalEthErc4337Account = Infer<
   typeof InternalEthErc4337AccountStruct
 >;
@@ -163,7 +160,6 @@ export type InternalAccountTypes =
   | InternalTrxEoaAccount
   | InternalXlmAccount
   | InternalXrpAccount;
-
 
 export const InternalAccountStruct = object({
   ...KeyringAccountStruct.schema,

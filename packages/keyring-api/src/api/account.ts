@@ -103,7 +103,6 @@ export const KeyringAccountTypeStruct = enums([
   `${AnyAccountType.Account}`,
 ]);
 
-
 /**
  * A struct which represents a Keyring account object. It is abstract enough to
  * be used with any blockchain. Specific blockchain account types should extend
@@ -133,7 +132,6 @@ export const KeyringAccountStruct = object({
     `${XrpAccountType.Account}`,
     `${AnyAccountType.Account}`,
   ]),
-
 
   /**
    * Account main address.

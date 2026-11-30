@@ -12,7 +12,6 @@ import {
   XrpScope,
   XrpAccountType,
 } from '@metamask/keyring-api';
-
 import type { CaipChainId, KeyringAccount } from '@metamask/keyring-api';
 import { isBtcMainnetAddress } from '@metamask/keyring-utils';
 import { is } from '@metamask/superstruct';
@@ -85,7 +84,6 @@ export function getScopesForAccountV1(
       return [XrpScope.Mainnet];
     }
     default:
-
       // We re-use EOA scopes if we don't know what to do for now.
       return [EthScope.Eoa];
   }

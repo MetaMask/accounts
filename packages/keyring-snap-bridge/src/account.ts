@@ -20,7 +20,6 @@ import {
   XrpAccountStruct,
   isEvmAccountType,
 } from '@metamask/keyring-api';
-
 import { assert, omit } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 
@@ -87,7 +86,6 @@ export function assertKeyringAccount<
       return account;
     }
     case AnyAccountType.Account: {
-
       assert(account, KeyringAccountStruct);
       return account;
     }

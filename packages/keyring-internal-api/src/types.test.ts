@@ -22,7 +22,6 @@ describe('InternalAccount', () => {
       scopes: ['xrpl:0'],
     },
   ])('should have the correct structure: %s', ({ type, address, scopes }) => {
-
     const account = {
       id: '606a7759-b0fb-48e4-9874-bab62ff8e7eb',
       address,

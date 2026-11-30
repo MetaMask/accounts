@@ -19,7 +19,6 @@ describe('types', () => {
       'rHb9CJAWyB4rj91VRWn',
       // X-address (not supported)
       'XVPcpSm47b1CZkf5AkKM9a84dQHe3m4sBhsrA4XtnBECTAc',
-
     ])('rejects invalid address: %s', (address) => {
       expect(() => XrpAddressStruct.assert(address)).toThrow(
         `Expected a value of type \`XrpAddress\`, but received: \`"${address}"\``,

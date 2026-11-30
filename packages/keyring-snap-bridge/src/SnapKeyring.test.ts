@@ -39,7 +39,6 @@ import {
   XrpAccountType,
   AccountCreationType,
 } from '@metamask/keyring-api';
-
 import { SnapManageAccountsMethod } from '@metamask/keyring-snap-sdk';
 import type { JsonRpcRequest } from '@metamask/keyring-utils';
 import { Messenger, MOCK_ANY_NAMESPACE } from '@metamask/messenger';
@@ -297,7 +296,6 @@ describe('SnapKeyring', () => {
     xrpAccount,
     anyGenericAccount,
   ] as const;
-
 
   const executionContext: KeyringExecutionContext = {
     chainId: '1',
@@ -1267,7 +1265,6 @@ describe('SnapKeyring', () => {
       });
 
       it('cannot delete an account owned by another Snap', async () => {
-
         await expect(
           keyring.handleKeyringSnapMessage('invalid-snap-id' as SnapId, {
             method: KeyringEvent.AccountDeleted,
@@ -1294,7 +1291,6 @@ describe('SnapKeyring', () => {
       });
 
       it('returns null when removing an account that does not exist', async () => {
-
         mockCallbacks.removeAccount.mockImplementation(async (address) => {
           await keyring.removeAccount(address);
         });
@@ -1514,7 +1510,6 @@ describe('SnapKeyring', () => {
   });
 
   describe('setSelectedAccounts', () => {
-
     beforeEach(() => {
       mockMessengerHandleRequest({
         [KeyringRpcMethod.SetSelectedAccounts]: () => null,
@@ -1558,7 +1553,6 @@ describe('SnapKeyring', () => {
           [xlmAccount.id]: { account: xlmAccount, snapId },
           [xrpAccount.id]: { account: xrpAccount, snapId },
           [anyGenericAccount.id]: { account: anyGenericAccount, snapId },
-
         },
       };
       const state = await keyring.serialize();
@@ -1640,7 +1634,6 @@ describe('SnapKeyring', () => {
       xlmAccount,
       xrpAccount,
     ])('migrates accounts v1: %s', async (expectedAccount: KeyringAccount) => {
-
       // A v1 account has no scopes, so remove it.
       const state = {
         accounts: {
@@ -1672,7 +1665,6 @@ describe('SnapKeyring', () => {
         expect(migrateAccountV1(expectedAccount)).toBe(expectedAccount);
       },
     );
-
 
     it('unknown v1 accounts scopes defaults to EOA scopes', () => {
       expect(getScopesForAccountV1(unknownAccount)).toStrictEqual([
@@ -2332,7 +2324,6 @@ describe('SnapKeyring', () => {
     });
 
     it('drops the per-snap wrapper when the last account for that Snap is removed', async () => {
-
       const isolatedKeyring = new SnapKeyring({
         messenger: mockSnapKeyringMessenger,
         callbacks: mockCallbacks,
