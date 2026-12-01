@@ -57,8 +57,7 @@ import { MFA_REQUIRED_CODE } from './types.js';
 import type {
   MoneyAccountSignatureRequest,
   MpcMoneyKeyring as MpcMoneyKeyringContract,
-  MpcMoneyKeyringAddressOnlyState,
-  MpcMoneyKeyringInitializedState,
+  MpcMoneyKeyringAccountState,
   MpcMoneyKeyringOpts,
   MpcMoneyKeyringSerializer,
   MpcMoneyKeyringState,
@@ -198,7 +197,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
 
   readonly #dkm: CL24DKM;
 
-  #state?: MpcMoneyKeyringInitializedState | MpcMoneyKeyringAddressOnlyState;
+  #state?: MpcMoneyKeyringAccountState;
 
   readonly #cloudURL: string;
 
@@ -296,6 +295,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       return;
     }
 
+    // Reject malformed address-only state instead of treating it as fresh state.
     if ('address' in state) {
       throw new Error('Invalid state');
     }
@@ -741,7 +741,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       const importedAddress = publicKeyToAddressHex(keyShare.publicKey);
       if (!equalAddresses(importedAddress, expectedAddress)) {
         throw new Error(
-          `MpcMoneyKeyring: imported key share address ${importedAddress} does not match ${expectedAddress}`,
+          'MpcMoneyKeyring: imported key share address does not match expected account',
         );
       }
     }

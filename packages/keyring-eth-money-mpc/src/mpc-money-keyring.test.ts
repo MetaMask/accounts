@@ -1398,7 +1398,7 @@ describe('MpcMoneyKeyring', () => {
       mockThresholdKeyFromJson.mockReturnValueOnce(makeThresholdKey());
 
       await expect(keyring.setup()).rejects.toThrow(
-        `MpcMoneyKeyring: imported key share address ${mockDerivedAddress} does not match ${otherAddress}`,
+        'MpcMoneyKeyring: imported key share address does not match expected account',
       );
       expect(mockRegisterClient).not.toHaveBeenCalled();
       expect(await keyring.serialize()).toStrictEqual({

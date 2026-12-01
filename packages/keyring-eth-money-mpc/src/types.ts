@@ -105,6 +105,22 @@ export type MpcMoneyKeyringAddressOnlyState = {
   address: Hex;
 };
 
+/**
+ * Internal state of a keyring that holds an account.
+ * An absent state (`undefined`) means the keyring has not been set up.
+ *
+ * State transitions during setup:
+ * - absent -> initialized: create or import a key share when MFA is available.
+ * - absent -> address-only: fetch the account address when MFA is unavailable.
+ * - address-only -> initialized: import the matching key share when MFA is available.
+ *
+ * An address-only state can be restored into an MFA-capable instance.
+ * Import must preserve the account address that the keyring already exposes.
+ */
+export type MpcMoneyKeyringAccountState =
+  | MpcMoneyKeyringInitializedState
+  | MpcMoneyKeyringAddressOnlyState;
+
 export type MpcMoneyKeyringSerializer = {
   thresholdKey: JsonSerializer<CL24ThresholdKey>;
   networkIdentity: JsonSerializer<CentrifugeIdentity>;
