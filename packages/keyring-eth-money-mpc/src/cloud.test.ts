@@ -452,6 +452,14 @@ describe('cloud helpers', () => {
       latestBackupEpoch: 2,
       activeEpoch: 1,
     });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://cloud.example/check-key-share',
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Authorization: 'Bearer token-1' },
+      }),
+    );
   });
 
   it('returns the latest share public key with the epochs', async () => {
