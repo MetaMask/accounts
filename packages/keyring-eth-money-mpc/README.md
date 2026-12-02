@@ -4,6 +4,34 @@ A Keyring for Ethereum money accounts that uses Multi-Party Computation (MPC) fo
 
 The default export is the V1 `MpcMoneyKeyring` implementation. A V2 adapter that wraps it is available from `@metamask/eth-money-mpc-keyring/v2`.
 
+## Atomic state updates
+
+`MpcMoneyKeyring` extends `AtomicKeyring` and requires an `updater` constructor option.
+Use a `KeyringController` version with atomic-keyring support and register an atomic builder that forwards the controller's updater:
+
+```typescript
+import type { KeyringBuilderContext } from '@metamask/keyring-controller';
+
+import { MpcMoneyKeyring } from '@metamask/eth-money-mpc-keyring';
+
+// options contains the remaining MpcMoneyKeyringOpts constructor options.
+const builder = Object.assign(
+  ({ update }: KeyringBuilderContext) =>
+    new MpcMoneyKeyring({ ...options, updater: update }),
+  { type: MpcMoneyKeyring.type, atomic: true as const },
+);
+```
+
+Setup, signing, rotation, and sync hold the keyring's own write lock, not the controller mutex.
+Share checks use a shared read lock.
+The controller mutex is acquired only for state commits through the updater.
+This includes address-only setup in read-only mode.
+The V2 adapter delegates to the same atomic V1 instance and needs no separate updater.
+
+`serialize` and `getAccounts` return the current state without waiting for network operations.
+Committed updates survive later operation errors. Existing serialized states remain compatible.
+Setup must still be called explicitly after registration, outside construction or vault restoration.
+
 ## MFA
 
 The backend decides which signature requests require MFA, using [`getMfaRequirement`](https://github.com/MetaMask/core/tree/main/packages/money-account-mfa-whitelist). The keyring doesn't check the request itself, so the backend can change its whitelist without a client update.

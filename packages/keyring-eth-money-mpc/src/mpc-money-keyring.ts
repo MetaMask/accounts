@@ -8,7 +8,7 @@ import type {
 } from '@metamask/eth-sig-util';
 import { hashEIP7702Authorization } from '@metamask/eth-sig-util';
 import { Purpose } from '@metamask/key-derivation-purposes';
-import { KeyRoot } from '@metamask/keyring-sdk';
+import { AtomicKeyring, KeyRoot } from '@metamask/keyring-sdk';
 import { CL24DKM, CL24ThresholdKeySerializer } from '@metamask/mfa-wallet-cl24';
 import type { CL24ThresholdKey } from '@metamask/mfa-wallet-cl24';
 import { Dkls23TssLib } from '@metamask/mfa-wallet-dkls23';
@@ -181,7 +181,10 @@ function shareBindings(
  *
  * The controller keyring type is `'MPC Money Keyring'`.
  */
-export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
+export class MpcMoneyKeyring
+  extends AtomicKeyring
+  implements MpcMoneyKeyringContract
+{
   /**
    * Keyring type registered with the controller.
    */
@@ -207,8 +210,6 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
 
   readonly #getPrimaryMnemonic: MpcMoneyKeyringOpts['getPrimaryMnemonic'];
 
-  #opQueue: Promise<void> = Promise.resolve();
-
   /**
    * Create a keyring bound to the given cloud and relayer endpoints.
    *
@@ -218,6 +219,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * @param opts - TSS libraries, backend URLs, and token callbacks.
    */
   constructor(opts: MpcMoneyKeyringOpts) {
+    super({ updater: opts.updater });
     this.isReadOnly = !opts.isMfaAvailable;
     this.#dkm = new CL24DKM(opts.cl24Lib);
     this.#tss = new Dkls23TssLib(opts.dkls23Lib);
@@ -320,7 +322,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * @returns Resolves when the keyring is initialized.
    */
   async setup(): Promise<void> {
-    return this.#serializeOp(async () => {
+    return this.withWriteLock(async () => {
       if (this.isReadOnly) {
         if (!this.#state) {
           await this.#setupAddressOnly();
@@ -360,10 +362,13 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       throw new Error('MpcMoneyKeyring: no MPC key for this profile');
     }
 
-    this.#state = {
+    const nextState: MpcMoneyKeyringAccountState = {
       status: 'address-only',
       address: publicKeyToAddressHex(hexToBytes(publicKey)),
     };
+    await this.update(() => {
+      this.#state = nextState;
+    });
   }
 
   /**
@@ -394,7 +399,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * @returns Resolves when rotation and activation complete.
    */
   async rotateKeyShares(): Promise<void> {
-    return this.#serializeOp(async () => {
+    return this.withWriteLock(async () => {
       const state = this.#assertState();
       const { netCreds, serverNetId, shareEpoch } = state;
       let { keyShare } = state;
@@ -453,7 +458,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
         epoch: nextEpoch,
       });
 
-      this.#applyKeyState({
+      await this.#applyKeyState({
         ...state,
         keyShare,
         shareEpoch: nextEpoch,
@@ -468,17 +473,19 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * @returns Whether all remote epochs match the local share epoch.
    */
   async checkKeyShare(): Promise<boolean> {
-    const { shareEpoch } = this.#assertState();
-    const token = await this.#getProfileToken();
-    const check = await checkKeyShareRemote({
-      baseURL: this.#cloudURL,
-      token,
+    return this.withReadLock(async () => {
+      const { shareEpoch } = this.#assertState();
+      const token = await this.#getProfileToken();
+      const check = await checkKeyShareRemote({
+        baseURL: this.#cloudURL,
+        token,
+      });
+      return (
+        check.latestShareEpoch === shareEpoch &&
+        check.latestBackupEpoch === shareEpoch &&
+        check.activeEpoch === shareEpoch
+      );
     });
-    return (
-      check.latestShareEpoch === shareEpoch &&
-      check.latestBackupEpoch === shareEpoch &&
-      check.activeEpoch === shareEpoch
-    );
   }
 
   /**
@@ -489,7 +496,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * @returns Resolves when the local share has been refreshed.
    */
   async syncKeyShare(): Promise<void> {
-    return this.#serializeOp(async () => {
+    return this.withWriteLock(async () => {
       const state = this.#assertState();
       const token = await this.#getProfileToken({ twoFactor: true });
       const { encryptedKeyShare, epoch } = await loadKeyShareBackup({
@@ -497,7 +504,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
         token,
       });
       const keyShare = await this.#decryptKeyShare(encryptedKeyShare);
-      this.#applyKeyState({
+      await this.#applyKeyState({
         ...state,
         keyShare,
         shareEpoch: epoch,
@@ -708,7 +715,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       epoch: INITIAL_SHARE_EPOCH,
     });
 
-    this.#applyKeyState({
+    await this.#applyKeyState({
       keyShare,
       netCreds,
       serverNetId,
@@ -752,7 +759,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       clientNetId: netCreds.partyId,
     });
 
-    this.#applyKeyState({
+    await this.#applyKeyState({
       keyShare,
       netCreds,
       serverNetId,
@@ -766,7 +773,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
     hash: Uint8Array,
     request: MoneyAccountSignatureRequest,
   ): Promise<Uint8Array> {
-    return this.#serializeOp(async () => {
+    return this.withWriteLock(async () => {
       const state = this.#assertState();
       const { keyShare, netCreds, serverNetId, shareEpoch } = state;
       let { tssSetup } = state;
@@ -822,7 +829,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
           bindings,
           tssSetup,
         );
-        this.#applyKeyState({ ...state, tssSetup });
+        await this.#applyKeyState({ ...state, tssSetup });
 
         let ethSignature: Uint8Array;
         try {
@@ -838,7 +845,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
           // Any error drops the cached TSS setup. A failed sign may have
           // consumed it, including a transport failure, so the next sign
           // rebuilds setup with the peer instead of reusing it.
-          this.#applyKeyState({ ...state, tssSetup: null });
+          await this.#applyKeyState({ ...state, tssSetup: null });
           throw error;
         }
         try {
@@ -946,27 +953,14 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
     }
   }
 
-  async #serializeOp<Result>(
-    operation: () => Promise<Result>,
-  ): Promise<Result> {
-    const previous = this.#opQueue;
-    let release!: () => void;
-    this.#opQueue = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await previous;
-    try {
-      return await operation();
-    } finally {
-      release();
-    }
-  }
-
-  #applyKeyState(state: MpcMoneyKeyringState): void {
-    this.#state = {
+  async #applyKeyState(state: MpcMoneyKeyringState): Promise<void> {
+    const nextState: MpcMoneyKeyringAccountState = {
       status: 'initialized',
       ...state,
     };
+    await this.update(() => {
+      this.#state = nextState;
+    });
   }
 
   #assertState(): MpcMoneyKeyringState {

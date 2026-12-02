@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { hashPersonalMessage } from '@ethereumjs/util';
-import { KeyRoot } from '@metamask/keyring-sdk';
+import { isAtomicKeyring, KeyRoot } from '@metamask/keyring-sdk';
+import type { AtomicUpdater } from '@metamask/keyring-sdk';
 import { bytesToHex } from '@metamask/utils';
 import type { Hex, Json } from '@metamask/utils';
 
@@ -28,6 +29,11 @@ const mockCheckKeyShare = jest.fn();
 const mockSetActiveEpoch = jest.fn();
 const mockLoadKeyShareBackup = jest.fn();
 let lastNetworkManagerOptions: Record<string, unknown> | undefined;
+let committedStates: Json[] = [];
+const mockUpdater = jest.fn<
+  ReturnType<AtomicUpdater>,
+  Parameters<AtomicUpdater>
+>();
 
 const mockDerivedAddress = '0x1111111111111111111111111111111111111111' as Hex;
 const mockSessionNonce =
@@ -172,6 +178,19 @@ const makeSerializedState = (overrides: Record<string, unknown> = {}) => ({
 const encodeText = (value: string): Uint8Array =>
   new TextEncoder().encode(value);
 
+/**
+ * Create a gate for controlling an asynchronous operation in a test.
+ *
+ * @returns A promise and a function that resolves it.
+ */
+function createGate(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
+}
+
 const makeRootSession = (statusPayload = 'data persisted') => {
   const session = {
     sendMessage: jest.fn(),
@@ -197,6 +216,7 @@ const makeKeyring = (
   isMfaAvailable = true,
 ) =>
   new MpcMoneyKeyring({
+    updater: mockUpdater,
     isMfaAvailable,
     cl24Lib: {} as never,
     dkls23Lib: {} as never,
@@ -216,6 +236,14 @@ const deserializeState = async (
 describe('MpcMoneyKeyring', () => {
   beforeEach(() => {
     lastNetworkManagerOptions = undefined;
+    committedStates = [];
+    mockUpdater.mockImplementation(async (keyring, action) => {
+      await action();
+      if (!(keyring instanceof MpcMoneyKeyring)) {
+        throw new Error('Unexpected keyring');
+      }
+      committedStates.push(await keyring.serialize());
+    });
 
     const mockedUtil = jest.requireMock('./util');
 
@@ -264,11 +292,175 @@ describe('MpcMoneyKeyring', () => {
     expect(keyring.type).toBe('MPC Money Keyring');
   });
 
+  describe('atomic updates', () => {
+    it('brands the keyring as atomic', () => {
+      expect(isAtomicKeyring(makeKeyring())).toBe(true);
+    });
+
+    it('hydrates state without invoking the updater', async () => {
+      const keyring = makeKeyring();
+      await deserializeState(keyring);
+
+      expect(mockUpdater).not.toHaveBeenCalled();
+    });
+
+    it('keeps snapshot reads available while a write waits for the network', async () => {
+      const keyring = makeKeyring();
+      await deserializeState(keyring);
+      const started = createGate();
+      const network = createGate();
+      mockLoadKeyShareBackup.mockImplementationOnce(async () => {
+        started.resolve();
+        await network.promise;
+        return {
+          encryptedKeyShare: encodeText('{}'),
+          epoch: 2,
+        };
+      });
+      mockThresholdKeyFromJson.mockReturnValueOnce(makeThresholdKey());
+
+      const sync = keyring.syncKeyShare();
+      await started.promise;
+      try {
+        expect(await keyring.serialize()).toStrictEqual(makeSerializedState());
+        expect(await keyring.getAccounts()).toStrictEqual([mockDerivedAddress]);
+        expect(mockUpdater).not.toHaveBeenCalled();
+      } finally {
+        network.resolve();
+        await sync;
+      }
+
+      expect(mockUpdater).toHaveBeenCalledWith(keyring, expect.any(Function));
+      expect(committedStates).toStrictEqual([
+        makeSerializedState({ shareEpoch: 2, tssSetup: null }),
+      ]);
+    });
+
+    it('does not expose a mutation before the updater runs its action', async () => {
+      const keyring = makeKeyring();
+      await deserializeState(keyring);
+      mockThresholdKeyFromJson.mockReturnValueOnce(makeThresholdKey());
+      const started = createGate();
+      const commit = createGate();
+      mockUpdater.mockImplementationOnce(async (_keyring, action) => {
+        started.resolve();
+        await commit.promise;
+        await action();
+      });
+
+      const sync = keyring.syncKeyShare();
+      await started.promise;
+      try {
+        expect(await keyring.serialize()).toStrictEqual(makeSerializedState());
+      } finally {
+        commit.resolve();
+        await sync;
+      }
+
+      expect(await keyring.serialize()).toStrictEqual(
+        makeSerializedState({ tssSetup: null }),
+      );
+    });
+
+    it('waits for a write before checking the resulting share epoch', async () => {
+      const keyring = makeKeyring();
+      await deserializeState(keyring);
+      const started = createGate();
+      const network = createGate();
+      mockLoadKeyShareBackup.mockImplementationOnce(async () => {
+        started.resolve();
+        await network.promise;
+        return { encryptedKeyShare: encodeText('{}'), epoch: 2 };
+      });
+      mockThresholdKeyFromJson.mockReturnValueOnce(makeThresholdKey());
+      mockCheckKeyShare.mockResolvedValueOnce({
+        latestShareEpoch: 2,
+        latestBackupEpoch: 2,
+        activeEpoch: 2,
+      });
+
+      const sync = keyring.syncKeyShare();
+      await started.promise;
+      const check = keyring.checkKeyShare();
+      expect(mockCheckKeyShare).not.toHaveBeenCalled();
+      network.resolve();
+      await sync;
+      expect(await check).toBe(true);
+    });
+
+    it('runs share checks in parallel without committing state', async () => {
+      const keyring = makeKeyring();
+      await deserializeState(keyring);
+      const bothStarted = createGate();
+      const network = createGate();
+      let started = 0;
+      mockCheckKeyShare.mockImplementation(async () => {
+        started += 1;
+        if (started === 2) {
+          bothStarted.resolve();
+        }
+        await network.promise;
+        return {
+          latestShareEpoch: 1,
+          latestBackupEpoch: 1,
+          activeEpoch: 1,
+        };
+      });
+
+      const first = keyring.checkKeyShare();
+      const second = keyring.checkKeyShare();
+      await bothStarted.promise;
+      network.resolve();
+
+      expect(await Promise.all([first, second])).toStrictEqual([true, true]);
+      expect(mockUpdater).not.toHaveBeenCalled();
+    });
+
+    it('propagates an updater rejection without starting TSS signing', async () => {
+      const keyring = makeKeyring();
+      await deserializeState(keyring);
+      const session = makeRootSession('signing completed');
+      mockCreateSession.mockResolvedValueOnce(session);
+      mockUpdater.mockRejectedValueOnce(new Error('Keyring detached'));
+
+      await expect(
+        keyring.signPersonalMessage(mockDerivedAddress, '0x1234'),
+      ).rejects.toThrow('Keyring detached');
+
+      expect(mockDklsSign).not.toHaveBeenCalled();
+      expect(session.disconnect).toHaveBeenCalledTimes(1);
+      expect(await keyring.serialize()).toStrictEqual(makeSerializedState());
+
+      // A rejected commit must release the keyring's write lock.
+      mockCreateSession.mockResolvedValueOnce(session);
+      await keyring.signPersonalMessage(mockDerivedAddress, '0x1234');
+      expect(mockDklsSign).toHaveBeenCalledTimes(1);
+    });
+
+    it('retains committed setup when network cleanup fails', async () => {
+      const keyring = makeKeyring();
+      await deserializeState(keyring, makeSerializedState({ tssSetup: null }));
+      const session = makeRootSession('signing completed');
+      session.disconnect.mockRejectedValueOnce(new Error('Disconnect failed'));
+      mockCreateSession.mockResolvedValueOnce(session);
+
+      await expect(
+        keyring.signPersonalMessage(mockDerivedAddress, '0x1234'),
+      ).rejects.toThrow('Disconnect failed');
+
+      expect(committedStates).toStrictEqual([
+        makeSerializedState({ tssSetup: '0x010203' }),
+      ]);
+      expect(await keyring.serialize()).toStrictEqual(committedStates[0]);
+    });
+  });
+
   it('wires network manager options', () => {
     const transportToken = jest.fn().mockResolvedValue('transport-token');
     const webSocket = { send: jest.fn() };
 
     const keyring = new MpcMoneyKeyring({
+      updater: mockUpdater,
       isMfaAvailable: true,
       cl24Lib: {} as never,
       dkls23Lib: {} as never,
@@ -451,6 +643,7 @@ describe('MpcMoneyKeyring', () => {
       shareEpoch: 1,
       tssSetup: '0x010203',
     });
+    expect(committedStates).toStrictEqual([await keyring.serialize()]);
   });
 
   it.each([
@@ -686,6 +879,7 @@ describe('MpcMoneyKeyring', () => {
       shareEpoch: mockShareEpoch,
       tssSetup: null,
     });
+    expect(committedStates).toStrictEqual([await keyring.serialize()]);
   });
 
   it('setup is a no-op when already initialized', async () => {
@@ -818,6 +1012,7 @@ describe('MpcMoneyKeyring', () => {
       shareEpoch: 2,
       tssSetup: null,
     });
+    expect(committedStates).toStrictEqual([await keyring.serialize()]);
   });
 
   it('checks whether local and backend epochs match', async () => {
@@ -1165,6 +1360,10 @@ describe('MpcMoneyKeyring', () => {
     expect(await keyring.serialize()).toStrictEqual(
       expect.objectContaining({ tssSetup: null }),
     );
+    expect(committedStates).toStrictEqual([
+      makeSerializedState(),
+      makeSerializedState({ tssSetup: null }),
+    ]);
   });
 
   it('serializes concurrent sign calls', async () => {
@@ -1192,7 +1391,7 @@ describe('MpcMoneyKeyring', () => {
     expect(maxInFlight).toBe(1);
   });
 
-  it('serializes sign, rotate, and sync on one op queue', async () => {
+  it('serializes sign, rotate, and sync with the write lock', async () => {
     const keyring = makeKeyring();
     await deserializeState(keyring);
 
@@ -1451,6 +1650,7 @@ describe('MpcMoneyKeyring', () => {
       expect(await keyring.serialize()).toStrictEqual({
         address: mockDerivedAddress,
       });
+      expect(committedStates).toStrictEqual([{ address: mockDerivedAddress }]);
     });
 
     it.each([
