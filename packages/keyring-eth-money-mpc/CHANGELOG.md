@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** Convert `MpcMoneyKeyring` to `AtomicKeyring` and require an `updater` constructor option ([#TODO](https://github.com/MetaMask/accounts/pull/TODO))
+  - Register an atomic builder with a controller that supports atomic keyrings and forward its updater.
+  - Run networking outside the controller mutex and persist runtime state changes through atomic updates, including read-only setup.
+  - Preserve existing serialized states and retain committed updates when an operation later fails.
+
 ## [0.5.0]
 
 ### Added

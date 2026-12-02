@@ -1,3 +1,4 @@
+import type { AtomicUpdater } from '@metamask/keyring-sdk';
 import type { EthKeyring } from '@metamask/keyring-utils';
 import type { CL24DKM, CL24ThresholdKey } from '@metamask/mfa-wallet-cl24';
 import type { Dkls23TssLib } from '@metamask/mfa-wallet-dkls23';
@@ -59,6 +60,10 @@ export type Cl24Lib = ConstructorParameters<typeof CL24DKM>[0];
 export type Dkls23Lib = ConstructorParameters<typeof Dkls23TssLib>[0];
 
 export type MpcMoneyKeyringOpts = {
+  /**
+   * Controller callback used to commit state changes to the vault.
+   */
+  updater: AtomicUpdater;
   /**
    * Whether the client can provide a 2FA profile token.
    *

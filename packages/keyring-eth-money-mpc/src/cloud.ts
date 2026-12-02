@@ -67,9 +67,8 @@ function readStruct<Schema>(
 }
 
 /**
- * Cloud HTTP calls must finish within this window. Keyring methods run under
- * the controller mutex, so a backend that never responds would block every
- * keyring operation until the client restarts.
+ * Bound cloud HTTP calls so an unresponsive backend does not indefinitely
+ * block subsequent operations on this keyring.
  */
 const CLOUD_REQUEST_TIMEOUT_MS = 30_000;
 
