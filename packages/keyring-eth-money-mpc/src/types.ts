@@ -59,6 +59,13 @@ export type Cl24Lib = ConstructorParameters<typeof CL24DKM>[0];
 export type Dkls23Lib = ConstructorParameters<typeof Dkls23TssLib>[0];
 
 export type MpcMoneyKeyringOpts = {
+  /**
+   * Whether the client can provide a 2FA profile token.
+   *
+   * When `false`, the keyring is read-only: `setup` only fetches the account
+   * address from the backend, and signing and share maintenance throw.
+   */
+  isMfaAvailable: boolean;
   cl24Lib: Cl24Lib;
   dkls23Lib: Dkls23Lib;
   cloudURL: string;
@@ -90,6 +97,30 @@ export type MpcMoneyKeyringInitializedState = {
   status: 'initialized';
 } & MpcMoneyKeyringState;
 
+/**
+ * Keyring state that knows the account address but holds no key share.
+ */
+export type MpcMoneyKeyringAddressOnlyState = {
+  status: 'address-only';
+  address: Hex;
+};
+
+/**
+ * Internal state of a keyring that holds an account.
+ * An absent state (`undefined`) means the keyring has not been set up.
+ *
+ * State transitions during setup:
+ * - absent -> initialized: create or import a key share when MFA is available.
+ * - absent -> address-only: fetch the account address when MFA is unavailable.
+ * - address-only -> initialized: import the matching key share when MFA is available.
+ *
+ * An address-only state can be restored into an MFA-capable instance.
+ * Import must preserve the account address that the keyring already exposes.
+ */
+export type MpcMoneyKeyringAccountState =
+  | MpcMoneyKeyringInitializedState
+  | MpcMoneyKeyringAddressOnlyState;
+
 export type MpcMoneyKeyringSerializer = {
   thresholdKey: JsonSerializer<CL24ThresholdKey>;
   networkIdentity: JsonSerializer<CentrifugeIdentity>;
@@ -101,10 +132,17 @@ export type MpcMoneyKeyringSerializer = {
  */
 export type MpcMoneyKeyring = EthKeyring & {
   /**
-   * Run key generation or import.
+   * Whether the keyring was constructed without MFA. A read-only keyring
+   * exposes the account address but cannot sign.
+   */
+  readonly isReadOnly: boolean;
+
+  /**
+   * Run key generation or import, or only fetch the account address when the
+   * keyring is read-only.
    *
-   * The mode is inferred from the backend: import when a key share or
-   * backup exists for the profile, create otherwise.
+   * The mode is inferred from the backend: import when an active key exists
+   * for the profile, create otherwise.
    */
   setup(): Promise<void>;
 
