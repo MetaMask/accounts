@@ -9,10 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.0]
 
-### Uncategorized
-
-- chore(keyring-eth-money-mpc): fixup changelog ([#724](https://github.com/MetaMask/accounts/pull/724))
-
 ### Added
 
 - Add a read-only mode for clients without MFA ([#722](https://github.com/MetaMask/accounts/pull/722))
