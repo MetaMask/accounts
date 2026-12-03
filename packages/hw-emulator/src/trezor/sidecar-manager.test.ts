@@ -202,6 +202,52 @@ describe('TrezorSidecarManager', () => {
     expect(JSON.parse(response.body).error).toContain('exceeds');
   }, 20_000);
 
+  it('proxies origin-form targets to the bridge and rejects URL overrides', async () => {
+    const assetDir = await createAssetDir('iframe.html', '<html></html>');
+    const upstreamHits: string[] = [];
+    const upstream = http.createServer((req, res) => {
+      upstreamHits.push(req.url ?? '');
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{"ok":true}');
+    });
+    await new Promise<void>((resolve) => {
+      upstream.listen(21398, '127.0.0.1', () => resolve());
+    });
+    const manager = createSidecarManager({
+      assetDir,
+      corsProxyPort: 21408,
+      bridgeUrl: 'http://127.0.0.1:21398',
+    });
+    activeManager = manager;
+
+    try {
+      await manager.start();
+
+      const forwarded = await request(21408, {
+        path: '/bridge/ping?a=1',
+        method: 'GET',
+      });
+      expect(forwarded.status).toBe(200);
+      expect(upstreamHits).toStrictEqual(['/bridge/ping?a=1']);
+
+      // Absolute-form and protocol-relative targets would point the proxy at
+      // another origin if it resolved them; reject them instead.
+      for (const target of [
+        'http://example.com/steal',
+        '//example.com/steal',
+        '/\\example.com/steal',
+      ]) {
+        const response = await request(21408, { path: target, method: 'GET' });
+        expect(response.status).toBe(400);
+      }
+      expect(upstreamHits).toStrictEqual(['/bridge/ping?a=1']);
+    } finally {
+      await new Promise<void>((resolve) => {
+        upstream.close(() => resolve());
+      });
+    }
+  }, 15_000);
+
   it('blocks paths that escape the asset directory via prefix tricks', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sidecar-guard-'));
     const assetDir = path.join(root, 'assets');

@@ -100,7 +100,7 @@ async function bufferRequestBody(
 async function handleCorsRequest(
   req: http.IncomingMessage,
   res: http.ServerResponse,
-  upstream: string,
+  upstreamBase: URL,
 ): Promise<void> {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, CORS_RESPONSE_HEADERS);
@@ -108,6 +108,19 @@ async function handleCorsRequest(
     return;
   }
   try {
+    // Accept origin-form request targets only ("/path?query"). An absolute-form
+    // ("http://host/...") or protocol-relative ("//host/...") target must not
+    // be rewritten into a proxy request: fail closed instead.
+    const requestTarget = req.url ?? '/';
+    if (
+      !requestTarget.startsWith('/') ||
+      requestTarget.startsWith('//') ||
+      requestTarget.includes('\\')
+    ) {
+      res.writeHead(400, CORS_RESPONSE_HEADERS);
+      res.end(JSON.stringify({ error: 'invalid request target' }));
+      return;
+    }
     const body = await bufferRequestBody(req, MAX_PROXY_BODY_BYTES);
     if (body === null) {
       res.writeHead(413, CORS_RESPONSE_HEADERS);
@@ -133,7 +146,7 @@ async function handleCorsRequest(
     if (requestInit.method !== 'GET' && requestInit.method !== 'HEAD') {
       requestInit.body = new Uint8Array(body);
     }
-    const parsedIncomingUrl = new URL(req.url ?? '/', 'http://localhost');
+    const parsedIncomingUrl = new URL(requestTarget, 'http://localhost');
     let decodedPathname: string;
     try {
       decodedPathname = decodeURIComponent(parsedIncomingUrl.pathname);
@@ -157,10 +170,12 @@ async function handleCorsRequest(
       res.end(JSON.stringify({ error: 'path traversal is not allowed' }));
       return;
     }
-    const upstreamUrl = new URL(
-      `${normalizedPathname}${parsedIncomingUrl.search}`,
-      upstream,
-    );
+    // The upstream origin comes from the configured bridge only. Assigning the
+    // request path and query onto it cannot change the host, unlike resolving
+    // a caller-supplied string against the bridge URL.
+    const upstreamUrl = new URL(upstreamBase.origin);
+    upstreamUrl.pathname = normalizedPathname;
+    upstreamUrl.search = parsedIncomingUrl.search;
     const upstreamResponse = await fetch(upstreamUrl, requestInit);
     const responseBody = Buffer.from(await upstreamResponse.arrayBuffer());
     res.writeHead(upstreamResponse.status, {
@@ -179,11 +194,17 @@ async function createCorsProxy(
   port: number,
   upstream: string,
 ): Promise<http.Server> {
+  const upstreamBase = new URL(upstream);
+  if (upstreamBase.protocol !== 'http:' && upstreamBase.protocol !== 'https:') {
+    throw new TypeError(
+      `Unsupported bridge URL protocol: ${upstreamBase.protocol}`,
+    );
+  }
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       // handleCorsRequest handles its own errors (502 responses); the
       // trailing catch is a safety net for the error path itself.
-      handleCorsRequest(req, res, upstream).catch(() => undefined);
+      handleCorsRequest(req, res, upstreamBase).catch(() => undefined);
     });
     server.on('error', reject);
     server.listen(port, '127.0.0.1', () => {

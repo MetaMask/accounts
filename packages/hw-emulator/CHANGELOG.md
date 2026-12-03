@@ -68,5 +68,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Speculos TCP client enforces a 64 KB max response size; APDU fragmentation rejects payloads over the 16-bit length limit and reassembly detects declared-length overflow.
   - Control API validates inputs (`/button/press`, `/error/inject`) and returns 504 instead of an opaque 500 when signing auto-approval times out.
   - Error injection is applied atomically under a lock; GATT send failures propagate and reset cancels in-flight exchanges; `device.stop()` is idempotent; dependencies pinned (`bumble==0.0.233`, `aiohttp==3.14.3`, `click==8.4.2`).
+- The Trezor sidecar CORS proxy now only accepts origin-form request targets and builds the upstream URL from the configured bridge origin, so a caller-supplied path can no longer redirect the proxy at another host ([#560](https://github.com/MetaMask/accounts/pull/560))
 
 [Unreleased]: https://github.com/MetaMask/accounts/
