@@ -16,7 +16,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Architecture } from './types';
 import type { Platform } from './types';
 
-const DEFAULT_VERSION = '0.25.13';
+const DEFAULT_VERSION = '0.27.8';
 const DEFAULT_REPO = 'MetaMask/accounts';
 
 /**

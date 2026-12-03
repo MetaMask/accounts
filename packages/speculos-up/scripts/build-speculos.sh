@@ -10,13 +10,13 @@ set -euo pipefail
 #
 # Usage: ./scripts/build-speculos.sh [version] [arch...]
 #
-#   version  Speculos pip version (default: 0.25.13)
+#   version  Speculos pip version (default: 0.27.8)
 #   arch     amd64 and/or arm64 (macOS only; ignored on Linux)
 #
 # Produces in dist-build/:
 #   speculos-v<version>-linux-<arch>.tar.gz
 
-VERSION="${1:-0.25.13}"
+VERSION="${1:-0.27.8}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [[ "$(uname -s)" != "Linux" ]]; then
@@ -47,7 +47,10 @@ PYINSTALLER_VERSION="6.14.1"
 
 python3 -m venv "${DIST_DIR}/venv"
 source "${DIST_DIR}/venv/bin/activate"
-pip install --quiet "speculos==${VERSION}" "pyinstaller==${PYINSTALLER_VERSION}"
+pip install --quiet "speculos==${VERSION}" "pyinstaller==${PYINSTALLER_VERSION}" backports.tarfile
+
+# 0.27 moved imports into speculos/__init__.py, so it cannot be the entry script.
+printf 'from speculos.main import main\nmain()\n' > "${DIST_DIR}/speculos-entry.py"
 
 pyinstaller \
   --onefile \
@@ -57,10 +60,11 @@ pyinstaller \
   --specpath "${DIST_DIR}" \
   --noupx \
   --collect-all speculos \
-  "$(python3 -c 'import speculos; print(speculos.__file__)')"
+  "${DIST_DIR}/speculos-entry.py"
 
 echo "[build] Binary created at: ${DIST_DIR}/speculos"
 ls -lh "${DIST_DIR}/speculos"
+"${DIST_DIR}/speculos" --help > /dev/null
 
 TAR_NAME="speculos-v${VERSION}-linux-${HOST_ARCH}.tar.gz"
 tar -czf "${DIST_DIR}/${TAR_NAME}" -C "${DIST_DIR}" speculos

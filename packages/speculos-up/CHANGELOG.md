@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Bump the bundled Speculos binary from `0.25.13` to `0.27.8` and update the build scripts, CI workflow, and docs to match ([#560](https://github.com/MetaMask/accounts/pull/560))
+  - The release builds now start `speculos.main` through a launcher script (0.27 moved imports into `speculos/__init__.py`), bundle `backports.tarfile` for `pkg_resources`, and smoke-test the binary with `--help`.
+  - The `@metamask/hw-emulator` Docker image stays pinned to `0.25.13`, the newest tag published at `ghcr.io/ledgerhq/speculos`.
+
 - **Breaking:** Remote downloads now require HTTPS and enforce SHA-256 verification against `bundled/checksums.json`; downloads fail closed on checksum mismatch or a missing checksum entry ([#560](https://github.com/MetaMask/accounts/pull/560))
   - `checkAndDownloadBinaries()` now takes a `packageDir` argument instead of optional per-binary checksums, downloads the archive to a temporary file, verifies its checksum, and only then extracts it
   - `http:` URLs and redirects that downgrade to `http:` are rejected

@@ -104,12 +104,12 @@ describe('speculos-up', () => {
     it('generates the correct URL', () => {
       const url = getBinaryArchiveUrl(
         'MetaMask/accounts',
-        '0.25.13',
+        '0.27.8',
         Platform.Linux,
         'amd64',
       );
       expect(url).toBe(
-        'https://github.com/MetaMask/accounts/releases/download/speculos-v0.25.13/speculos-v0.25.13-linux-amd64.tar.gz',
+        'https://github.com/MetaMask/accounts/releases/download/speculos-v0.27.8/speculos-v0.27.8-linux-amd64.tar.gz',
       );
     });
 
@@ -281,13 +281,13 @@ describe('speculos-up', () => {
     it('returns a path for a bundled archive that exists', () => {
       const packageDir = join(__dirname, '..');
       const result = getBundledArchivePath(
-        '0.25.13',
+        '0.27.8',
         Platform.Linux,
         Architecture.Amd64,
         packageDir,
       );
       expect(result).toMatch(
-        /bundled\/speculos-v0\.25\.13-linux-amd64\.tar\.gz$/u,
+        /bundled\/speculos-v0\.27\.8-linux-amd64\.tar\.gz$/u,
       );
     });
 
@@ -306,7 +306,7 @@ describe('speculos-up', () => {
   describe('getInstallDir', () => {
     it('includes version, platform, and arch', () => {
       const dir = getInstallDir();
-      expect(dir).toContain('speculos-0.25.13');
+      expect(dir).toContain('speculos-0.27.8');
       expect(dir).toContain('linux');
     });
 
@@ -315,7 +315,7 @@ describe('speculos-up', () => {
         cacheDir: '/tmp/test',
         arch: Architecture.Amd64,
       });
-      expect(dir).toBe('/tmp/test/speculos-0.25.13-linux-amd64');
+      expect(dir).toBe('/tmp/test/speculos-0.27.8-linux-amd64');
     });
 
     it('uses custom version and arch', () => {

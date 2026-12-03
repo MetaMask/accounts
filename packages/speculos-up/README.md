@@ -90,7 +90,7 @@ Removes cached installations. Only the default cache directory itself or paths i
 
 | Option     | Type           | Default                         | Description                        |
 | ---------- | -------------- | ------------------------------- | ---------------------------------- |
-| `version`  | string         | `'0.25.13'`                     | Speculos version to install.       |
+| `version`  | string         | `'0.27.8'`                      | Speculos version to install.       |
 | `repo`     | string         | `'MetaMask/accounts'`           | GitHub repo hosting releases.      |
 | `cacheDir` | string         | `~/.cache/metamask/speculos-up` | Custom cache directory.            |
 | `platform` | `Platform`     | `Platform.Linux`                | Target platform.                   |
@@ -120,10 +120,10 @@ On **macOS** (including Apple Silicon) or Windows, use Docker so PyInstaller run
 cd packages/speculos-up
 
 # Both linux-amd64 and linux-arm64 (arm64 is fast on M-series; amd64 uses emulation)
-./scripts/build-speculos-docker.sh 0.25.13
+./scripts/build-speculos-docker.sh 0.27.8
 
 # Single architecture
-./scripts/build-speculos-docker.sh 0.25.13 arm64
+./scripts/build-speculos-docker.sh 0.27.8 arm64
 ```
 
 Artifacts land in `packages/speculos-up/dist-build/`. Upload them to a GitHub release tagged `speculos-v<version>` on `MetaMask/accounts`.

@@ -6,14 +6,14 @@ set -euo pipefail
 #
 # Usage: ./scripts/build-speculos-docker.sh [version] [arch...]
 #
-#   version  Speculos pip version (default: 0.25.13)
+#   version  Speculos pip version (default: 0.27.8)
 #   arch     One or more of: amd64, arm64 (default: both)
 #
 # Produces in packages/speculos-up/dist-build/:
 #   speculos-v<version>-linux-amd64.tar.gz
 #   speculos-v<version>-linux-arm64.tar.gz
 
-DEFAULT_VERSION="0.25.13"
+DEFAULT_VERSION="0.27.8"
 # PyInstaller is pinned to an exact version so release builds are reproducible
 # and verifiable against bundled/checksums.json. speculos stays parameterized
 # via VERSION by design. Bump the pin deliberately, then rebuild both
@@ -29,13 +29,13 @@ Usage: ./scripts/build-speculos-docker.sh [version] [arch...]
 Build Linux ELF Speculos binaries with PyInstaller inside Docker.
 
 Arguments:
-  version  Speculos pip version (default: 0.25.13)
+  version  Speculos pip version (default: 0.27.8)
   arch     amd64 and/or arm64 (default: both)
 
 Examples:
   ./scripts/build-speculos-docker.sh
-  ./scripts/build-speculos-docker.sh 0.25.13 arm64
-  ./scripts/build-speculos-docker.sh 0.25.13 amd64 arm64
+  ./scripts/build-speculos-docker.sh 0.27.8 arm64
+  ./scripts/build-speculos-docker.sh 0.27.8 amd64 arm64
 
 Requires Docker. On Apple Silicon, linux/arm64 builds are fast; linux/amd64 uses emulation.
 EOF
@@ -131,11 +131,16 @@ python3 -m venv --system-site-packages /tmp/venv
 source /tmp/venv/bin/activate
 pip install --upgrade pip
 pip install "pyinstaller==${PYINSTALLER_VERSION}" "speculos==${SPECULOS_VERSION}" --no-deps
-pip install construct "flask>=2.0.0,<3.0.0" flask-restful flask-cors \
-  "jsonschema>=3.2.0,<4.18.0" mnemonic "pillow>=8.0.0,<11.0.0" \
-  pyelftools requests ledgered pygame altgraph packaging setuptools pyinstaller-hooks-contrib
+pip install "construct>=2.10.56,<3.0.0" "flask>=2.0.0,<3.0.0" \
+  "flask-restful>=0.3.9,<1.0" "flask-cors>=5.0.0,<7.0.0" \
+  "jsonschema>=3.2.0,<5.0.0" "mnemonic>=0.19,<1.0" \
+  "pillow>=13.0.0,<14.0.0" "pyelftools>=0.27,<1.0" \
+  "requests>=2.25.1,<3.0.0" "ledgered>=0.14.0" "pygame>=2.6.1,<3.0.0" \
+  backports.tarfile altgraph packaging setuptools pyinstaller-hooks-contrib
+printf "from speculos.main import main\nmain()\n" > /tmp/speculos-entry.py
 rm -rf build dist
 mkdir -p build dist
+# 0.27 moved imports into speculos/__init__.py, so it cannot be the entry script.
 pyinstaller \
   --onefile \
   --name speculos \
@@ -143,9 +148,10 @@ pyinstaller \
   --workpath build \
   --noupx \
   --collect-all speculos \
-  "$(python3 -c "import speculos; print(speculos.__file__)")"
+  /tmp/speculos-entry.py
 file dist/speculos | tee /tmp/speculos-file.txt
 grep -Fq "${FILE_ARCH}" /tmp/speculos-file.txt
+./dist/speculos --help > /dev/null
 ARCHIVE="/out/speculos-v${SPECULOS_VERSION}-linux-${TARGET_ARCH}.tar.gz"
 tar -czf "${ARCHIVE}" -C dist speculos
 ls -lh "${ARCHIVE}"
@@ -163,9 +169,11 @@ ls -lh "${ARCHIVE}"
       bash -lc '
 set -euo pipefail
 pip install --upgrade pip
-pip install "pyinstaller==${PYINSTALLER_VERSION}" "speculos==${SPECULOS_VERSION}"
+pip install "pyinstaller==${PYINSTALLER_VERSION}" "speculos==${SPECULOS_VERSION}" backports.tarfile
+printf "from speculos.main import main\nmain()\n" > /tmp/speculos-entry.py
 rm -rf build dist
 mkdir -p build dist
+# 0.27 moved imports into speculos/__init__.py, so it cannot be the entry script.
 pyinstaller \
   --onefile \
   --name speculos \
@@ -173,9 +181,10 @@ pyinstaller \
   --workpath build \
   --noupx \
   --collect-all speculos \
-  "$(python -c "import speculos; print(speculos.__file__)")"
+  /tmp/speculos-entry.py
 file dist/speculos | tee /tmp/speculos-file.txt
 grep -Fq "${FILE_ARCH}" /tmp/speculos-file.txt
+./dist/speculos --help > /dev/null
 ARCHIVE="/out/speculos-v${SPECULOS_VERSION}-linux-${TARGET_ARCH}.tar.gz"
 tar -czf "${ARCHIVE}" -C dist speculos
 ls -lh "${ARCHIVE}"

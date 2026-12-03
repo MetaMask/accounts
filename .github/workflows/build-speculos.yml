@@ -6,7 +6,7 @@ on:
       version:
         description: 'Speculos version to build'
         required: true
-        default: '0.25.13'
+        default: '0.27.8'
   push:
     tags:
       - 'speculos-v*'
@@ -37,10 +37,10 @@ jobs:
           elif [[ "${TAG_VERSION}" == speculos-v* ]]; then
             VERSION="${TAG_VERSION#speculos-v}"
           else
-            VERSION="0.25.13"
+            VERSION="0.27.8"
           fi
           if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::Invalid Speculos version '${VERSION}': expected MAJOR.MINOR.PATCH (e.g. 0.25.13)"
+            echo "::error::Invalid Speculos version '${VERSION}': expected MAJOR.MINOR.PATCH (e.g. 0.27.8)"
             exit 1
           fi
           printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
@@ -60,11 +60,16 @@ jobs:
       - name: Install speculos
         env:
           SPECULOS_VERSION: ${{ steps.version.outputs.version }}
-        run: pip install "speculos==${SPECULOS_VERSION}"
+        run: |
+          pip install "speculos==${SPECULOS_VERSION}"
+          # pkg_resources (bundled by PyInstaller) imports backports.tarfile at runtime.
+          pip install backports.tarfile
 
       - name: Build standalone binary
         run: |
           mkdir -p dist
+          # 0.27 moved imports into speculos/__init__.py, so it cannot be the entry script.
+          printf 'from speculos.main import main\nmain()\n' > speculos-entry.py
           pyinstaller \
             --onefile \
             --name speculos \
@@ -72,7 +77,10 @@ jobs:
             --workpath build \
             --noupx \
             --collect-all speculos \
-            "$(python -c 'import speculos; print(speculos.__file__)')"
+            speculos-entry.py
+
+      - name: Smoke test binary
+        run: ./dist/speculos --help > /dev/null
 
       - name: Verify binary architecture
         run: |

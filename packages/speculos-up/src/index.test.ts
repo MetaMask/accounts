@@ -35,7 +35,7 @@ jest.mock('./download', () => ({
   downloadToFile: jest.fn(),
 }));
 
-const ARCHIVE_NAME = 'speculos-v0.25.13-linux-amd64.tar.gz';
+const ARCHIVE_NAME = 'speculos-v0.27.8-linux-amd64.tar.gz';
 
 /**
  * Create a temp directory for test fixtures.
@@ -187,7 +187,7 @@ describe('index security paths', () => {
   describe('checkAndDownloadBinaries', () => {
     const mockedDownloadToFile = jest.mocked(downloadToFile);
     const downloadUrl = new URL(
-      `https://github.com/MetaMask/accounts/releases/download/speculos-v0.25.13/${ARCHIVE_NAME}`,
+      `https://github.com/MetaMask/accounts/releases/download/speculos-v0.27.8/${ARCHIVE_NAME}`,
     );
 
     let packageDir: string;
@@ -358,7 +358,7 @@ describe('index security paths', () => {
       await mkdir(cachePath, { recursive: true });
       await writeFile(
         join(cachePath, Binary.Speculos),
-        '#!/bin/sh\necho "speculos 0.25.13"\n',
+        '#!/bin/sh\necho "speculos 0.27.8"\n',
         { mode: 0o755 },
       );
       const binDir = join(tempDir, 'install-bin');
@@ -376,7 +376,7 @@ describe('index security paths', () => {
       // used, so this must work with only Node 22+ APIs.
       const sourceDir = join(tempDir, 'install-fallback-source');
       await mkdir(sourceDir, { recursive: true });
-      const payload = '#!/bin/sh\necho "speculos 0.25.13"\n';
+      const payload = '#!/bin/sh\necho "speculos 0.27.8"\n';
       await writeFile(join(sourceDir, Binary.Speculos), payload, {
         mode: 0o755,
       });
@@ -417,7 +417,7 @@ describe('index security paths', () => {
       await mkdir(installDir, { recursive: true });
       await writeFile(
         join(installDir, Binary.Speculos),
-        '#!/bin/sh\necho "speculos 0.25.13"\n',
+        '#!/bin/sh\necho "speculos 0.27.8"\n',
         { mode: 0o755 },
       );
 
