@@ -149,7 +149,9 @@ describe('SpeculosClient', () => {
 
   describe('connectWithRetry', () => {
     it('returns immediately if already connected', async () => {
-      const client = new SpeculosClient();
+      // A real emulator may be listening on the default APDU port, so use a
+      // port known to be closed.
+      const client = new SpeculosClient({ apduPort: await findFreePort() });
       await client
         .connectWithRetry({
           autoReconnect: false,

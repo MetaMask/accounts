@@ -177,7 +177,7 @@ export async function extractFromLocal(
       await Promise.allSettled([rm(tempDir, rmOpts), rm(dir, rmOpts)])
     )
       .filter((result) => result.status === 'rejected')
-      .map((result) => (result as PromiseRejectedResult).reason);
+      .map((result) => result.reason);
 
     if (rmErrors.length) {
       throw new Error(

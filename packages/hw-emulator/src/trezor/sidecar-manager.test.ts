@@ -97,11 +97,13 @@ describe('TrezorSidecarManager', () => {
     await manager.stop();
     expect(manager.isRunning()).toBe(false);
 
-    // After stop, the port should be closed (the exact error depends on
-    // the OS: connection refused, or reset if the socket lingers briefly)
-    await expect(request(ASSET_SERVER_PORT, { path: '/' })).rejects.toThrow(
-      /ECONNREFUSED|ECONNRESET/u,
-    );
+    // After stop the port should be closed: refused, or reset if the socket
+    // lingers briefly (a reset surfaces as "socket hang up", so match the code).
+    await expect(
+      request(ASSET_SERVER_PORT, { path: '/' }),
+    ).rejects.toMatchObject({
+      code: expect.stringMatching(/^ECONN(RESET|REFUSED)$/u),
+    });
   }, 10_000);
 
   it('rejects when the asset dir does not exist', async () => {
