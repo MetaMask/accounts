@@ -1,4 +1,3 @@
-import type { MoneyAccountSignatureRequest } from '@metamask/money-account-mfa-whitelist';
 import { bytesToBase64 } from '@metamask/utils';
 
 import {
@@ -12,6 +11,7 @@ import {
   sign,
   storeKeyShareBackup,
 } from './cloud.js';
+import type { MoneyAccountSignatureRequest } from './types.js';
 
 describe('cloud helpers', () => {
   let fetchSpy: jest.SpyInstance;
@@ -452,6 +452,46 @@ describe('cloud helpers', () => {
       latestBackupEpoch: 2,
       activeEpoch: 1,
     });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://cloud.example/check-key-share',
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Authorization: 'Bearer token-1' },
+      }),
+    );
+  });
+
+  it('returns the latest share public key with the epochs', async () => {
+    okJson({
+      latestShareEpoch: 1,
+      latestBackupEpoch: 1,
+      activeEpoch: 1,
+      publicKey: '0x010203',
+    });
+
+    expect(
+      await checkKeyShare({
+        baseURL: 'https://cloud.example',
+        token: 'token-1',
+      }),
+    ).toStrictEqual({
+      latestShareEpoch: 1,
+      latestBackupEpoch: 1,
+      activeEpoch: 1,
+      publicKey: '0x010203',
+    });
+  });
+
+  it('rejects a public key that is not 0x-prefixed hex', async () => {
+    okJson({ activeEpoch: 1, publicKey: '010203' });
+
+    await expect(
+      checkKeyShare({
+        baseURL: 'https://cloud.example',
+        token: 'token-1',
+      }),
+    ).rejects.toThrow(/^Failed to check key share: bad response format$/u);
   });
 
   it('rejects key share epoch metadata with the wrong shape', async () => {

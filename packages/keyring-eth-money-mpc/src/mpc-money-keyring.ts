@@ -7,6 +7,8 @@ import type {
   EIP7702Authorization,
 } from '@metamask/eth-sig-util';
 import { hashEIP7702Authorization } from '@metamask/eth-sig-util';
+import { Purpose } from '@metamask/key-derivation-purposes';
+import { KeyRoot } from '@metamask/keyring-sdk';
 import { CL24DKM, CL24ThresholdKeySerializer } from '@metamask/mfa-wallet-cl24';
 import type { CL24ThresholdKey } from '@metamask/mfa-wallet-cl24';
 import { Dkls23TssLib } from '@metamask/mfa-wallet-dkls23';
@@ -21,7 +23,6 @@ import {
   CentrifugeNetworkManager,
   createScopedSessionId,
 } from '@metamask/mfa-wallet-network';
-import type { MoneyAccountSignatureRequest } from '@metamask/money-account-mfa-whitelist';
 import {
   integer,
   is,
@@ -33,6 +34,7 @@ import {
 } from '@metamask/superstruct';
 import {
   bytesToHex,
+  HexAddressStruct,
   hexToBytes,
   JsonStruct,
   stringToBytes,
@@ -53,8 +55,9 @@ import {
 } from './cloud.js';
 import { MFA_REQUIRED_CODE } from './types.js';
 import type {
+  MoneyAccountSignatureRequest,
   MpcMoneyKeyring as MpcMoneyKeyringContract,
-  MpcMoneyKeyringInitializedState,
+  MpcMoneyKeyringAccountState,
   MpcMoneyKeyringOpts,
   MpcMoneyKeyringSerializer,
   MpcMoneyKeyringState,
@@ -88,6 +91,10 @@ const InitializedStorageStruct = type({
   serverNetId: nonempty(string()),
   shareEpoch: min(integer(), 1),
   tssSetup: nullable(string()),
+});
+
+const AddressOnlyStorageStruct = type({
+  address: HexAddressStruct,
 });
 
 /**
@@ -182,13 +189,15 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
 
   readonly type: string = mpcMoneyKeyringType;
 
+  readonly isReadOnly: boolean;
+
   readonly #networkManager: CentrifugeNetworkManager;
 
   readonly #tss: Dkls23TssLib;
 
   readonly #dkm: CL24DKM;
 
-  #state?: MpcMoneyKeyringInitializedState;
+  #state?: MpcMoneyKeyringAccountState;
 
   readonly #cloudURL: string;
 
@@ -196,9 +205,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
 
   readonly #getProfileToken: (opts?: ProfileTokenOpts) => Promise<string>;
 
-  readonly #isMfaRequired: MpcMoneyKeyringOpts['isMfaRequired'];
-
-  readonly #getBackupEncryptionKey: () => Promise<Uint8Array>;
+  readonly #getPrimaryMnemonic: MpcMoneyKeyringOpts['getPrimaryMnemonic'];
 
   #opQueue: Promise<void> = Promise.resolve();
 
@@ -211,6 +218,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * @param opts - TSS libraries, backend URLs, and token callbacks.
    */
   constructor(opts: MpcMoneyKeyringOpts) {
+    this.isReadOnly = !opts.isMfaAvailable;
     this.#dkm = new CL24DKM(opts.cl24Lib);
     this.#tss = new Dkls23TssLib(opts.dkls23Lib);
     this.#cloudURL = opts.cloudURL;
@@ -226,8 +234,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       ...(opts.webSocket === undefined ? {} : { websocket: opts.webSocket }),
     });
     this.#getProfileToken = opts.getProfileToken;
-    this.#isMfaRequired = opts.isMfaRequired;
-    this.#getBackupEncryptionKey = opts.getBackupEncryptionKey;
+    this.#getPrimaryMnemonic = opts.getPrimaryMnemonic;
   }
 
   /**
@@ -238,6 +245,10 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
   async serialize(): Promise<Json> {
     if (!this.#state) {
       return {};
+    }
+
+    if (this.#state.status === 'address-only') {
+      return { address: this.#state.address };
     }
 
     const { netCreds, keyShare, serverNetId, shareEpoch, tssSetup } =
@@ -278,12 +289,25 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
     if (hasInitializedFields(state)) {
       throw new Error('Invalid state');
     }
+
+    if (is(state, AddressOnlyStorageStruct)) {
+      this.#state = { status: 'address-only', address: state.address };
+      return;
+    }
+
+    // Reject malformed address-only state instead of treating it as fresh state.
+    if ('address' in state) {
+      throw new Error('Invalid state');
+    }
   }
 
   /**
    * Run key generation or import, inferring the mode from the backend:
    * import when an active epoch exists for the profile, create otherwise.
    * A pending share or backup is replaced by create.
+   *
+   * A read-only keyring only fetches the account address. A read/write keyring
+   * that holds only an address imports the share for that address.
    *
    * Serialized with sign, rotate and sync so overlapping `setup` calls run
    * setup once: the second call waits, sees the initialized state and returns.
@@ -297,16 +321,49 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    */
   async setup(): Promise<void> {
     return this.#serializeOp(async () => {
+      if (this.isReadOnly) {
+        if (!this.#state) {
+          await this.#setupAddressOnly();
+        }
+        return;
+      }
+
       if (this.#state?.status === 'initialized') {
         return;
       }
 
-      if (await this.#hasBackendKeyState()) {
+      if (this.#state?.status === 'address-only') {
+        await this.#setupImport(this.#state.address);
+      } else if (await this.#hasBackendKeyState()) {
         await this.#setupImport();
       } else {
         await this.#setupCreate();
       }
     });
+  }
+
+  /**
+   * Fetch the address of the active key without loading a key share.
+   *
+   * The backend reports the public key of the latest share, which may be
+   * pending. A pending share without an active epoch comes from an unfinished
+   * create that a later create replaces, so the address is only trusted when
+   * an active epoch exists. A pending rotation keeps the public key.
+   */
+  async #setupAddressOnly(): Promise<void> {
+    const token = await this.#getProfileToken();
+    const { activeEpoch, publicKey } = await checkKeyShareRemote({
+      baseURL: this.#cloudURL,
+      token,
+    });
+    if (activeEpoch === undefined || publicKey === undefined) {
+      throw new Error('MpcMoneyKeyring: no MPC key for this profile');
+    }
+
+    this.#state = {
+      status: 'address-only',
+      address: publicKeyToAddressHex(hexToBytes(publicKey)),
+    };
   }
 
   /**
@@ -477,11 +534,15 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * @returns The addresses of all accounts in the keyring.
    */
   async getAccounts(): Promise<Hex[]> {
-    if (!this.#state || this.#state.status !== 'initialized') {
+    if (!this.#state) {
       return [];
     }
 
-    return [this.#address()];
+    if (this.#state.status === 'address-only') {
+      return [this.#state.address];
+    }
+
+    return [publicKeyToAddressHex(this.#state.keyShare.publicKey)];
   }
 
   /**
@@ -656,7 +717,13 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
     });
   }
 
-  async #setupImport(): Promise<void> {
+  /**
+   * Import the active share from the backend backup.
+   *
+   * @param expectedAddress - Address the imported share must match, when the
+   * keyring already exposes an account.
+   */
+  async #setupImport(expectedAddress?: Hex): Promise<void> {
     const token = await this.#getProfileToken({ twoFactor: true });
     const netCreds = await this.#networkManager.createIdentity();
     const serverNetId = await getNetId({
@@ -669,6 +736,15 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       token,
     });
     const keyShare = await this.#decryptKeyShare(loaded.encryptedKeyShare);
+
+    if (expectedAddress !== undefined) {
+      const importedAddress = publicKeyToAddressHex(keyShare.publicKey);
+      if (!equalAddresses(importedAddress, expectedAddress)) {
+        throw new Error(
+          'MpcMoneyKeyring: imported key share address does not match expected account',
+        );
+      }
+    }
 
     await registerClient({
       baseURL: this.#cloudURL,
@@ -685,33 +761,6 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
     });
   }
 
-  /**
-   * Whether signing `request` requires MFA.
-   *
-   * A missing callback, or a thrown check, requires MFA.
-   *
-   * @param request - The signature request the hash was computed from.
-   * @param hash - The hash the keyring will sign.
-   * @returns Whether the profile token must include 2FA.
-   */
-  async #requiresMfa(
-    request: MoneyAccountSignatureRequest,
-    hash: Uint8Array,
-  ): Promise<boolean> {
-    if (this.#isMfaRequired === undefined) {
-      return true;
-    }
-
-    try {
-      return await this.#isMfaRequired(request, {
-        address: this.#address(),
-        hash: bytesToHex(hash),
-      });
-    } catch {
-      return true;
-    }
-  }
-
   async #signHash(
     address: Hex,
     hash: Uint8Array,
@@ -722,15 +771,14 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       const { keyShare, netCreds, serverNetId, shareEpoch } = state;
       let { tssSetup } = state;
 
-      const addr = this.#address();
+      const addr = publicKeyToAddressHex(keyShare.publicKey);
       if (!equalAddresses(address, addr)) {
         throw new Error(`account ${address} not found`);
       }
 
-      const mfaRequired = await this.#requiresMfa(request, hash);
-      let token = mfaRequired
-        ? await this.#getProfileToken({ twoFactor: true, challenge: hash })
-        : await this.#getProfileToken();
+      // The backend decides whether the request requires MFA, so only request
+      // a 2FA token once it responds with `mfa_required`.
+      let token = await this.#getProfileToken();
       let nonce = generateSessionNonce();
       let signResult = await startSign({
         baseURL: this.#cloudURL,
@@ -851,25 +899,51 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
     return this.#networkManager.createSession(netCreds, sessionId);
   }
 
+  async #deriveBackupEncryptionKey(): Promise<Uint8Array> {
+    const mnemonicBytes = await this.#getPrimaryMnemonic();
+    const mnemonic = new TextDecoder('utf-8', { fatal: true }).decode(
+      Uint8Array.from(mnemonicBytes),
+    );
+    const root = await KeyRoot.fromMnemonic({
+      mnemonic,
+    });
+    try {
+      return await root.deriveSecret({
+        purpose: Purpose.MoneyAccountMpcDeviceShareWrappingKey,
+        length: 32,
+      });
+    } finally {
+      root.destroy();
+    }
+  }
+
   async #encryptKeyShare(keyShare: CL24ThresholdKey): Promise<Uint8Array> {
-    const key = await this.#getBackupEncryptionKey();
-    const plaintext = new TextEncoder().encode(
-      JSON.stringify(this.#serializer.thresholdKey.toJson(keyShare)),
-    );
-    const iv = globalThis.crypto.getRandomValues(
-      new Uint8Array(AES_GCM_IV_LENGTH),
-    );
-    return encryptBytes(key, plaintext, iv);
+    const key = await this.#deriveBackupEncryptionKey();
+    try {
+      const plaintext = new TextEncoder().encode(
+        JSON.stringify(this.#serializer.thresholdKey.toJson(keyShare)),
+      );
+      const iv = globalThis.crypto.getRandomValues(
+        new Uint8Array(AES_GCM_IV_LENGTH),
+      );
+      return await encryptBytes(key, plaintext, iv);
+    } finally {
+      key.fill(0);
+    }
   }
 
   async #decryptKeyShare(
     encryptedKeyShare: Uint8Array,
   ): Promise<CL24ThresholdKey> {
-    const key = await this.#getBackupEncryptionKey();
-    const plaintext = await decryptBytes(key, encryptedKeyShare);
-    return this.#serializer.thresholdKey.fromJson(
-      JSON.parse(new TextDecoder().decode(plaintext)) as Json,
-    );
+    const key = await this.#deriveBackupEncryptionKey();
+    try {
+      const plaintext = await decryptBytes(key, encryptedKeyShare);
+      return this.#serializer.thresholdKey.fromJson(
+        JSON.parse(new TextDecoder().decode(plaintext)) as Json,
+      );
+    } finally {
+      key.fill(0);
+    }
   }
 
   async #serializeOp<Result>(
@@ -896,13 +970,15 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
   }
 
   #assertState(): MpcMoneyKeyringState {
-    if (!this.#state || this.#state.status !== 'initialized') {
+    if (this.isReadOnly) {
+      throw new Error('MpcMoneyKeyring: read-only, MFA is not available');
+    }
+    if (!this.#state) {
       throw new Error('Keyring not initialized');
     }
+    if (this.#state.status === 'address-only') {
+      throw new Error('MpcMoneyKeyring: no key share, run setup first');
+    }
     return this.#state;
-  }
-
-  #address(): Hex {
-    return publicKeyToAddressHex(this.#assertState().keyShare.publicKey);
   }
 }

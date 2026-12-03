@@ -1,5 +1,4 @@
 import type { PartyId } from '@metamask/mfa-wallet-interface';
-import type { MoneyAccountSignatureRequest } from '@metamask/money-account-mfa-whitelist';
 import type { Infer, Struct } from '@metamask/superstruct';
 import {
   exactOptional,
@@ -12,9 +11,10 @@ import {
   string,
   type,
 } from '@metamask/superstruct';
-import { base64ToBytes, bytesToBase64 } from '@metamask/utils';
+import { base64ToBytes, bytesToBase64, StrictHexStruct } from '@metamask/utils';
 
 import { MFA_REQUIRED_CODE } from './types.js';
+import type { MoneyAccountSignatureRequest } from './types.js';
 
 export type LoadKeyShareBackupResult = {
   encryptedKeyShare: Uint8Array;
@@ -31,6 +31,11 @@ const CheckKeyShareResponseStruct = type({
   latestShareEpoch: exactOptional(shareEpochStruct),
   latestBackupEpoch: exactOptional(shareEpochStruct),
   activeEpoch: exactOptional(shareEpochStruct),
+  /**
+   * Public key of the latest share: the pending share when one exists,
+   * otherwise the active share.
+   */
+  publicKey: exactOptional(StrictHexStruct),
 });
 
 export type CheckKeyShareResult = Infer<typeof CheckKeyShareResponseStruct>;
@@ -290,7 +295,7 @@ async function readJsonBody(response: Response): Promise<unknown> {
  *
  * @param opts - Request options.
  * @param opts.baseURL - MPC backend base URL.
- * @param opts.token - Profile token. 2FA is included when the client requires MFA.
+ * @param opts.token - Profile token. 2FA is included when the backend requires MFA.
  * @param opts.data - Message hash to sign.
  * @param opts.clientNetId - Client network id.
  * @param opts.nonce - Client session nonce.
@@ -400,7 +405,8 @@ export async function storeKeyShareBackup(opts: {
 }
 
 /**
- * Return the latest share/backup epochs and the active epoch from the backend.
+ * Return the latest share/backup epochs, the active epoch, and the latest
+ * share public key from the backend.
  *
  * @param opts - Request options.
  * @param opts.baseURL - MPC backend base URL.
@@ -412,10 +418,9 @@ export async function checkKeyShare(opts: {
   token: string;
 }): Promise<CheckKeyShareResult> {
   return readStruct(
-    await postJson(
+    await getJson(
       `${opts.baseURL}/check-key-share`,
       opts.token,
-      {},
       'Failed to check key share',
     ),
     CheckKeyShareResponseStruct,

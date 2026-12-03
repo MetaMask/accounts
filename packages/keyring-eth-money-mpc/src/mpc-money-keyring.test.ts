@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { hashPersonalMessage } from '@ethereumjs/util';
-import type { MoneyAccountSignatureRequest } from '@metamask/money-account-mfa-whitelist';
+import { KeyRoot } from '@metamask/keyring-sdk';
 import { bytesToHex } from '@metamask/utils';
 import type { Hex, Json } from '@metamask/utils';
 
@@ -36,7 +36,15 @@ const mockShareEpoch = 1;
 const mockTypedDataHash = new Uint8Array([9, 8, 7, 6]);
 const mockEthSignature = new Uint8Array(65);
 mockEthSignature[64] = 27;
-const mockBackupKey = new Uint8Array(32).fill(7);
+const mockMnemonic =
+  'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+const mockMnemonicBytes = Array.from(new TextEncoder().encode(mockMnemonic));
+const mockBackupKey = new Uint8Array(
+  Buffer.from(
+    '7a170689f3de32aec28c3aae69c8399b058a5ec3a7096b75b090bb2553a81307',
+    'hex',
+  ),
+);
 
 jest.mock('@metamask/mfa-wallet-cl24', () => {
   class MockCL24DKM {
@@ -185,20 +193,17 @@ const makeRootSession = (statusPayload = 'data persisted') => {
 
 const makeKeyring = (
   getProfileToken = jest.fn().mockResolvedValue('token'),
-  getBackupEncryptionKey = jest.fn().mockResolvedValue(mockBackupKey),
-  isMfaRequired?: (
-    request: MoneyAccountSignatureRequest,
-    context: { address: Hex; hash: Hex },
-  ) => Promise<boolean>,
+  getPrimaryMnemonic = jest.fn().mockResolvedValue(mockMnemonicBytes),
+  isMfaAvailable = true,
 ) =>
   new MpcMoneyKeyring({
+    isMfaAvailable,
     cl24Lib: {} as never,
     dkls23Lib: {} as never,
     cloudURL: 'https://cloud.example',
     relayerURL: 'https://relayer.example',
     getProfileToken,
-    getBackupEncryptionKey,
-    ...(isMfaRequired === undefined ? {} : { isMfaRequired }),
+    getPrimaryMnemonic,
   });
 
 const deserializeState = async (
@@ -264,12 +269,13 @@ describe('MpcMoneyKeyring', () => {
     const webSocket = { send: jest.fn() };
 
     const keyring = new MpcMoneyKeyring({
+      isMfaAvailable: true,
       cl24Lib: {} as never,
       dkls23Lib: {} as never,
       cloudURL: 'https://cloud.example',
       relayerURL: 'https://relayer.example',
       getProfileToken: jest.fn().mockResolvedValue('verifier-token'),
-      getBackupEncryptionKey: jest.fn().mockResolvedValue(mockBackupKey),
+      getPrimaryMnemonic: jest.fn().mockResolvedValue(mockMnemonicBytes),
       getTransportToken: transportToken,
       webSocket,
     });
@@ -351,8 +357,10 @@ describe('MpcMoneyKeyring', () => {
   });
 
   it('creates a key via setup when the backend has no key state', async () => {
+    const destroy = jest.spyOn(KeyRoot.prototype, 'destroy');
     const getProfileToken = jest.fn().mockResolvedValue('token');
-    const keyring = makeKeyring(getProfileToken);
+    const getPrimaryMnemonic = jest.fn().mockResolvedValue(mockMnemonicBytes);
+    const keyring = makeKeyring(getProfileToken, getPrimaryMnemonic);
     const rootSession = makeRootSession();
 
     mockCreateIdentity.mockResolvedValueOnce({ partyId: 'local-user' });
@@ -374,6 +382,13 @@ describe('MpcMoneyKeyring', () => {
 
     await keyring.setup();
 
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(getPrimaryMnemonic).toHaveBeenCalledWith();
+    expect(jest.requireMock('./util').encryptBytes).toHaveBeenCalledWith(
+      new Uint8Array(32),
+      expect.any(Uint8Array),
+      expect.any(Uint8Array),
+    );
     expect(getProfileToken).toHaveBeenCalledWith();
     expect(mockGetNetId).toHaveBeenCalledWith({
       baseURL: 'https://cloud.example',
@@ -436,6 +451,148 @@ describe('MpcMoneyKeyring', () => {
       shareEpoch: 1,
       tssSetup: '0x010203',
     });
+  });
+
+  it.each([
+    [
+      'callback failure',
+      async () => {
+        throw new Error('Mnemonic unavailable');
+      },
+      'Mnemonic unavailable',
+    ],
+    [
+      'invalid phrase',
+      async () => Array.from(encodeText('not a mnemonic')),
+      'Invalid mnemonic',
+    ],
+    ['invalid UTF-8', async () => [0xff], 'encoded data'],
+  ])(
+    'rejects backup recovery on %s without initializing',
+    async (_name, callback, error) => {
+      const getPrimaryMnemonic = jest.fn(callback);
+      const keyring = makeKeyring(undefined, getPrimaryMnemonic);
+      await expect(keyring.setup()).rejects.toThrow(error);
+      expect(await keyring.serialize()).toStrictEqual({});
+      expect(mockRegisterClient).not.toHaveBeenCalled();
+    },
+  );
+
+  it('recovers an authenticated backup using the primary mnemonic', async () => {
+    const destroy = jest.spyOn(KeyRoot.prototype, 'destroy');
+    const actualUtil = jest.requireActual<typeof import('./util')>('./util');
+    const encryptedKeyShare = await actualUtil.encryptBytes(
+      mockBackupKey,
+      encodeText(JSON.stringify({ recovered: true })),
+      new Uint8Array(12),
+    );
+    jest
+      .requireMock('./util')
+      .decryptBytes.mockImplementation(actualUtil.decryptBytes);
+    mockLoadKeyShareBackup.mockResolvedValue({ encryptedKeyShare, epoch: 1 });
+    mockCreateIdentity.mockResolvedValue({ partyId: 'restored-user' });
+    mockThresholdKeyFromJson.mockReturnValue(makeThresholdKey());
+    const keyring = makeKeyring();
+
+    await keyring.setup();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(mockThresholdKeyFromJson).toHaveBeenCalledWith({ recovered: true });
+    expect(await keyring.getAccounts()).toStrictEqual([mockDerivedAddress]);
+  });
+
+  it('rejects a backup encrypted with another primary mnemonic', async () => {
+    const actualUtil = jest.requireActual<typeof import('./util')>('./util');
+    const encryptedKeyShare = await actualUtil.encryptBytes(
+      mockBackupKey,
+      encodeText('{}'),
+      new Uint8Array(12),
+    );
+    jest
+      .requireMock('./util')
+      .decryptBytes.mockImplementation(actualUtil.decryptBytes);
+    mockLoadKeyShareBackup.mockResolvedValue({ encryptedKeyShare, epoch: 1 });
+    const getPrimaryMnemonic = jest
+      .fn()
+      .mockResolvedValue(
+        Array.from(
+          encodeText(
+            'legal winner thank year wave sausage worth useful legal winner thank yellow',
+          ),
+        ),
+      );
+    const keyring = makeKeyring(undefined, getPrimaryMnemonic);
+
+    await expect(keyring.setup()).rejects.toThrow('The operation failed');
+    expect(await keyring.serialize()).toStrictEqual({});
+    expect(mockRegisterClient).not.toHaveBeenCalled();
+  });
+
+  it('destroys the temporary root when backup key derivation fails', async () => {
+    const destroy = jest.spyOn(KeyRoot.prototype, 'destroy');
+    jest
+      .spyOn(KeyRoot.prototype, 'deriveSecret')
+      .mockRejectedValueOnce(new Error('Key derivation failed'));
+    const keyring = makeKeyring();
+
+    await expect(keyring.setup()).rejects.toThrow('Key derivation failed');
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(await keyring.serialize()).toStrictEqual({});
+    expect(mockRegisterClient).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['encryption', false],
+    ['encryption', true],
+    ['decryption', false],
+    ['decryption', true],
+  ] as const)(
+    'clears the wrapping key after %s (failure: %s)',
+    async (operation, fails) => {
+      const keyring = makeKeyring();
+      const mockedUtil = jest.requireMock<typeof import('./util')>('./util');
+      mockCreateIdentity.mockResolvedValueOnce({ partyId: 'local-user' });
+      const cryptoOperation = jest.mocked(
+        operation === 'encryption'
+          ? mockedUtil.encryptBytes
+          : mockedUtil.decryptBytes,
+      );
+      let wrappingKey: Uint8Array | undefined;
+      cryptoOperation.mockImplementationOnce(async (key, payload) => {
+        wrappingKey = key;
+        expect(key).toStrictEqual(mockBackupKey);
+        await Promise.resolve();
+        expect(key).toStrictEqual(mockBackupKey);
+        if (fails) {
+          throw new Error('Backup crypto failed');
+        }
+        return payload;
+      });
+
+      if (operation === 'encryption') {
+        mockCheckKeyShare.mockResolvedValueOnce({});
+        mockCreateSession.mockResolvedValueOnce(makeRootSession());
+        mockCreateKey.mockResolvedValueOnce(makeThresholdKey());
+      }
+
+      const result = await keyring.setup().catch((error: unknown) => error);
+
+      expect(result).toStrictEqual(
+        fails ? new Error('Backup crypto failed') : undefined,
+      );
+      expect(cryptoOperation).toHaveBeenCalledTimes(1);
+      expect(wrappingKey).toStrictEqual(new Uint8Array(32));
+    },
+  );
+
+  it('does not request the primary mnemonic for local state reads', async () => {
+    const getPrimaryMnemonic = jest.fn();
+    const keyring = makeKeyring(undefined, getPrimaryMnemonic);
+    await deserializeState(keyring);
+    await keyring.serialize();
+    await keyring.getAccounts();
+    expect(getPrimaryMnemonic).not.toHaveBeenCalled();
   });
 
   it('throws when create cannot activate an incomplete epoch', async () => {
@@ -505,6 +662,10 @@ describe('MpcMoneyKeyring', () => {
 
     await keyring.setup();
 
+    expect(jest.requireMock('./util').decryptBytes).toHaveBeenCalledWith(
+      new Uint8Array(32),
+      expect.any(Uint8Array),
+    );
     expect(mockCheckKeyShare).toHaveBeenCalledTimes(1);
     expect(mockStartCreateKey).not.toHaveBeenCalled();
     expect(mockLoadKeyShareBackup).toHaveBeenCalledWith({
@@ -721,10 +882,9 @@ describe('MpcMoneyKeyring', () => {
     );
     expect(signatureHex).toBe(bytesToHex(mockEthSignature));
     const messageHash = hashPersonalMessage(new TextEncoder().encode('hello'));
-    expect(getProfileToken).toHaveBeenCalledWith({
-      twoFactor: true,
-      challenge: messageHash,
-    });
+    expect(getProfileToken).toHaveBeenCalledTimes(1);
+    expect(getProfileToken).toHaveBeenCalledWith();
+    expect(mockStartSign).toHaveBeenCalledTimes(1);
     expect(mockStartSign).toHaveBeenCalledWith(
       expect.objectContaining({
         clientNetId: 'local-user',
@@ -805,10 +965,8 @@ describe('MpcMoneyKeyring', () => {
     );
 
     expect(signatureHex).toBe(bytesToHex(mockEthSignature));
-    expect(getProfileToken).toHaveBeenCalledWith({
-      twoFactor: true,
-      challenge: expectedHash,
-    });
+    expect(getProfileToken).toHaveBeenCalledTimes(1);
+    expect(getProfileToken).toHaveBeenCalledWith();
     expect(mockStartSign).toHaveBeenCalledWith(
       expect.objectContaining({
         clientNetId: 'local-user',
@@ -830,49 +988,8 @@ describe('MpcMoneyKeyring', () => {
     );
   });
 
-  it('skips MFA when the client allows the signature', async () => {
-    const getProfileToken = jest.fn().mockResolvedValue('token');
-    const isMfaRequired = jest.fn().mockResolvedValue(false);
-    const keyring = makeKeyring(getProfileToken, undefined, isMfaRequired);
-    await deserializeState(keyring);
-    mockCreateSession.mockResolvedValue(makeRootSession('signing completed'));
-
-    const messageHex = '0x68656c6c6f';
-    const messageHash = hashPersonalMessage(new TextEncoder().encode('hello'));
-    expect(
-      await keyring.signPersonalMessage(mockDerivedAddress, messageHex),
-    ).toBe(bytesToHex(mockEthSignature));
-
-    expect(isMfaRequired).toHaveBeenCalledWith(
-      {
-        method: 'signPersonalMessage',
-        address: mockDerivedAddress,
-        message: messageHex,
-      },
-      {
-        address: mockDerivedAddress,
-        hash: bytesToHex(messageHash),
-      },
-    );
-    expect(getProfileToken).toHaveBeenCalledTimes(1);
-    expect(getProfileToken).toHaveBeenCalledWith();
-    expect(mockStartSign).toHaveBeenCalledTimes(1);
-    expect(mockStartSign).toHaveBeenCalledWith(
-      expect.objectContaining({
-        token: 'token',
-        request: {
-          method: 'signPersonalMessage',
-          address: mockDerivedAddress,
-          message: messageHex,
-        },
-      }),
-    );
-  });
-
   it('signs a plain-text personal message as UTF-8', async () => {
-    const getProfileToken = jest.fn().mockResolvedValue('token');
-    const isMfaRequired = jest.fn().mockResolvedValue(false);
-    const keyring = makeKeyring(getProfileToken, undefined, isMfaRequired);
+    const keyring = makeKeyring();
     await deserializeState(keyring);
     mockCreateSession.mockResolvedValue(makeRootSession('signing completed'));
 
@@ -881,23 +998,20 @@ describe('MpcMoneyKeyring', () => {
       bytesToHex(mockEthSignature),
     );
 
-    expect(isMfaRequired).toHaveBeenCalledWith(
-      {
-        method: 'signPersonalMessage',
-        address: mockDerivedAddress,
-        message: '0x68656c6c6f',
-      },
-      {
-        address: mockDerivedAddress,
-        hash: bytesToHex(messageHash),
-      },
+    expect(mockStartSign).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: messageHash,
+        request: {
+          method: 'signPersonalMessage',
+          address: mockDerivedAddress,
+          message: '0x68656c6c6f',
+        },
+      }),
     );
   });
 
   it('signs an empty 0x personal message as empty hex', async () => {
-    const getProfileToken = jest.fn().mockResolvedValue('token');
-    const isMfaRequired = jest.fn().mockResolvedValue(false);
-    const keyring = makeKeyring(getProfileToken, undefined, isMfaRequired);
+    const keyring = makeKeyring();
     await deserializeState(keyring);
     mockCreateSession.mockResolvedValue(makeRootSession('signing completed'));
 
@@ -906,16 +1020,15 @@ describe('MpcMoneyKeyring', () => {
       bytesToHex(mockEthSignature),
     );
 
-    expect(isMfaRequired).toHaveBeenCalledWith(
-      {
-        method: 'signPersonalMessage',
-        address: mockDerivedAddress,
-        message: '0x',
-      },
-      {
-        address: mockDerivedAddress,
-        hash: bytesToHex(messageHash),
-      },
+    expect(mockStartSign).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: messageHash,
+        request: {
+          method: 'signPersonalMessage',
+          address: mockDerivedAddress,
+          message: '0x',
+        },
+      }),
     );
   });
 
@@ -924,11 +1037,7 @@ describe('MpcMoneyKeyring', () => {
       .fn()
       .mockResolvedValueOnce('session-token')
       .mockResolvedValueOnce('mfa-token');
-    const keyring = makeKeyring(
-      getProfileToken,
-      undefined,
-      jest.fn().mockResolvedValue(false),
-    );
+    const keyring = makeKeyring(getProfileToken);
     await deserializeState(keyring);
     mockCreateSession.mockResolvedValue(makeRootSession('signing completed'));
     mockStartSign
@@ -976,86 +1085,9 @@ describe('MpcMoneyKeyring', () => {
     );
   });
 
-  it('requires MFA when the client requires it', async () => {
-    const getProfileToken = jest.fn().mockResolvedValue('token');
-    const isMfaRequired = jest.fn().mockResolvedValue(true);
-    const keyring = makeKeyring(getProfileToken, undefined, isMfaRequired);
-    await deserializeState(keyring);
-    mockCreateSession.mockResolvedValue(makeRootSession('signing completed'));
-
-    const messageHash = hashPersonalMessage(new TextEncoder().encode('hello'));
-    await keyring.signPersonalMessage(mockDerivedAddress, '0x68656c6c6f');
-
-    expect(isMfaRequired).toHaveBeenCalledWith(
-      {
-        method: 'signPersonalMessage',
-        address: mockDerivedAddress,
-        message: '0x68656c6c6f',
-      },
-      {
-        address: mockDerivedAddress,
-        hash: bytesToHex(messageHash),
-      },
-    );
-    expect(getProfileToken).toHaveBeenCalledWith({
-      twoFactor: true,
-      challenge: messageHash,
-    });
-  });
-
-  it('requires MFA when the client check throws', async () => {
-    const getProfileToken = jest.fn().mockResolvedValue('token');
-    const keyring = makeKeyring(
-      getProfileToken,
-      undefined,
-      jest.fn().mockRejectedValue(new Error('mfa check failed')),
-    );
-    await deserializeState(keyring);
-    mockCreateSession.mockResolvedValue(makeRootSession('signing completed'));
-
-    await keyring.signPersonalMessage(mockDerivedAddress, '0x68656c6c6f');
-
-    expect(getProfileToken).toHaveBeenCalledWith({
-      twoFactor: true,
-      challenge: hashPersonalMessage(new TextEncoder().encode('hello')),
-    });
-  });
-
-  it('retries with a fresh 2FA token when the backend requires MFA for a 2FA token', async () => {
-    const getProfileToken = jest
-      .fn()
-      .mockResolvedValueOnce('session-token')
-      .mockResolvedValueOnce('mfa-token');
-    const keyring = makeKeyring(getProfileToken);
-    await deserializeState(keyring);
-    mockCreateSession.mockResolvedValue(makeRootSession('signing completed'));
-    mockStartSign
-      .mockResolvedValueOnce(MFA_REQUIRED_CODE)
-      .mockResolvedValueOnce('ok');
-
-    const messageHash = hashPersonalMessage(new TextEncoder().encode('hello'));
-    expect(
-      await keyring.signPersonalMessage(mockDerivedAddress, '0x68656c6c6f'),
-    ).toBe(bytesToHex(mockEthSignature));
-
-    expect(getProfileToken).toHaveBeenNthCalledWith(1, {
-      twoFactor: true,
-      challenge: messageHash,
-    });
-    expect(getProfileToken).toHaveBeenNthCalledWith(2, {
-      twoFactor: true,
-      challenge: messageHash,
-    });
-    expect(mockStartSign).toHaveBeenCalledTimes(2);
-  });
-
   it('throws when the MFA retry still returns mfa_required', async () => {
     const getProfileToken = jest.fn().mockResolvedValue('token');
-    const keyring = makeKeyring(
-      getProfileToken,
-      undefined,
-      jest.fn().mockResolvedValue(false),
-    );
+    const keyring = makeKeyring(getProfileToken);
     await deserializeState(keyring);
     mockStartSign.mockResolvedValue(MFA_REQUIRED_CODE);
 
@@ -1295,5 +1327,228 @@ describe('MpcMoneyKeyring', () => {
     ).rejects.toThrow(
       `getAppKeyAddress(${mockDerivedAddress}, example.com): not implemented`,
     );
+  });
+
+  describe('address-only state', () => {
+    const otherAddress = '0x2222222222222222222222222222222222222222' as Hex;
+
+    it('round-trips an address-only state', async () => {
+      const keyring = makeKeyring();
+
+      await keyring.deserialize({ address: mockDerivedAddress });
+
+      expect(await keyring.serialize()).toStrictEqual({
+        address: mockDerivedAddress,
+      });
+      expect(await keyring.getAccounts()).toStrictEqual([mockDerivedAddress]);
+      expect(await keyring.addAccounts()).toStrictEqual([mockDerivedAddress]);
+    });
+
+    it('rejects an address-only state with an invalid address', async () => {
+      const keyring = makeKeyring();
+
+      await expect(keyring.deserialize({ address: '0x1234' })).rejects.toThrow(
+        'Invalid state',
+      );
+    });
+
+    it('requires setup before signing', async () => {
+      const getProfileToken = jest.fn().mockResolvedValue('token');
+      const keyring = makeKeyring(getProfileToken);
+      await keyring.deserialize({ address: mockDerivedAddress });
+
+      await expect(
+        keyring.signPersonalMessage(mockDerivedAddress, '0x68656c6c6f'),
+      ).rejects.toThrow('MpcMoneyKeyring: no key share, run setup first');
+      expect(getProfileToken).not.toHaveBeenCalled();
+      expect(mockStartSign).not.toHaveBeenCalled();
+    });
+
+    it('imports the key share for the stored address on setup', async () => {
+      const getProfileToken = jest.fn().mockResolvedValue('token');
+      const keyring = makeKeyring(getProfileToken);
+      await keyring.deserialize({ address: mockDerivedAddress });
+      mockCreateIdentity.mockResolvedValueOnce({ partyId: 'imported-user' });
+      mockThresholdKeyFromJson.mockReturnValueOnce(makeThresholdKey());
+
+      await keyring.setup();
+
+      expect(getProfileToken).toHaveBeenCalledWith({ twoFactor: true });
+      expect(mockCheckKeyShare).not.toHaveBeenCalled();
+      expect(mockStartCreateKey).not.toHaveBeenCalled();
+      expect(mockRegisterClient).toHaveBeenCalledWith({
+        baseURL: 'https://cloud.example',
+        token: 'token',
+        clientNetId: 'imported-user',
+      });
+      expect(await keyring.getAccounts()).toStrictEqual([mockDerivedAddress]);
+      expect(await keyring.serialize()).toStrictEqual({
+        netCreds: { partyId: 'imported-user' },
+        keyShare: makeThresholdKey(),
+        serverNetId: 'cloud-user',
+        shareEpoch: mockShareEpoch,
+        tssSetup: null,
+      });
+    });
+
+    it('rejects an imported key share for another address', async () => {
+      const keyring = makeKeyring();
+      await keyring.deserialize({ address: otherAddress });
+      mockCreateIdentity.mockResolvedValueOnce({ partyId: 'imported-user' });
+      mockThresholdKeyFromJson.mockReturnValueOnce(makeThresholdKey());
+
+      await expect(keyring.setup()).rejects.toThrow(
+        'MpcMoneyKeyring: imported key share address does not match expected account',
+      );
+      expect(mockRegisterClient).not.toHaveBeenCalled();
+      expect(await keyring.serialize()).toStrictEqual({
+        address: otherAddress,
+      });
+    });
+  });
+
+  describe('read-only mode', () => {
+    const mockPublicKey = '0x04010203' as Hex;
+
+    const makeReadOnlyKeyring = (
+      getProfileToken = jest.fn().mockResolvedValue('token'),
+      getPrimaryMnemonic = jest.fn().mockResolvedValue(mockMnemonicBytes),
+    ) => makeKeyring(getProfileToken, getPrimaryMnemonic, false);
+
+    it('reports whether the keyring is read-only', () => {
+      expect(makeReadOnlyKeyring().isReadOnly).toBe(true);
+      expect(makeKeyring().isReadOnly).toBe(false);
+    });
+
+    it('fetches only the address on setup', async () => {
+      const getProfileToken = jest.fn().mockResolvedValue('token');
+      const getPrimaryMnemonic = jest.fn();
+      const keyring = makeReadOnlyKeyring(getProfileToken, getPrimaryMnemonic);
+      mockCheckKeyShare.mockResolvedValueOnce({
+        latestShareEpoch: mockShareEpoch,
+        latestBackupEpoch: mockShareEpoch,
+        activeEpoch: mockShareEpoch,
+        publicKey: mockPublicKey,
+      });
+
+      await keyring.setup();
+
+      expect(getProfileToken).toHaveBeenCalledTimes(1);
+      expect(getProfileToken).toHaveBeenCalledWith();
+      expect(mockCheckKeyShare).toHaveBeenCalledWith({
+        baseURL: 'https://cloud.example',
+        token: 'token',
+      });
+      expect(
+        jest.requireMock('./util').publicKeyToAddressHex,
+      ).toHaveBeenCalledWith(new Uint8Array([4, 1, 2, 3]));
+      expect(getPrimaryMnemonic).not.toHaveBeenCalled();
+      expect(mockCreateIdentity).not.toHaveBeenCalled();
+      expect(mockGetNetId).not.toHaveBeenCalled();
+      expect(mockStartCreateKey).not.toHaveBeenCalled();
+      expect(mockLoadKeyShareBackup).not.toHaveBeenCalled();
+      expect(await keyring.getAccounts()).toStrictEqual([mockDerivedAddress]);
+      expect(await keyring.serialize()).toStrictEqual({
+        address: mockDerivedAddress,
+      });
+    });
+
+    it.each([
+      ['no key', {}],
+      [
+        'only a pending share',
+        { latestShareEpoch: 1, latestBackupEpoch: 1, publicKey: mockPublicKey },
+      ],
+      [
+        'no public key',
+        { latestShareEpoch: 1, latestBackupEpoch: 1, activeEpoch: 1 },
+      ],
+    ])('throws on setup when the backend has %s', async (_name, check) => {
+      const keyring = makeReadOnlyKeyring();
+      mockCheckKeyShare.mockResolvedValueOnce(check);
+
+      await expect(keyring.setup()).rejects.toThrow(
+        'MpcMoneyKeyring: no MPC key for this profile',
+      );
+      expect(await keyring.serialize()).toStrictEqual({});
+      expect(await keyring.getAccounts()).toStrictEqual([]);
+    });
+
+    it.each([
+      ['an address-only state', { address: mockDerivedAddress }],
+      ['a full state', makeSerializedState()],
+    ])('setup is a no-op with %s', async (_name, state) => {
+      const keyring = makeReadOnlyKeyring();
+      await keyring.deserialize(state as unknown as Json);
+
+      await keyring.setup();
+
+      expect(mockCheckKeyShare).not.toHaveBeenCalled();
+      expect(mockLoadKeyShareBackup).not.toHaveBeenCalled();
+      expect(await keyring.serialize()).toStrictEqual(state);
+    });
+
+    it('keeps a full state without signing with it', async () => {
+      const keyring = makeReadOnlyKeyring();
+      const state = makeSerializedState();
+      await deserializeState(keyring, state);
+
+      expect(await keyring.getAccounts()).toStrictEqual([mockDerivedAddress]);
+      await expect(
+        keyring.signPersonalMessage(mockDerivedAddress, '0x68656c6c6f'),
+      ).rejects.toThrow('MpcMoneyKeyring: read-only, MFA is not available');
+      expect(await keyring.serialize()).toStrictEqual(state);
+    });
+
+    it.each([
+      [
+        'signPersonalMessage',
+        async (keyring: MpcMoneyKeyring) =>
+          keyring.signPersonalMessage(mockDerivedAddress, '0x68656c6c6f'),
+      ],
+      [
+        'signTypedData',
+        async (keyring: MpcMoneyKeyring) =>
+          keyring.signTypedData(
+            mockDerivedAddress,
+            [{ type: 'string', name: 'message', value: 'hello' }],
+            {},
+          ),
+      ],
+      [
+        'signEip7702Authorization',
+        async (keyring: MpcMoneyKeyring) =>
+          keyring.signEip7702Authorization(mockDerivedAddress, [
+            1,
+            '0x1234567890abcdef1234567890abcdef12345678',
+            1,
+          ]),
+      ],
+      [
+        'rotateKeyShares',
+        async (keyring: MpcMoneyKeyring) => keyring.rotateKeyShares(),
+      ],
+      [
+        'checkKeyShare',
+        async (keyring: MpcMoneyKeyring) => keyring.checkKeyShare(),
+      ],
+      [
+        'syncKeyShare',
+        async (keyring: MpcMoneyKeyring) => keyring.syncKeyShare(),
+      ],
+    ])('blocks %s before any network call', async (_name, operation) => {
+      const getProfileToken = jest.fn().mockResolvedValue('token');
+      const keyring = makeReadOnlyKeyring(getProfileToken);
+      await keyring.deserialize({ address: mockDerivedAddress });
+
+      await expect(operation(keyring)).rejects.toThrow(
+        'MpcMoneyKeyring: read-only, MFA is not available',
+      );
+      expect(getProfileToken).not.toHaveBeenCalled();
+      expect(mockCheckKeyShare).not.toHaveBeenCalled();
+      expect(mockStartSign).not.toHaveBeenCalled();
+      expect(mockStartRotateKeyShares).not.toHaveBeenCalled();
+      expect(mockLoadKeyShareBackup).not.toHaveBeenCalled();
+    });
   });
 });

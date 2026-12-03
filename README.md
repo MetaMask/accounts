@@ -29,6 +29,7 @@ This repository contains the following packages [^fn1]:
 - [`@metamask/eth-trezor-keyring`](packages/keyring-eth-trezor)
 - [`@metamask/hw-emulator`](packages/hw-emulator)
 - [`@metamask/hw-wallet-sdk`](packages/hw-wallet-sdk)
+- [`@metamask/key-derivation-purposes`](packages/key-derivation-purposes)
 - [`@metamask/keyring-api`](packages/keyring-api)
 - [`@metamask/keyring-internal-api`](packages/keyring-internal-api)
 - [`@metamask/keyring-internal-snap-client`](packages/keyring-internal-snap-client)
@@ -52,6 +53,7 @@ linkStyle default opacity:0.5
   account_api(["@metamask/account-api"]);
   hw_emulator(["@metamask/hw-emulator"]);
   hw_wallet_sdk(["@metamask/hw-wallet-sdk"]);
+  key_derivation_purposes(["@metamask/key-derivation-purposes"]);
   keyring_api(["@metamask/keyring-api"]);
   eth_hd_keyring(["@metamask/eth-hd-keyring"]);
   eth_ledger_bridge_keyring(["@metamask/eth-ledger-bridge-keyring"]);
@@ -87,6 +89,7 @@ linkStyle default opacity:0.5
   eth_money_keyring --> keyring_sdk;
   eth_money_keyring --> keyring_utils;
   eth_money_mpc_keyring --> account_api;
+  eth_money_mpc_keyring --> key_derivation_purposes;
   eth_money_mpc_keyring --> keyring_api;
   eth_money_mpc_keyring --> keyring_sdk;
   eth_money_mpc_keyring --> keyring_utils;
@@ -108,6 +111,7 @@ linkStyle default opacity:0.5
   keyring_internal_snap_client --> keyring_internal_api;
   keyring_internal_snap_client --> keyring_snap_client;
   keyring_internal_snap_client --> keyring_utils;
+  keyring_sdk --> key_derivation_purposes;
   keyring_sdk --> keyring_api;
   keyring_sdk --> keyring_utils;
   eth_snap_keyring --> keyring_internal_api;
