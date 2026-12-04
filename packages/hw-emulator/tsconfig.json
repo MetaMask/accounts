@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.packages.json",
+  "compilerOptions": {
+    "baseUrl": "./",
+    "moduleResolution": "NodeNext",
+    "skipLibCheck": true
+  },
+  "include": ["./src"],
+  "exclude": ["./dist/**/*"]
+}
