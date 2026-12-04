@@ -111,10 +111,8 @@ describe('extract', () => {
         join(sourceDir, 'speculos-hardlink'),
       );
       const archivePath = join(tempDir, 'hardlink.tar.gz');
-      // sync: skip tar's async pending-link path, which intermittently ends the
-      // gzip stream twice and fails the run with an unhandled ZlibError.
-      createTarArchive(
-        { cwd: sourceDir, file: archivePath, gzip: true, sync: true },
+      await createTarArchive(
+        { cwd: sourceDir, file: archivePath, gzip: true },
         ['.'],
       );
       const destination = join(tempDir, 'hardlink-dest');

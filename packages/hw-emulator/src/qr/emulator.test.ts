@@ -1,5 +1,5 @@
-import { Common, Hardfork } from '@ethereumjs/common';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { Common, Hardfork, Mainnet } from '@ethereumjs/common';
+import { createTx } from '@ethereumjs/tx';
 import type { TypedTransaction } from '@ethereumjs/tx';
 import type { AddressLike } from '@ethereumjs/util';
 import {
@@ -36,8 +36,11 @@ import type { SerializedUR } from './core/ur-synth';
 import { QrEmulator } from './emulator';
 import type { QrKeyringBridge } from './emulator';
 
-const common = new Common({ chain: 1, hardfork: Hardfork.SpuriousDragon });
-const londonCommon = new Common({ chain: 1, hardfork: Hardfork.London });
+const common = new Common({
+  chain: Mainnet,
+  hardfork: Hardfork.SpuriousDragon,
+});
+const londonCommon = new Common({ chain: Mainnet, hardfork: Hardfork.London });
 
 // Build a minimal valid eth-sign-request SerializedUR the way the keyring does.
 async function buildSignRequestUr(): Promise<SerializedUR> {
@@ -268,7 +271,7 @@ describe('QrEmulator', () => {
 
     it('signs a legacy transaction through the keyring and recovers the emulator address', async () => {
       const [address] = await keyring.addAccounts(1);
-      const tx = TransactionFactory.fromTxData(
+      const tx = createTx(
         {
           nonce: 1,
           gasPrice: 10_000_000_000,
@@ -291,7 +294,7 @@ describe('QrEmulator', () => {
 
     it('signs an EIP-1559 transaction through the keyring', async () => {
       const [address] = await keyring.addAccounts(1);
-      const tx = TransactionFactory.fromTxData(
+      const tx = createTx(
         {
           type: 2,
           nonce: 5,

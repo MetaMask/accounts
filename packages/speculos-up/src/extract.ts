@@ -1,17 +1,11 @@
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { createReadStream } from 'node:fs';
 // eslint-disable-next-line import-x/no-nodejs-modules
-import type { Stats } from 'node:fs';
-// eslint-disable-next-line import-x/no-nodejs-modules
 import { mkdir, rm, rename, stat } from 'node:fs/promises';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { join } from 'node:path';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import type { Readable } from 'node:stream';
-// eslint-disable-next-line import-x/no-nodejs-modules
-import { Transform } from 'node:stream';
-// eslint-disable-next-line import-x/no-nodejs-modules
-import { pipeline } from 'node:stream/promises';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { createGunzip } from 'node:zlib';
 import { extract as extractTar } from 'tar';
@@ -86,39 +80,45 @@ async function extractTarGzArchive(
   maxDecompressedBytes: number,
 ): Promise<void> {
   let decompressedBytes = 0;
-  const sizeLimitingStream = new Transform({
-    transform(chunk: Buffer, _encoding, callback): void {
-      decompressedBytes += chunk.length;
-      if (decompressedBytes > maxDecompressedBytes) {
-        callback(
-          new Error(
+
+  const gunzip = createGunzip();
+  // Forward source read errors into the gunzip stream so iteration rejects.
+  source.on('error', (error) => gunzip.destroy(error));
+  source.pipe(gunzip);
+
+  const decompressedChunks = (async function* (): AsyncGenerator<Buffer> {
+    try {
+      for await (const chunk of gunzip) {
+        decompressedBytes += chunk.length;
+        if (decompressedBytes > maxDecompressedBytes) {
+          throw new Error(
             `Archive decompressed size exceeds the allowed maximum of ${maxDecompressedBytes} bytes.`,
-          ),
-        );
-        return;
+          );
+        }
+        yield chunk;
       }
-      callback(null, chunk);
-    },
-  });
+    } finally {
+      gunzip.destroy();
+      source.destroy();
+    }
+  })();
 
   const unsafeEntries: UnsafeTarEntry[] = [];
-  const extraction = extractTar({
+  await extractTar({
     cwd: destinationDir,
+    input: decompressedChunks,
     strict: true,
     onwarn: (code, message) => {
       throw new Error(`tar extraction warning (${code}): ${message}`);
     },
-    filter: (entryPath: string, entry: Stats | ReadEntry): boolean => {
-      const entryType = 'type' in entry ? entry.type : 'File';
-      if (!isAllowedTarEntryType(entryType)) {
-        unsafeEntries.push({ path: entryPath, type: entryType });
+    filter: (entryPath: string, entry: ReadEntry): boolean => {
+      if (!isAllowedTarEntryType(entry.type)) {
+        unsafeEntries.push({ path: entryPath, type: entry.type });
         return false;
       }
       return true;
     },
   });
-
-  await pipeline(source, createGunzip(), sizeLimitingStream, extraction);
 
   const firstUnsafeEntry = unsafeEntries[0];
   if (firstUnsafeEntry !== undefined) {

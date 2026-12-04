@@ -68,7 +68,7 @@ export function startDownload(
   const MAX_REDIRECTS = options.maxRedirects ?? 5;
   const request = url.protocol === 'http:' ? httpRequest : httpsRequest;
   const stream = new DownloadStream();
-  request(url, options, (response) => {
+  request(url.toString(), options, (response) => {
     stream.once('close', () => {
       response.destroy();
     });
