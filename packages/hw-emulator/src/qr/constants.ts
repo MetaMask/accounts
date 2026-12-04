@@ -1,9 +1,9 @@
 /* eslint-disable no-restricted-globals -- Buffer is required for public-key-to-address derivation. */
 
 import { publicToAddress } from '@ethereumjs/util';
-import { mnemonicToSeedSync } from '@metamask/bip39';
 import { add0x, getChecksumAddress } from '@metamask/utils';
 import type { Hex } from '@metamask/utils';
+import { mnemonicToSeedSync } from 'ethereum-cryptography/bip39';
 import HdKey from 'hdkey';
 
 /**
@@ -60,7 +60,7 @@ export const QR_EMULATOR_FIRST_ADDRESS_PATH = `${QR_EMULATOR_ACCOUNT_DERIVATION_
  * @returns The EIP-55 checksum address.
  */
 export function deriveAddressFromSeed(seed: string, path: string): Hex {
-  const master = HdKey.fromMasterSeed(mnemonicToSeedSync(seed));
+  const master = HdKey.fromMasterSeed(Buffer.from(mnemonicToSeedSync(seed)));
   const child = master.derive(path);
   const address = Buffer.from(publicToAddress(child.publicKey, true)).toString(
     'hex',

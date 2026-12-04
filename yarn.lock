@@ -2660,7 +2660,6 @@ __metadata:
     "@lavamoat/allow-scripts": "npm:^5.1.1"
     "@lavamoat/preinstall-always-fail": "npm:^3.0.2"
     "@metamask/auto-changelog": "npm:^7.1.0"
-    "@metamask/bip39": "npm:^4.0.0"
     "@metamask/eth-qr-keyring": "npm:^3.0.2"
     "@metamask/eth-sig-util": "npm:^10.0.1"
     "@metamask/utils": "npm:^11.11.0"

@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-globals -- Buffer is required for HD-key and UR construction. */
 
-import { mnemonicToSeedSync } from '@metamask/bip39';
 import type { Hex } from '@metamask/utils';
+import { mnemonicToSeedSync } from 'ethereum-cryptography/bip39';
 import HdKey from 'hdkey';
 
 import {
@@ -62,7 +62,7 @@ export const DEFAULT_DESCRIPTOR_COUNT = 5;
  * @returns The master HDKey.
  */
 export function getMasterKey(seed: string = QR_EMULATOR_SEED): HdKey {
-  return HdKey.fromMasterSeed(mnemonicToSeedSync(seed));
+  return HdKey.fromMasterSeed(Buffer.from(mnemonicToSeedSync(seed)));
 }
 
 /**

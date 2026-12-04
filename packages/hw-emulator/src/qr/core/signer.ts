@@ -8,13 +8,13 @@ import {
   EthSignRequest,
   DataType,
 } from '@keystonehq/bc-ur-registry-eth';
-import { mnemonicToSeedSync } from '@metamask/bip39';
 import {
   personalSign,
   signTypedData,
   SignTypedDataVersion,
 } from '@metamask/eth-sig-util';
 import { add0x } from '@metamask/utils';
+import { mnemonicToSeedSync } from 'ethereum-cryptography/bip39';
 import { keccak256 } from 'ethereum-cryptography/keccak';
 import HdKey from 'hdkey';
 import { ecdsaSign } from 'secp256k1';
@@ -64,9 +64,9 @@ function bigIntToUnpaddedBytes(value: bigint): Buffer {
  */
 export function derivePrivateKey(seed: string, path: string): Buffer {
   const normalized = path.startsWith('m') ? path : `m/${path}`;
-  const child = HdKey.fromMasterSeed(mnemonicToSeedSync(seed)).derive(
-    normalized,
-  );
+  const child = HdKey.fromMasterSeed(
+    Buffer.from(mnemonicToSeedSync(seed)),
+  ).derive(normalized);
   return Buffer.from(child.privateKey);
 }
 
