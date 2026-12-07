@@ -7,6 +7,8 @@ module.exports = merge(
   baseConfig,
   {
     displayName: path.basename(__dirname),
+    // A crashing watchman makes Jest 30 find no tests and exit 0.
+    watchman: false,
     // Unlike the base config, index.ts contains real (security-relevant)
     // logic in this package, so its coverage is collected.
     coveragePathIgnorePatterns: [],

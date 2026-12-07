@@ -284,7 +284,7 @@ describe('QrEmulator', () => {
       );
       const signed = (await keyring.signTransaction(
         address as Hex,
-        tx,
+        tx as unknown as Parameters<typeof keyring.signTransaction>[1],
       )) as TypedTransaction;
       expect(signed.verifySignature()).toBe(true);
       expect(getChecksumAddress(signed.getSenderAddress().toString())).toBe(
@@ -311,7 +311,7 @@ describe('QrEmulator', () => {
       );
       const signed = (await keyring.signTransaction(
         address as Hex,
-        tx,
+        tx as unknown as Parameters<typeof keyring.signTransaction>[1],
       )) as TypedTransaction;
       expect(signed.verifySignature()).toBe(true);
       expect(getChecksumAddress(signed.getSenderAddress().toString())).toBe(

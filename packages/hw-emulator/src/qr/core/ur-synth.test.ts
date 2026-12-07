@@ -54,8 +54,10 @@ describe('QR UR synthesizer', () => {
       expect(descriptors).toHaveLength(5);
 
       const firstHdKey = descriptors[0]?.getHDKey();
-      expect(firstHdKey).toBeInstanceOf(CryptoHDKey);
-      expect(addressFromPublicKey((firstHdKey as CryptoHDKey).getKey())).toBe(
+      if (!firstHdKey) {
+        throw new Error('first descriptor has no HD key');
+      }
+      expect(addressFromPublicKey(firstHdKey.getKey())).toBe(
         QR_EMULATOR_ADDRESS,
       );
     });

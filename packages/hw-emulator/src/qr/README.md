@@ -97,7 +97,7 @@ const signature = await keyring.signPersonalMessage(address, '0x...');
 ### 3. `renderToY4m()` for Playwright E2E (Chrome fake-camera transport)
 
 Render an animated QR to a Y4M file and feed it to Chrome's fake camera. The
-production scanner, zxing decoder, and `@ngraveio/bc-ur` fountain decoder all
+production scanner, zxing decoder, and `@qntx/ur` fountain decoder all
 run unmodified.
 
 ```ts
@@ -133,7 +133,7 @@ const ur = await emulator.decodeQrScreenshots([
 
 | Package                          | Purpose                                                                           |
 | -------------------------------- | --------------------------------------------------------------------------------- |
-| `@ngraveio/bc-ur`                | BC-UR fountain codec (encoder + decoder).                                         |
+| `@qntx/ur`                       | BC-UR fountain codec (encoder + decoder).                                         |
 | `@keystonehq/bc-ur-registry-eth` | Typed UR construction (CryptoAccount, CryptoHDKey, EthSignRequest, ETHSignature). |
 | `qrcode-generator`               | Render fragment string → QR matrix.                                               |
 | `@zxing/library`                 | Decode QR PNG → fragment string (Node-side).                                      |

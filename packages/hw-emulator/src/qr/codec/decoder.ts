@@ -1,4 +1,6 @@
-import { UR, URDecoder } from '@ngraveio/bc-ur';
+/* eslint-disable no-restricted-globals -- Buffer is required for the reconstructed CBOR. */
+
+import { UrDecoder } from '@qntx/ur';
 
 import type { SerializedUR } from '../core/ur-synth';
 
@@ -20,10 +22,10 @@ function normalizePart(part: string): string {
  * exposes completion state.
  */
 export class FragmentDecoder {
-  readonly #decoder: URDecoder;
+  readonly #decoder: UrDecoder;
 
   constructor() {
-    this.#decoder = new URDecoder();
+    this.#decoder = new UrDecoder();
   }
 
   /**
@@ -31,18 +33,24 @@ export class FragmentDecoder {
    *
    * @param part - A BC-UR fragment string (any case).
    * @returns `true` if the fragment was accepted as new information.
+   * @throws If the fragment is rejected as invalid for this session.
    */
   receivePart(part: string): boolean {
-    return this.#decoder.receivePart(normalizePart(part));
+    const result = this.#decoder.receive(normalizePart(part));
+    if (result.status === 'rejected' || result.status === 'fatal') {
+      throw result.error;
+    }
+    return result.status === 'accepted';
   }
 
   /**
-   * Whether enough fragments have been received to reconstruct the UR.
+   * Whether decoding has finished, successfully or not.
    *
-   * @returns `true` once the fountain decoder has enough fragments.
+   * @returns `true` once the decoder is in a terminal state.
    */
   isComplete(): boolean {
-    return Boolean(this.#decoder.isComplete());
+    const { phase } = this.#decoder.state;
+    return phase === 'complete' || phase === 'failed';
   }
 
   /**
@@ -51,7 +59,7 @@ export class FragmentDecoder {
    * @returns `true` if decoding succeeded.
    */
   isSuccess(): boolean {
-    return Boolean(this.#decoder.isSuccess());
+    return this.#decoder.state.phase === 'complete';
   }
 
   /**
@@ -60,7 +68,7 @@ export class FragmentDecoder {
    * @returns The completion fraction.
    */
   getProgress(): number {
-    return this.#decoder.getProgress();
+    return this.#decoder.progress.ratio;
   }
 
   /**
@@ -70,15 +78,18 @@ export class FragmentDecoder {
    * @throws If decoding is not yet complete or failed.
    */
   resultUR(): SerializedUR {
-    if (!this.isSuccess()) {
+    const { state } = this.#decoder;
+    if (state.phase !== 'complete') {
       throw new Error(
-        this.isComplete()
+        state.phase === 'failed'
           ? 'BC-UR decoding failed: fragments complete but reconstruction failed'
           : 'BC-UR decoding failed: not yet complete',
       );
     }
-    const ur: UR = this.#decoder.resultUR();
-    return { type: ur.type, cbor: ur.cbor.toString('hex') };
+    return {
+      type: state.value.type,
+      cbor: Buffer.from(state.value.message).toString('hex'),
+    };
   }
 }
 

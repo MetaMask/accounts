@@ -74,7 +74,8 @@ describe('ApduBridge', () => {
       const firstBridge = new ApduBridge(new SpeculosClient(), 0);
       await firstBridge.start();
 
-      const firstAddress = getCapturedServers().at(-1)?.address();
+      const captured = getCapturedServers();
+      const firstAddress = captured[captured.length - 1]?.address();
       const port =
         firstAddress && typeof firstAddress === 'object'
           ? firstAddress.port
@@ -94,7 +95,8 @@ describe('ApduBridge', () => {
         .spyOn(console, 'log')
         .mockImplementation(() => undefined);
       await bridge.start();
-      const server = getCapturedServers().at(-1);
+      const captured = getCapturedServers();
+      const server = captured[captured.length - 1];
       expect(server).toBeDefined();
 
       const errorSpy = jest
@@ -115,7 +117,8 @@ describe('ApduBridge', () => {
     it('replies with an error for non-JSON messages', async () => {
       const bridge = new ApduBridge(new SpeculosClient(), 0);
       await bridge.start();
-      const address = getCapturedServers().at(-1)?.address();
+      const captured = getCapturedServers();
+      const address = captured[captured.length - 1]?.address();
       const port = address && typeof address === 'object' ? address.port : 0;
       expect(port).not.toBe(0);
 

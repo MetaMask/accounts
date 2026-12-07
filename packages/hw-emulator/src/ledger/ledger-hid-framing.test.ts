@@ -45,7 +45,7 @@ describe('ledger HID framing', () => {
     const decoder = createSession(0x0202);
     const results = frames.map((frame) => pushLedgerHidFrame(decoder, frame));
 
-    expect(results.at(-1)).toStrictEqual(apdu);
+    expect(results[results.length - 1]).toStrictEqual(apdu);
     // Only the final frame completes the APDU.
     expect(results.slice(0, -1).every((result) => result === null)).toBe(true);
   });

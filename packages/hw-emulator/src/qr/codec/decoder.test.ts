@@ -1,4 +1,4 @@
-import { URDecoder } from '@ngraveio/bc-ur';
+import { UR, URDecoder, UREncoder } from '@ngraveio/bc-ur';
 
 import {
   QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
@@ -72,6 +72,16 @@ describe('QR codec decoder', () => {
         raw.receivePart(fragment);
       }
       expect(raw.isComplete()).toBe(true);
+    });
+
+    it('decodes fragments produced by the raw bc-ur UREncoder', () => {
+      // The production QR keyring encodes with @ngraveio/bc-ur, so the
+      // emulator must be able to read its fountain parts too.
+      const ur = buildCryptoAccountUR(baseOptions);
+      const registryUR = new UR(Buffer.from(ur.cbor, 'hex'), ur.type);
+      const fragments = new UREncoder(registryUR, 50).encodeWhole();
+      expect(fragments.length).toBeGreaterThan(1);
+      expect(decodeFragments(fragments)).toStrictEqual(ur);
     });
 
     it('throws a clear error from resultUR before decoding completes', () => {

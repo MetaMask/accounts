@@ -1,18 +1,57 @@
 /* eslint-disable no-restricted-globals -- Buffer is required for UR reconstruction. */
 
-import { UR, UREncoder } from '@ngraveio/bc-ur';
+import { parseUrType, UrEncoder } from '@qntx/ur';
 
 import { QR_FRAGMENT_SIZE } from '../constants';
 import type { SerializedUR } from '../core/ur-synth';
 
 /**
- * Reconstruct a `@ngraveio/bc-ur` {@link UR} from a SerializedUR.
+ * A UR value in the shape the BC-UR registry expects: a type token plus the
+ * CBOR-encoded message.
+ */
+export type RegistryUR = {
+  /** The UR type token (e.g. `crypto-hdkey`). */
+  type: string;
+  /** The CBOR-encoded message bytes. */
+  cbor: Buffer;
+};
+
+/**
+ * Build a fountain encoder for a SerializedUR.
  *
  * @param ur - The SerializedUR (type + hex cbor).
- * @returns A bc-ur UR instance.
+ * @param fragmentSize - Maximum fragment length in bytes.
+ * @returns The encoder.
  */
-export function toRegistryUR(ur: SerializedUR): UR {
-  return new UR(Buffer.from(ur.cbor, 'hex'), ur.type);
+function createUrEncoder(ur: SerializedUR, fragmentSize: number): UrEncoder {
+  return new UrEncoder(parseUrType(ur.type), Buffer.from(ur.cbor, 'hex'), {
+    maxFragmentLength: fragmentSize,
+  });
+}
+
+/**
+ * Pull the next fragment from an encoder.
+ *
+ * @param encoder - The encoder to advance.
+ * @returns The next fragment string.
+ * @throws If the encoder has run out of sequence numbers.
+ */
+function nextFragment(encoder: UrEncoder): string {
+  const { done, value } = encoder.next();
+  if (done) {
+    throw new Error('BC-UR encoder exhausted');
+  }
+  return value;
+}
+
+/**
+ * Reconstruct a registry-compatible UR from a SerializedUR.
+ *
+ * @param ur - The SerializedUR (type + hex cbor).
+ * @returns A UR value with the type and CBOR message.
+ */
+export function toRegistryUR(ur: SerializedUR): RegistryUR {
+  return { type: ur.type, cbor: Buffer.from(ur.cbor, 'hex') };
 }
 
 /**
@@ -27,7 +66,10 @@ export function encodeToFragments(
   ur: SerializedUR,
   fragmentSize: number = QR_FRAGMENT_SIZE,
 ): string[] {
-  return new UREncoder(toRegistryUR(ur), fragmentSize).encodeWhole();
+  const encoder = createUrEncoder(ur, fragmentSize);
+  return Array.from({ length: encoder.fragmentCount }, () =>
+    nextFragment(encoder),
+  );
 }
 
 /**
@@ -45,9 +87,9 @@ export function createEncoder(
   nextPart: () => string;
   fragmentsLength: number;
 } {
-  const encoder = new UREncoder(toRegistryUR(ur), fragmentSize);
+  const encoder = createUrEncoder(ur, fragmentSize);
   return {
-    nextPart: () => encoder.nextPart(),
-    fragmentsLength: encoder.fragmentsLength,
+    nextPart: () => nextFragment(encoder),
+    fragmentsLength: encoder.fragmentCount,
   };
 }

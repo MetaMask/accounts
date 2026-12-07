@@ -2664,6 +2664,7 @@ __metadata:
     "@metamask/eth-sig-util": "npm:^10.0.1"
     "@metamask/utils": "npm:^11.11.0"
     "@ngraveio/bc-ur": "npm:^1.1.13"
+    "@qntx/ur": "npm:^4.2.0"
     "@ts-bridge/cli": "npm:^0.6.4"
     "@types/jest": "npm:^30.0.0"
     "@types/node": "npm:^26.6.11"
@@ -3595,7 +3596,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/hashes@npm:2.4.0, @noble/hashes@npm:^2.0.1":
+"@noble/hashes@npm:2.4.0, @noble/hashes@npm:^2.0.1, @noble/hashes@npm:^2.4.0":
   version: 2.4.0
   resolution: "@noble/hashes@npm:2.4.0"
   checksum: 10/88d4cdd6cef00f412a39f65bda1d24cba2264c6cacdd1c6c48d7ed66fd9be865ffb7231024fb81177975c684b8a463879b89c5ae6960370b05a546c0fd8afa2c
@@ -4239,6 +4240,20 @@ __metadata:
   version: 1.1.2
   resolution: "@protobufjs/utf8@npm:1.1.2"
   checksum: 10/ff759348d60e8f65137d3a7a16e00cf69abd9a6dede75e50ec377c6aebb4ac400a4a70af2e77eb2bf75e2accf30abbea81803e9403004b1922ea70776bfdc3aa
+  languageName: node
+  linkType: hard
+
+"@qntx/ur@npm:^4.2.0":
+  version: 4.2.0
+  resolution: "@qntx/ur@npm:4.2.0"
+  dependencies:
+    "@noble/hashes": "npm:^2.4.0"
+  peerDependencies:
+    "@blockchaincommons/dcbor": 1.0.0-beta.5
+  peerDependenciesMeta:
+    "@blockchaincommons/dcbor":
+      optional: true
+  checksum: 10/5bf2026bfec533c73c2f0e20aa599ad52e45a2d76cd5a03cb8cb3227a633b8784ae30476a9a467492459a6007b65b12dd74f4fc2a757101954f248352ec34650
   languageName: node
   linkType: hard
 

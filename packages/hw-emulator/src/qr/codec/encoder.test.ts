@@ -1,5 +1,3 @@
-import { UR } from '@ngraveio/bc-ur';
-
 import {
   QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
   QR_EMULATOR_CHILDREN_PATH,
@@ -95,13 +93,12 @@ describe('QR codec encoder', () => {
   });
 
   describe('toRegistryUR', () => {
-    it('reconstructs a bc-ur UR with the expected type and cbor', () => {
+    it('reconstructs a registry UR with the expected type and cbor', () => {
       const ur = buildCryptoHDKeyUR({
         ...baseOptions,
         pairMode: 'crypto-hdkey',
       });
       const registryUR = toRegistryUR(ur);
-      expect(registryUR).toBeInstanceOf(UR);
       expect(registryUR.type).toBe(ur.type);
       expect(registryUR.cbor.toString('hex')).toBe(ur.cbor);
     });
