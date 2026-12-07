@@ -385,7 +385,11 @@ export class TrezorKeyring implements Keyring {
     } else {
       // new-style transaction from @ethereumjs/tx package
       // we can just copy tx.toJSON() for everything except chainId, which must be a number
-      // `@ethereumjs/tx` v10 also adds `yParity`, which Trezor does not expect.
+      // `@ethereumjs/tx` v10 `toJSON()` adds `yParity`, which v5 did not. Strip
+      // it so the payload sent to Trezor stays the same as before.
+      // TODO: Check whether `yParity` is safe to send. `@trezor/connect` 9.7.4
+      // ignores unknown fields, but `yParity` is not in Trezor's transaction
+      // schema.
       const { yParity: _yParity, ...txJson } = tx.toJSON();
       transaction = {
         ...txJson,
