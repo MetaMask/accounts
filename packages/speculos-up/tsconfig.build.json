@@ -4,7 +4,6 @@
     "baseUrl": "./",
     "outDir": "dist",
     "rootDir": "src",
-    "moduleResolution": "NodeNext",
     "skipLibCheck": true,
     "paths": {}
   },
