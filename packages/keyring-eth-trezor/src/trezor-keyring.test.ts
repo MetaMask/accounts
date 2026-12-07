@@ -1,8 +1,10 @@
-import { Common, Chain, Hardfork } from '@ethereumjs/common';
+import { Common, Mainnet, Hardfork } from '@ethereumjs/common';
 import {
   TypedTransaction,
-  TransactionFactory,
-  FeeMarketEIP1559Transaction,
+  createFeeMarket1559Tx,
+  createTx,
+  FeeMarket1559Tx,
+  LegacyTx,
 } from '@ethereumjs/tx';
 import { Address } from '@ethereumjs/util';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
@@ -46,12 +48,12 @@ const fakeTx = new EthereumTx({
   chainId: 1,
 });
 
-const common = new Common({ chain: 'mainnet' });
+const common = new Common({ chain: Mainnet });
 const commonEIP1559 = new Common({
-  chain: Chain.Mainnet,
+  chain: Mainnet,
   hardfork: Hardfork.London,
 });
-const newFakeTx = TransactionFactory.fromTxData(
+const newFakeTx = createTx(
   {
     nonce: '0x00',
     gasPrice: '0x09184e72a000',
@@ -63,7 +65,7 @@ const newFakeTx = TransactionFactory.fromTxData(
   { common, freeze: false },
 );
 
-const contractDeploymentFakeTx = TransactionFactory.fromTxData(
+const contractDeploymentFakeTx = createTx(
   {
     nonce: '0x00',
     gasPrice: '0x09184e72a000',
@@ -74,7 +76,7 @@ const contractDeploymentFakeTx = TransactionFactory.fromTxData(
   { common, freeze: false },
 );
 
-const fakeTypeTwoTx = FeeMarketEIP1559Transaction.fromTxData(
+const fakeTypeTwoTx = createFeeMarket1559Tx(
   {
     nonce: '0x00',
     maxFeePerGas: '0x19184e72a000',
@@ -88,6 +90,20 @@ const fakeTypeTwoTx = FeeMarketEIP1559Transaction.fromTxData(
   },
   { common: commonEIP1559, freeze: false },
 );
+
+/**
+ * Remove `yParity` from a transaction JSON, which the keyring does not send to
+ * Trezor.
+ *
+ * @param txJson - The transaction JSON.
+ * @returns The transaction JSON without `yParity`.
+ */
+function omitYParity<Json extends { yParity?: unknown }>(
+  txJson: Json,
+): Omit<Json, 'yParity'> {
+  const { yParity: _yParity, ...rest } = txJson;
+  return rest;
+}
 
 describe('TrezorKeyring', function () {
   let keyring: TrezorKeyring;
@@ -427,23 +443,16 @@ describe('TrezorKeyring', function () {
     });
 
     it('should pass serialized newer transaction to trezor and return signed tx', async function () {
-      stub(TransactionFactory, 'fromTxData').callsFake(() => {
-        // without having a private key/public key pair in this test, we have
-        // mock out this method and return the original tx because we can't
-        // replicate r and s values without the private key.
-        return newFakeTx;
-      });
-
       const ethereumSignTransactionStub = stub().resolves({
         success: true,
         payload: { v: '0x25', r: '0x0', s: '0x0' },
       });
       bridge.ethereumSignTransaction = ethereumSignTransactionStub;
 
-      stub(newFakeTx, 'getSenderAddress').callsFake(() =>
+      stub(LegacyTx.prototype, 'getSenderAddress').callsFake(() =>
         Address.fromString(fakeAccounts[0]),
       );
-      stub(newFakeTx, 'verifySignature').callsFake(() => true);
+      stub(LegacyTx.prototype, 'verifySignature').callsFake(() => true);
 
       const returnedTx = await keyring.signTransaction(
         fakeAccounts[0],
@@ -458,24 +467,17 @@ describe('TrezorKeyring', function () {
     });
 
     it('should pass serialized contract deployment transaction to trezor and return signed tx', async function () {
-      stub(TransactionFactory, 'fromTxData').callsFake(() => {
-        // without having a private key/public key pair in this test, we have
-        // mock out this method and return the original tx because we can't
-        // replicate r and s values without the private key.
-        return contractDeploymentFakeTx;
-      });
-
       const ethereumSignTransactionStub = stub().resolves({
         success: true,
         payload: { v: '0x25', r: '0x0', s: '0x0' },
       });
       bridge.ethereumSignTransaction = ethereumSignTransactionStub;
 
-      stub(contractDeploymentFakeTx, 'getSenderAddress').callsFake(() =>
+      stub(LegacyTx.prototype, 'getSenderAddress').callsFake(() =>
         Address.fromString(fakeAccounts[0]),
       );
 
-      stub(contractDeploymentFakeTx, 'verifySignature').callsFake(() => true);
+      stub(LegacyTx.prototype, 'verifySignature').callsFake(() => true);
 
       const returnedTx = await keyring.signTransaction(
         fakeAccounts[0],
@@ -490,7 +492,7 @@ describe('TrezorKeyring', function () {
       expect(ethereumSignTransactionStub.getCall(0).args[0]).toStrictEqual({
         path: `m/44'/60'/0'/0/0`,
         transaction: {
-          ...contractDeploymentFakeTx.toJSON(),
+          ...omitYParity(contractDeploymentFakeTx.toJSON()),
           to: '0x',
           chainId: 1,
         },
@@ -506,14 +508,9 @@ describe('TrezorKeyring', function () {
         s: '0x28b234a5403d31564e18258df84c51a62683e3f54fa2b106fdc1a9058006a112',
       };
       // Override actual address of 0x391535104b6e0Ea6dDC2AD0158aB3Fbd7F04ed1B
-      const fromTxDataStub = stub(TransactionFactory, 'fromTxData');
-      fromTxDataStub.callsFake((...args) => {
-        const tx = fromTxDataStub.wrappedMethod(...args);
-        stub(tx, 'getSenderAddress').returns(
-          Address.fromString(fakeAccounts[0]),
-        );
-        return tx;
-      });
+      stub(FeeMarket1559Tx.prototype, 'getSenderAddress').returns(
+        Address.fromString(fakeAccounts[0]),
+      );
 
       const ethereumSignTransactionStub = stub().resolves({
         success: true,
@@ -549,6 +546,7 @@ describe('TrezorKeyring', function () {
       expect(returnedTx.toJSON()).toStrictEqual({
         ...fakeTypeTwoTx.toJSON(),
         ...expectedRSV,
+        yParity: expectedRSV.v,
       });
     });
 

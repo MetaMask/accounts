@@ -1,4 +1,4 @@
-import { TransactionFactory } from '@ethereumjs/tx';
+import { createTxFromRLP } from '@ethereumjs/tx';
 import { bytesToHex, hexToBytes } from '@ethereumjs/util';
 import { add0x } from '@metamask/utils';
 
@@ -12,7 +12,7 @@ import { add0x } from '@metamask/utils';
 export function getTransactionSelector(rawTxHex: string): string | undefined {
   try {
     const prefixedHex = add0x(rawTxHex);
-    const tx = TransactionFactory.fromSerializedData(hexToBytes(prefixedHex));
+    const tx = createTxFromRLP(hexToBytes(prefixedHex));
     const dataHex = bytesToHex(tx.data);
     const selectorSize = 2 /* 0x */ + 4 * 2; /* 4 bytes (hex) */
     if (dataHex.length >= selectorSize) {

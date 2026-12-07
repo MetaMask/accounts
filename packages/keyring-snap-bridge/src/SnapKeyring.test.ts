@@ -1,4 +1,4 @@
-import { TransactionFactory } from '@ethereumjs/tx';
+import { createTx } from '@ethereumjs/tx';
 import type { TypedTxData } from '@ethereumjs/tx';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import type {
@@ -1158,7 +1158,7 @@ describe('SnapKeyring', () => {
           chainId: '0x1',
           type: '0x00',
         };
-        const tx = TransactionFactory.fromTxData(mockTx);
+        const tx = createTx(mockTx);
         await expect(
           keyring.signTransaction(ethEoaAccount1.address, tx),
         ).rejects.toThrow(
@@ -1796,10 +1796,10 @@ describe('SnapKeyring', () => {
         ...mockTx,
         r: '0x0',
         s: '0x0',
-        v: '0x27',
+        v: '0x25',
       };
-      const tx = TransactionFactory.fromTxData(mockTx);
-      const expectedSignedTx = TransactionFactory.fromTxData(mockSignedTx);
+      const tx = createTx(mockTx);
+      const expectedSignedTx = createTx(mockSignedTx, { common: tx.common });
       const expectedScope = EthScope.Mainnet;
 
       mockMessenger.handleRequest.mockResolvedValue({
@@ -3996,7 +3996,7 @@ describe('SnapKeyring', () => {
       await expect(
         v2Keyring.signTransaction(
           ethEoaAccount1.address,
-          TransactionFactory.fromTxData({ type: '0x0' }),
+          createTx({ type: '0x0' }),
         ),
       ).rejects.toThrow(`Snap '${v2SnapId}' does not support v1 signing`);
     });

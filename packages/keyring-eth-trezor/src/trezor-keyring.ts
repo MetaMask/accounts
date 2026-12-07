@@ -1,4 +1,4 @@
-import { TransactionFactory } from '@ethereumjs/tx';
+import { createTx } from '@ethereumjs/tx';
 import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
 import { publicToAddress, toChecksumAddress } from '@ethereumjs/util';
 import {
@@ -337,15 +337,15 @@ export class TrezorKeyring implements Keyring {
         // represents the transaction. Using txData here as it aligns with the
         // nomenclature of ethereumjs/tx.
         const txData: TypedTxData = tx.toJSON();
-        // The fromTxData utility expects a type to support transactions with a type other than 0
+        // The createTx utility expects a type to support transactions with a type other than 0
         txData.type = tx.type;
-        // The fromTxData utility expects v,r and s to be hex prefixed
+        // The createTx utility expects v,r and s to be hex prefixed
         txData.v = add0x(payload.v);
         txData.r = add0x(payload.r);
         txData.s = add0x(payload.s);
         // Adopt the 'common' option from the original transaction and set the
         // returned object to be frozen if the original is frozen.
-        return TransactionFactory.fromTxData(txData, {
+        return createTx(txData, {
           common: tx.common,
           freeze: Object.isFrozen(tx),
         });
@@ -385,8 +385,10 @@ export class TrezorKeyring implements Keyring {
     } else {
       // new-style transaction from @ethereumjs/tx package
       // we can just copy tx.toJSON() for everything except chainId, which must be a number
+      // `@ethereumjs/tx` v10 also adds `yParity`, which Trezor does not expect.
+      const { yParity: _yParity, ...txJson } = tx.toJSON();
       transaction = {
-        ...tx.toJSON(),
+        ...txJson,
         chainId,
         to: this.#normalize(Buffer.from(tx.to?.bytes ?? [])),
       } as EthereumTransaction | EthereumTransactionEIP1559;

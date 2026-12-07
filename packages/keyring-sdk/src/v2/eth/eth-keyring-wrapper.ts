@@ -1,4 +1,5 @@
-import { TransactionFactory } from '@ethereumjs/tx';
+import { createCustomCommon, Mainnet } from '@ethereumjs/common';
+import { createTx } from '@ethereumjs/tx';
 import type { TypedTxData } from '@ethereumjs/tx';
 import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
@@ -116,7 +117,20 @@ export abstract class EthKeyringWrapper<
         const [txData] = params;
         // Convert validated transaction data to TypedTransaction
         // TODO: Improve typing to ensure txData matches TypedTxData
-        const tx = TransactionFactory.fromTxData(txData as TypedTxData);
+        // `@ethereumjs/tx` requires the `common` to match the transaction's
+        // chain ID, so build one for the requested chain.
+        const { chainId } = txData as { chainId?: string | number | bigint };
+        const tx = createTx(
+          txData as TypedTxData,
+          chainId === undefined
+            ? undefined
+            : {
+                common: createCustomCommon(
+                  { chainId: Number(BigInt(chainId)) },
+                  Mainnet,
+                ),
+              },
+        );
         // Note: Bigints are not directly representable in JSON
         return (await this.inner.signTransaction(
           hexAddress,

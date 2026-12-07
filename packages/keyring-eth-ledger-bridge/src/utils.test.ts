@@ -1,5 +1,5 @@
-import { Common, Chain, Hardfork } from '@ethereumjs/common';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { Common, Mainnet, Hardfork } from '@ethereumjs/common';
+import { createTx } from '@ethereumjs/tx';
 import { bytesToHex } from '@ethereumjs/util';
 import { remove0x } from '@metamask/utils';
 
@@ -11,16 +11,16 @@ const APPROVE_SELECTOR = '0x095ea7b3';
 
 describe('getTransactionSelector', () => {
   const commonLegacy = new Common({
-    chain: Chain.Mainnet,
+    chain: Mainnet,
     hardfork: Hardfork.Berlin,
   });
   const common1559 = new Common({
-    chain: Chain.Mainnet,
+    chain: Mainnet,
     hardfork: Hardfork.London,
   });
 
   it('returns the first four bytes of calldata for a legacy serialized tx', () => {
-    const tx = TransactionFactory.fromTxData(
+    const tx = createTx(
       {
         nonce: '0x00',
         gasPrice: '0x01',
@@ -36,7 +36,7 @@ describe('getTransactionSelector', () => {
   });
 
   it('returns the selector for an EIP-1559 serialized tx', () => {
-    const tx = TransactionFactory.fromTxData(
+    const tx = createTx(
       {
         type: 2,
         nonce: '0x00',
@@ -54,7 +54,7 @@ describe('getTransactionSelector', () => {
   });
 
   it('accepts hex without a 0x prefix', () => {
-    const tx = TransactionFactory.fromTxData(
+    const tx = createTx(
       {
         nonce: '0x00',
         gasPrice: '0x01',
@@ -70,7 +70,7 @@ describe('getTransactionSelector', () => {
   });
 
   it('returns undefined when calldata is empty', () => {
-    const tx = TransactionFactory.fromTxData(
+    const tx = createTx(
       {
         nonce: '0x00',
         gasPrice: '0x01',
@@ -89,7 +89,7 @@ describe('getTransactionSelector', () => {
   });
 
   it('returns transferFrom selector when calldata uses transferFrom', () => {
-    const tx = TransactionFactory.fromTxData(
+    const tx = createTx(
       {
         nonce: '0x00',
         gasPrice: '0x01',
@@ -106,7 +106,7 @@ describe('getTransactionSelector', () => {
   });
 
   it('returns approve selector when calldata uses approve', () => {
-    const tx = TransactionFactory.fromTxData(
+    const tx = createTx(
       {
         nonce: '0x00',
         gasPrice: '0x01',
@@ -123,7 +123,7 @@ describe('getTransactionSelector', () => {
   });
 
   it('returns undefined when calldata is shorter than four bytes', () => {
-    const tx = TransactionFactory.fromTxData(
+    const tx = createTx(
       {
         nonce: '0x00',
         gasPrice: '0x01',
