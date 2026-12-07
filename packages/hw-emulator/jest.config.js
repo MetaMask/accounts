@@ -26,7 +26,7 @@ module.exports = merge(
       global: { branches: 10, functions: 20, lines: 20, statements: 20 },
     },
     transform: {
-      '^.+\\.mjs$': require.resolve('./jest.mjs-transform.cjs'),
+      '^.+\\.mjs$': require.resolve('../../jest.esm-transform.cjs'),
     },
     transformIgnorePatterns,
   },
