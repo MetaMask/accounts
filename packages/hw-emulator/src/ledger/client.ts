@@ -1,45 +1,29 @@
 // eslint-disable-next-line import-x/no-nodejs-modules
 import net from 'node:net';
 
+import { createAsyncMutex, delay } from '../utils';
 import { SPECULOS_APDU_PORT, SPECULOS_API_PORT } from './constants';
 import { withRetry, isRetryableError } from './resilience';
 
-/** Default timeout in milliseconds for establishing the APDU TCP connection. */
 const DEFAULT_CONNECT_TIMEOUT_MS = 10_000;
-
-/** Default timeout in milliseconds for the socket to close on disconnect. */
 const DEFAULT_DISCONNECT_TIMEOUT_MS = 5_000;
 
-/** GET_APP_CONFIGURATION APDU as hex: CLA 0xe0, INS 0x06, no payload. */
+/** GET_APP_CONFIGURATION: CLA 0xe0, INS 0x06, no payload. */
 const GET_APP_CONFIGURATION_APDU = 'e006000000';
 
-/** Length in bytes of the status word trailing every APDU response payload. */
+/** Status word trailing every APDU response payload. */
 const STATUS_WORD_LENGTH = 2;
 
-/** Payload length of the classic 4-byte app-configuration response. */
 const CLASSIC_APP_CONFIG_PAYLOAD_LENGTH = 4;
-
-/** Offset of the flags byte in the classic app-configuration response. */
 const APP_CONFIG_FLAGS_OFFSET = 0;
-
-/** Offset of the major version byte in the app-configuration response. */
 const APP_CONFIG_MAJOR_OFFSET = 1;
-
-/** Offset of the minor version byte in the app-configuration response. */
 const APP_CONFIG_MINOR_OFFSET = 2;
-
-/** Offset of the patch version byte in the app-configuration response. */
 const APP_CONFIG_PATCH_OFFSET = 3;
-
-/** Offset of the flags byte in the extended app-configuration response. */
 const EXTENDED_APP_CONFIG_FLAGS_OFFSET = 7;
 
-/** Bit of the app-configuration flags byte reporting blind signing as enabled. */
+/** Blind-signing bit of the app-configuration flags byte. */
 const BLIND_SIGNING_FLAG_MASK = 0x01;
 
-/**
- * Options for configuring the SpeculosClient.
- */
 export type SpeculosClientOptions = {
   /** Hostname for the APDU TCP socket. */
   apduHost?: string;
@@ -55,17 +39,12 @@ export type SpeculosClientOptions = {
   connectTimeout?: number;
 };
 
-/**
- * Response from an APDU exchange.
- */
 export type APDUResponse = {
   /** Hex-encoded response data. */
   data: string;
 };
 
-/**
- * TCP and REST client for communicating with a Speculos emulator instance.
- */
+/** TCP and REST client for a Speculos emulator instance. */
 export class SpeculosClient {
   #apduSocket: net.Socket | null = null;
 
@@ -77,21 +56,17 @@ export class SpeculosClient {
 
   #healthy = false;
 
-  #exchangeChain: Promise<void> = Promise.resolve();
+  readonly #exchangeMutex = createAsyncMutex();
 
   #resetChain: Promise<void> = Promise.resolve();
 
   /**
-   * Monotonic connection generation. Incremented by every `connect()`
-   * attempt and by `disconnect()`, so background reconnects queued before
-   * a disconnect can detect they are stale and abandon instead of
-   * resurrecting the connection.
+   * Incremented by every connect attempt and by disconnect(), so background
+   * reconnects queued before a disconnect abandon instead of resurrecting the
+   * connection.
    */
   #connectionGeneration = 0;
 
-  /**
-   * @param options - Client configuration options.
-   */
   constructor(options: SpeculosClientOptions = {}) {
     this.#options = {
       apduHost: '127.0.0.1',
@@ -107,14 +82,8 @@ export class SpeculosClient {
   }
 
   /**
-   * Connect to the Speculos APDU TCP socket.
-   *
-   * The connection attempt fails after `connectTimeout` milliseconds
-   * (default 10s) if the TCP connection cannot be established (e.g. a
-   * blackholed host that neither accepts nor refuses), destroying the pending
-   * socket.
-   *
-   * @returns A promise that resolves when connected.
+   * Connect to the APDU TCP socket, failing after `connectTimeout` even for a
+   * host that neither accepts nor refuses.
    */
   async connect(): Promise<void> {
     if (this.#connected) {
@@ -133,11 +102,9 @@ export class SpeculosClient {
 
       let connectTimer: ReturnType<typeof setTimeout> | undefined;
 
-      // Connect-phase error listener. Removed as soon as the promise settles
-      // (connect or timeout) so later socket errors can never reject the
-      // already-settled promise; post-connect errors are handled by a
-      // persistent listener that only tracks health.
-      const onConnectError = (socketError: Error): void => {
+      let onConnectError: (socketError: Error) => void = () => undefined;
+
+      const failConnect = (error: Error): void => {
         if (connectTimer) {
           clearTimeout(connectTimer);
         }
@@ -148,19 +115,18 @@ export class SpeculosClient {
         if (this.#apduSocket === socket) {
           this.#apduSocket = null;
         }
-        reject(socketError);
+        reject(error);
+      };
+
+      // Connect-phase listener: removed once the promise settles so later
+      // socket errors can't reject it again.
+      onConnectError = (socketError: Error): void => {
+        failConnect(socketError);
       };
 
       connectTimer = setTimeout(() => {
         connectTimer = undefined;
-        socket.removeListener('error', onConnectError);
-        // Swallow errors emitted while the dying socket is destroyed.
-        socket.on('error', () => undefined);
-        socket.destroy();
-        if (this.#apduSocket === socket) {
-          this.#apduSocket = null;
-        }
-        reject(
+        failConnect(
           new Error(
             `Timed out connecting to Speculos APDU endpoint ${this.#options.apduHost}:${this.#options.apduPort} after ${this.#options.connectTimeout}ms`,
           ),
@@ -171,19 +137,14 @@ export class SpeculosClient {
         if (connectTimer) {
           clearTimeout(connectTimer);
         }
-        // Remove the connect-phase listener so post-connect socket errors
-        // cannot touch this (now settled) promise.
         socket.removeListener('error', onConnectError);
         if (generation !== this.#connectionGeneration) {
-          // A disconnect() (or a newer connect attempt) superseded this
-          // attempt while it was in flight: destroy the socket instead of
-          // resurrecting the connection.
+          // A disconnect() or newer connect superseded this attempt.
           socket.destroy();
           resolve();
           return;
         }
-        // Persistent handler: only tracks health, never rejects. Guarded so
-        // a superseded socket cannot flip the flags of the current one.
+        // Persistent handler: tracks health only, and only for the current socket.
         socket.on('error', () => {
           if (this.#apduSocket === socket) {
             this.#healthy = false;
@@ -205,31 +166,17 @@ export class SpeculosClient {
     });
   }
 
-  /**
-   * Send an APDU and receive the response via TCP.
-   *
-   * @param apdu - The APDU buffer to send.
-   * @returns The response buffer.
-   */
+  // Send an APDU and receive the response, serialized across concurrent callers.
   async exchange(apdu: Buffer): Promise<Buffer> {
     if (!this.#apduSocket || !this.#connected) {
       throw new Error('Not connected to Speculos');
     }
 
-    // #exchangeChain is a promise-chain mutex: each exchange appends itself
-    // behind the previous one, serializing APDU exchanges on the shared socket.
-    let releaseMutex: () => void = () => undefined;
-    const mutexSlot = new Promise<void>((resolve) => {
-      releaseMutex = resolve;
-    });
-    const prior = this.#exchangeChain.catch(() => undefined);
-    this.#exchangeChain = prior.then(async () => mutexSlot);
-
-    await prior;
+    const { release } = await this.#exchangeMutex.acquire();
 
     try {
-      // Wait for any in-flight post-timeout reconnect so buffered stale bytes
-      // from a previous timed-out exchange cannot leak into this one.
+      // Drain any in-flight post-timeout reconnect first, so buffered stale
+      // bytes from a previous timed-out exchange can't leak into this one.
       await this.#resetChain;
 
       if (!this.#apduSocket || !this.#connected) {
@@ -238,20 +185,12 @@ export class SpeculosClient {
 
       return await this.exchangeOnce(apdu);
     } finally {
-      releaseMutex();
+      release();
     }
   }
 
-  /**
-   * Send a single APDU frame without mutual exclusion.
-   *
-   * If the exchange times out, the socket is destroyed and reconnected: a late
-   * response to the timed-out request would otherwise stay buffered in the
-   * socket and be misattributed to the next exchange as its answer.
-   *
-   * @param apdu - The APDU buffer to send.
-   * @returns The response buffer.
-   */
+  // Send a single APDU frame without mutual exclusion. On timeout the socket is
+  // destroyed and reconnected so a late reply can't answer the next exchange.
   async exchangeOnce(apdu: Buffer): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
@@ -305,8 +244,7 @@ export class SpeculosClient {
 
       timeoutId = setTimeout(() => {
         cleanup();
-        // Discard the socket (and any late response buffered in it) and
-        // reconnect, so a delayed reply cannot answer the NEXT exchange.
+        // Drop the socket and any late response buffered in it.
         this.#resetConnectionAfterTimeout();
         reject(new Error('APDU exchange timeout'));
       }, this.#options.timeout);
@@ -319,13 +257,6 @@ export class SpeculosClient {
     });
   }
 
-  /**
-   * Fetch a Speculos REST API endpoint with timeout support.
-   *
-   * @param urlPath - The API path (e.g. '/screenshot').
-   * @param init - Fetch options with optional timeout override.
-   * @returns The fetch Response.
-   */
   async fetchEndpoint(
     urlPath: string,
     init: RequestInit & { timeout?: number } = {},
@@ -350,74 +281,51 @@ export class SpeculosClient {
     }
   }
 
-  /**
-   * Press a button on the emulated device.
-   *
-   * @param button - Which button to press.
-   */
+  // POST a JSON body; callers that need the response parse it themselves.
+  async #postJson(urlPath: string, body: unknown): Promise<Response> {
+    return this.fetchEndpoint(urlPath, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
   async pressButton(button: 'left' | 'right' | 'both'): Promise<void> {
-    await this.fetchEndpoint(`/button/${button}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'press-and-release' }),
+    await this.#postJson(`/button/${button}`, {
+      action: 'press-and-release',
     });
   }
 
-  /**
-   * Simulate a finger tap on the emulated touchscreen.
-   *
-   * @param tapX - X coordinate.
-   * @param tapY - Y coordinate.
-   * @param delay - Tap duration in seconds.
-   */
-  async fingerTap(tapX: number, tapY: number, delay = 0.1): Promise<void> {
-    await this.fetchEndpoint('/finger', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'press-and-release',
-        x: tapX,
-        y: tapY,
-        delay,
-      }),
+  async fingerTap(
+    tapX: number,
+    tapY: number,
+    durationSeconds = 0.1,
+  ): Promise<void> {
+    await this.#postJson('/finger', {
+      action: 'press-and-release',
+      x: tapX,
+      y: tapY,
+      delay: durationSeconds,
     });
   }
 
-  /**
-   * Simulate a finger swipe on the emulated touchscreen.
-   *
-   * @param startX - Start X coordinate.
-   * @param startY - Start Y coordinate.
-   * @param endX - End X coordinate.
-   * @param endY - End Y coordinate.
-   * @param delay - Swipe duration in seconds.
-   */
   async fingerSwipe(
     startX: number,
     startY: number,
     endX: number,
     endY: number,
-    delay = 0.3,
+    durationSeconds = 0.3,
   ): Promise<void> {
-    await this.fetchEndpoint('/finger', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'press-and-release',
-        x: startX,
-        y: startY,
-        x2: endX,
-        y2: endY,
-        delay,
-      }),
+    await this.#postJson('/finger', {
+      action: 'press-and-release',
+      x: startX,
+      y: startY,
+      x2: endX,
+      y2: endY,
+      delay: durationSeconds,
     });
   }
 
-  /**
-   * Take a screenshot of the emulated device screen.
-   *
-   * @returns A PNG buffer.
-   */
   async getScreenshot(): Promise<Buffer> {
     const response = await this.fetchEndpoint('/screenshot');
     const arrayBuffer = await response.arrayBuffer();
@@ -425,11 +333,6 @@ export class SpeculosClient {
     return Buffer.from(arrayBuffer);
   }
 
-  /**
-   * Get screen events from the emulator.
-   *
-   * @returns An array of screen events.
-   */
   async getEvents(): Promise<
     { text?: string; x: number; y: number; w: number; h: number }[]
   > {
@@ -440,11 +343,7 @@ export class SpeculosClient {
     return data.events;
   }
 
-  /**
-   * Set automation rules for the emulator.
-   *
-   * @param rulesJson - JSON string of automation rules.
-   */
+  // Send raw JSON rules; deliberately no Content-Type header.
   async setAutomation(rulesJson: string): Promise<void> {
     await this.fetchEndpoint('/automation', {
       method: 'POST',
@@ -452,9 +351,6 @@ export class SpeculosClient {
     });
   }
 
-  /**
-   * Clear automation rules.
-   */
   async clearAutomation(): Promise<void> {
     await this.fetchEndpoint('/automation', {
       method: 'POST',
@@ -462,11 +358,7 @@ export class SpeculosClient {
     });
   }
 
-  /**
-   * Query the Ethereum app configuration via APDU.
-   *
-   * @returns App version and blind signing status.
-   */
+  // Query the Ethereum app version and blind-signing status via APDU.
   async getAppConfiguration(): Promise<{
     major: number;
     minor: number;
@@ -477,61 +369,35 @@ export class SpeculosClient {
     // eslint-disable-next-line no-restricted-globals
     const bytes = Buffer.from(resp.data, 'hex');
     const payloadLen = bytes.length - STATUS_WORD_LENGTH;
-    if (payloadLen === CLASSIC_APP_CONFIG_PAYLOAD_LENGTH) {
-      const flags = bytes[APP_CONFIG_FLAGS_OFFSET] ?? 0;
-      return {
-        major: bytes[APP_CONFIG_MAJOR_OFFSET] ?? 0,
-        minor: bytes[APP_CONFIG_MINOR_OFFSET] ?? 0,
-        patch: bytes[APP_CONFIG_PATCH_OFFSET] ?? 0,
-        // eslint-disable-next-line no-bitwise
-        blindSigningEnabled: (flags & BLIND_SIGNING_FLAG_MASK) !== 0,
-      };
-    }
-    const flags =
-      payloadLen > EXTENDED_APP_CONFIG_FLAGS_OFFSET
-        ? (bytes[EXTENDED_APP_CONFIG_FLAGS_OFFSET] ?? 0)
-        : 0;
+    const flagsOffset =
+      payloadLen === CLASSIC_APP_CONFIG_PAYLOAD_LENGTH
+        ? APP_CONFIG_FLAGS_OFFSET
+        : EXTENDED_APP_CONFIG_FLAGS_OFFSET;
+    const versionByte = (offset: number): number =>
+      payloadLen > offset ? (bytes[offset] ?? 0) : 0;
+    const flags = versionByte(flagsOffset);
+    // eslint-disable-next-line no-bitwise
+    const blindSigningEnabled = (flags & BLIND_SIGNING_FLAG_MASK) !== 0;
+
     return {
-      major:
-        payloadLen > APP_CONFIG_MAJOR_OFFSET
-          ? (bytes[APP_CONFIG_MAJOR_OFFSET] ?? 0)
-          : 0,
-      minor:
-        payloadLen > APP_CONFIG_MINOR_OFFSET
-          ? (bytes[APP_CONFIG_MINOR_OFFSET] ?? 0)
-          : 0,
-      patch:
-        payloadLen > APP_CONFIG_PATCH_OFFSET
-          ? (bytes[APP_CONFIG_PATCH_OFFSET] ?? 0)
-          : 0,
-      // eslint-disable-next-line no-bitwise
-      blindSigningEnabled: (flags & BLIND_SIGNING_FLAG_MASK) !== 0,
+      major: versionByte(APP_CONFIG_MAJOR_OFFSET),
+      minor: versionByte(APP_CONFIG_MINOR_OFFSET),
+      patch: versionByte(APP_CONFIG_PATCH_OFFSET),
+      blindSigningEnabled,
     };
   }
 
-  /**
-   * Send a raw APDU via the REST API.
-   *
-   * @param data - Hex-encoded APDU data.
-   * @returns The APDU response.
-   */
+  // Send a raw hex-encoded APDU via the REST API.
   async sendAPDU(data: string): Promise<APDUResponse> {
-    const response = await this.fetchEndpoint('/apdu', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data }),
-    });
+    const response = await this.#postJson('/apdu', { data });
     return response.json();
   }
 
   /**
    * Destroy the current socket and reconnect in the background, discarding any
-   * stale buffered data. Reconnection failures leave the client disconnected;
-   * the next exchange() then throws "Not connected to Speculos".
+   * stale buffered data. Failures leave the client disconnected.
    */
   #resetConnectionAfterTimeout(): void {
-    // Supersede the connection: any connect attempt that was already in
-    // flight when the timeout fired must not become the new connection.
     this.#connectionGeneration += 1;
     const scheduledGeneration = this.#connectionGeneration;
     const socket = this.#apduSocket;
@@ -547,16 +413,7 @@ export class SpeculosClient {
     );
   }
 
-  /**
-   * Reconnect after a timed-out exchange. Never rejects — a failed reconnect
-   * simply leaves the client disconnected.
-   *
-   * @param scheduledGeneration - The connection generation captured when
-   * this reconnect was scheduled; if it no longer matches, an explicit
-   * connect()/disconnect() has superseded the reconnect and it abandons.
-   * @returns A promise that resolves once the reconnect attempt settles
-   * (or is abandoned).
-   */
+  // Never rejects: a failed reconnect just leaves the client disconnected.
   async #reconnectAfterTimeout(scheduledGeneration: number): Promise<void> {
     if (scheduledGeneration !== this.#connectionGeneration) {
       return;
@@ -569,16 +426,12 @@ export class SpeculosClient {
   }
 
   /**
-   * Disconnect from the Speculos APDU socket.
-   *
-   * Awaits the socket close (bounded by a 5s force-destroy fallback) and
-   * removes all listeners instead of dropping the socket reference
-   * immediately.
+   * Disconnect and await the socket close (bounded by a 5s force-destroy
+   * fallback).
    */
   async disconnect(): Promise<void> {
-    // Invalidate any queued background reconnect before the early return:
-    // a disconnect with no live socket can still race an in-flight
-    // post-timeout reconnect attempt.
+    // Bump the generation before the early return so a disconnect with no live
+    // socket can still invalidate an in-flight reconnect.
     this.#connectionGeneration += 1;
     const socket = this.#apduSocket;
     if (!socket) {
@@ -595,7 +448,6 @@ export class SpeculosClient {
 
     await new Promise<void>((resolve) => {
       const closeTimer = setTimeout(() => {
-        // Fallback: force-destroy if a graceful close never completes.
         socket.destroy();
       }, DEFAULT_DISCONNECT_TIMEOUT_MS);
       socket.once('close', () => {
@@ -609,17 +461,8 @@ export class SpeculosClient {
     });
   }
 
-  /**
-   * Connect with automatic retries on transient errors.
-   *
-   * The total number of connection attempts is `reconnectAttempts + 1`:
-   * one initial attempt plus up to `reconnectAttempts` reconnects.
-   *
-   * @param options - Reconnection options.
-   * @param options.autoReconnect - Whether to automatically reconnect.
-   * @param options.reconnectAttempts - Maximum number of reconnection attempts.
-   * @param options.reconnectDelayMs - Delay between reconnection attempts in milliseconds.
-   */
+  // Connect with automatic retries: one initial attempt plus up to
+  // `reconnectAttempts` reconnects.
   async connectWithRetry(options?: {
     autoReconnect?: boolean;
     reconnectAttempts?: number;
@@ -642,19 +485,12 @@ export class SpeculosClient {
         if (!autoReconnect || attempts > maxReconnects) {
           throw connectError;
         }
-        await new Promise((resolve) => setTimeout(resolve, reconnectDelay));
-        continue;
+        await delay(reconnectDelay);
       }
     }
   }
 
-  /**
-   * Exchange an APDU with automatic retries on transient errors.
-   *
-   * @param apdu - The APDU buffer to send.
-   * @param maxAttempts - Maximum number of attempts.
-   * @returns The response buffer.
-   */
+  // Exchange an APDU with retries on transient errors.
   async exchangeWithRetry(apdu: Buffer, maxAttempts = 3): Promise<Buffer> {
     const exchangeFn = async (): Promise<Buffer> => this.exchange(apdu);
     return withRetry<Buffer>(exchangeFn, {
@@ -668,11 +504,6 @@ export class SpeculosClient {
     });
   }
 
-  /**
-   * Check if the client is healthy and connected.
-   *
-   * @returns True if connected and healthy.
-   */
   isHealthy(): boolean {
     return this.#connected && this.#healthy;
   }

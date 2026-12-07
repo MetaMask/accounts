@@ -1,28 +1,12 @@
-import {
-  QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  QR_EMULATOR_CHILDREN_PATH,
-  QR_EMULATOR_DEFAULT_XFP,
-  QR_EMULATOR_SEED,
-  QR_FRAGMENT_SIZE,
-} from '../constants';
+import { BASE_SYNTHESIZE_OPTIONS } from '../../../tests/qr-helpers';
+import { QR_FRAGMENT_SIZE } from '../constants';
 import { buildCryptoAccountUR, buildCryptoHDKeyUR } from '../core/ur-synth';
-import type { SynthesizeOptions } from '../core/ur-synth';
 import { createEncoder, encodeToFragments, toRegistryUR } from './encoder';
-
-const baseOptions: SynthesizeOptions = {
-  seed: QR_EMULATOR_SEED,
-  accountPath: QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  childrenPath: QR_EMULATOR_CHILDREN_PATH,
-  xfp: QR_EMULATOR_DEFAULT_XFP,
-  deviceName: 'Keystone Test',
-  pairMode: 'crypto-account',
-  descriptorCount: 5,
-};
 
 describe('QR codec encoder', () => {
   describe('encodeToFragments', () => {
     it('produces fragment strings that start with the ur: scheme', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur);
       expect(fragments.length).toBeGreaterThan(0);
       for (const fragment of fragments) {
@@ -32,7 +16,7 @@ describe('QR codec encoder', () => {
     });
 
     it('emits fragments tagged with the crypto-account type', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur);
       expect(fragments[0]?.toLowerCase().startsWith('ur:crypto-account/')).toBe(
         true,
@@ -42,7 +26,7 @@ describe('QR codec encoder', () => {
     it('fits a small payload in a single fragment when fragmentSize is large', () => {
       // A single crypto-hdkey is small relative to a generous fragment size.
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragments = encodeToFragments(ur, 10_000);
@@ -50,7 +34,7 @@ describe('QR codec encoder', () => {
     });
 
     it('scales fragment count with payload size', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const smallFragmentSize = 50;
       const largeFragmentSize = 2_000;
 
@@ -62,13 +46,13 @@ describe('QR codec encoder', () => {
     });
 
     it('produces more fragments than one for the default 200-byte size on a 5-descriptor account', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, QR_FRAGMENT_SIZE);
       expect(fragments.length).toBeGreaterThan(1);
     });
 
     it('is deterministic: same UR and fragmentSize yield the same fragment sequence', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const a = encodeToFragments(ur);
       const b = encodeToFragments(ur);
       expect(a).toStrictEqual(b);
@@ -77,7 +61,7 @@ describe('QR codec encoder', () => {
 
   describe('createEncoder', () => {
     it('yields fragments one at a time via nextPart', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const encoder = createEncoder(ur);
       const whole = encodeToFragments(ur);
 
@@ -95,7 +79,7 @@ describe('QR codec encoder', () => {
   describe('toRegistryUR', () => {
     it('reconstructs a registry UR with the expected type and cbor', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const registryUR = toRegistryUR(ur);

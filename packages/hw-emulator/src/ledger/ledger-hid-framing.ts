@@ -1,20 +1,11 @@
 /* eslint-disable no-restricted-globals -- Buffer is required for Ledger HID framing. */
 
-/**
- * Ledger HID packet framing.
- *
- * Vendored from `@ledgerhq/devices`'s `lib/hid-framing` (MIT), which was
- * removed in v8. Kept behavior-compatible with the v7 implementation so
- * existing framing sessions and the APDU bridge keep working.
- */
+// Vendored from @ledgerhq/devices' lib/hid-framing (MIT), removed in v8.
+// Kept behavior-compatible with v7 so existing sessions keep working.
 
-/** HID packet size in bytes used by Ledger devices. */
 const PACKET_SIZE = 64;
-
-/** Frame tag byte used by Ledger HID framing. */
 const TAG = 0x05;
 
-/** Error thrown when an incoming HID frame fails validation. */
 class LedgerHidFramingError extends Error {
   readonly id: string;
 
@@ -25,15 +16,10 @@ class LedgerHidFramingError extends Error {
   }
 }
 
-/**
- * Accumulated response state while reassembling HID frames.
- */
+/** Accumulated response state while reassembling HID frames. */
 export type ResponseAcc = {
-  /** Accumulated APDU payload bytes. */
   data: Buffer;
-  /** Total APDU payload length declared by the first frame. */
   dataLength: number;
-  /** Index of the next expected frame. */
   sequence: number;
 };
 
@@ -43,37 +29,18 @@ const INITIAL_ACC: ResponseAcc = {
   sequence: 0,
 };
 
-/**
- * Encode a 16-bit big-endian value.
- *
- * @param value - The value to encode.
- * @returns A 2-byte buffer.
- */
 function asUInt16BE(value: number): Buffer {
   const buffer = Buffer.alloc(2);
   buffer.writeUInt16BE(value, 0);
   return buffer;
 }
 
-/**
- * HID framing codec for one channel.
- */
 type HidFraming = {
-  /** Encode an APDU response into HID frames. */
   makeBlocks: (apdu: Buffer) => Buffer[];
-  /** Reassemble one frame into the running accumulator. */
   reduceResponse: (acc: ResponseAcc | null, chunk: Buffer) => ResponseAcc;
-  /** Return the complete APDU once all frames have arrived. */
   getReducedResult: (acc: ResponseAcc | null) => Buffer | undefined;
 };
 
-/**
- * Create a HID framing codec for a channel.
- *
- * @param channel - The communication channel ID.
- * @param packetSize - The HID packet size in bytes.
- * @returns The framing codec.
- */
 function createHIDframing(channel: number, packetSize: number): HidFraming {
   return {
     makeBlocks(apdu: Buffer): Buffer[] {
@@ -130,24 +97,13 @@ function createHIDframing(channel: number, packetSize: number): HidFraming {
   };
 }
 
-/**
- * Session state for reassembling and encoding Ledger HID frames.
- */
+/** Session state for reassembling and encoding Ledger HID frames. */
 export type LedgerHidFramingSession = {
-  /** The communication channel ID. */
   channel: number;
-  /** The Ledger HID framing instance for encoding/decoding. */
   framing: ReturnType<typeof createHIDframing>;
-  /** The accumulated response accumulator. */
   acc: ResponseAcc | null;
 };
 
-/**
- * Create a framing session from the first HID frame.
- *
- * @param firstFrame - The first HID frame to initialize the session.
- * @returns A new framing session.
- */
 export function createLedgerHidFramingSession(
   firstFrame: Buffer,
 ): LedgerHidFramingSession {
@@ -159,13 +115,7 @@ export function createLedgerHidFramingSession(
   };
 }
 
-/**
- * Push an incoming HID frame and return the complete APDU when ready.
- *
- * @param session - The framing session.
- * @param frame - The HID frame to push.
- * @returns The complete APDU buffer, or null if more frames are needed.
- */
+// Push a frame; return the complete APDU once all frames have arrived.
 export function pushLedgerHidFrame(
   session: LedgerHidFramingSession,
   frame: Buffer,
@@ -190,13 +140,7 @@ export function pushLedgerHidFrame(
   }
 }
 
-/**
- * Encode a raw APDU response into HID frames.
- *
- * @param session - The framing session.
- * @param apduResponse - The raw APDU response to encode.
- * @returns An array of HID frame buffers.
- */
+// Encode a raw APDU response into HID frames.
 export function encodeLedgerHidResponse(
   session: LedgerHidFramingSession,
   apduResponse: Buffer,

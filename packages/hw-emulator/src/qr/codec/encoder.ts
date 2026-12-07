@@ -16,26 +16,12 @@ export type RegistryUR = {
   cbor: Buffer;
 };
 
-/**
- * Build a fountain encoder for a SerializedUR.
- *
- * @param ur - The SerializedUR (type + hex cbor).
- * @param fragmentSize - Maximum fragment length in bytes.
- * @returns The encoder.
- */
 function createUrEncoder(ur: SerializedUR, fragmentSize: number): UrEncoder {
   return new UrEncoder(parseUrType(ur.type), Buffer.from(ur.cbor, 'hex'), {
     maxFragmentLength: fragmentSize,
   });
 }
 
-/**
- * Pull the next fragment from an encoder.
- *
- * @param encoder - The encoder to advance.
- * @returns The next fragment string.
- * @throws If the encoder has run out of sequence numbers.
- */
 function nextFragment(encoder: UrEncoder): string {
   const { done, value } = encoder.next();
   if (done) {
@@ -74,7 +60,7 @@ export function encodeToFragments(
 
 /**
  * Build a stateful BC-UR encoder that yields one fragment at a time, mirroring
- * the way MetaMask's `player.js` animates a sign-request QR.
+ * how MetaMask's `player.js` animates a sign-request QR.
  *
  * @param ur - The SerializedUR to encode.
  * @param fragmentSize - Maximum fragment length in bytes.

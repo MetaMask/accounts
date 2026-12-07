@@ -1,16 +1,14 @@
 import type { SpeculosOptions } from './ledger/speculos';
 import { Speculos } from './ledger/speculos';
-import type { QrEmulatorOptions } from './qr';
-import { QrEmulator } from './qr';
-import type { TrezorEmulatorOptions } from './trezor';
-import { TrezorEmulator } from './trezor';
+import type { QrEmulatorOptions } from './qr/emulator';
+import { QrEmulator } from './qr/emulator';
+import type { TrezorEmulatorOptions } from './trezor/trezor-emulator';
+import { TrezorEmulator } from './trezor/trezor-emulator';
 import { EmulatorType } from './types';
 import type {
   EmulatorType as EmulatorTypeValue,
   HardwareWalletEmulator,
 } from './types';
-
-export type { HardwareWalletEmulator, DeviceInteraction } from './types';
 
 /**
  * Create a hardware wallet emulator instance.

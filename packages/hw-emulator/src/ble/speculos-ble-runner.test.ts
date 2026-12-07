@@ -11,6 +11,38 @@ import path from 'node:path';
 
 import { SpeculosBleRunner } from './speculos-ble-runner';
 
+/**
+ * Run a test body with environment variables set, restoring them afterwards.
+ *
+ * @param vars - Variables to set; `undefined` unsets them.
+ * @param fn - The test body.
+ */
+async function withEnv(
+  vars: Record<string, string | undefined>,
+  fn: () => void | Promise<void>,
+): Promise<void> {
+  const originals = new Map<string, string | undefined>();
+  for (const [key, value] of Object.entries(vars)) {
+    originals.set(key, process.env[key]);
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+  try {
+    await fn();
+  } finally {
+    for (const [key, value] of originals) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
 describe('SpeculosBleRunner', () => {
   describe('static methods', () => {
     it('resolves pythonDir to a path containing speculos_ble source', () => {
@@ -32,51 +64,30 @@ describe('SpeculosBleRunner', () => {
       expect(typeof SpeculosBleRunner.isVenvReady()).toBe('boolean');
     });
 
-    it('honors SPECULOS_BLE_PACKAGE_DIR to relocate packageDir/pythonDir', () => {
-      const origPkg = process.env.SPECULOS_BLE_PACKAGE_DIR;
-      const origVenv = process.env.SPECULOS_BLE_VENV_DIR;
-      try {
-        process.env.SPECULOS_BLE_PACKAGE_DIR = '/tmp/fake-pkg';
+    it('honors SPECULOS_BLE_PACKAGE_DIR to relocate packageDir/pythonDir', async () => {
+      await withEnv({ SPECULOS_BLE_PACKAGE_DIR: '/tmp/fake-pkg' }, () => {
         expect(SpeculosBleRunner.packageDir).toBe('/tmp/fake-pkg');
         expect(SpeculosBleRunner.pythonDir).toBe('/tmp/fake-pkg/python');
         // venv follows packageDir by default
         expect(SpeculosBleRunner.venvPython).toBe(
           '/tmp/fake-pkg/.venv/bin/python',
         );
-      } finally {
-        if (origPkg === undefined) {
-          delete process.env.SPECULOS_BLE_PACKAGE_DIR;
-        } else {
-          process.env.SPECULOS_BLE_PACKAGE_DIR = origPkg;
-        }
-        if (origVenv === undefined) {
-          delete process.env.SPECULOS_BLE_VENV_DIR;
-        } else {
-          process.env.SPECULOS_BLE_VENV_DIR = origVenv;
-        }
-      }
+      });
     });
 
-    it('honors SPECULOS_BLE_VENV_DIR to relocate the venv independently', () => {
-      const origPkg = process.env.SPECULOS_BLE_PACKAGE_DIR;
-      const origVenv = process.env.SPECULOS_BLE_VENV_DIR;
-      try {
-        process.env.SPECULOS_BLE_PACKAGE_DIR = '/tmp/fake-pkg';
-        process.env.SPECULOS_BLE_VENV_DIR = '/tmp/fake-venv';
-        expect(SpeculosBleRunner.venvDir).toBe('/tmp/fake-venv');
-        expect(SpeculosBleRunner.venvPython).toBe('/tmp/fake-venv/bin/python');
-      } finally {
-        if (origPkg === undefined) {
-          delete process.env.SPECULOS_BLE_PACKAGE_DIR;
-        } else {
-          process.env.SPECULOS_BLE_PACKAGE_DIR = origPkg;
-        }
-        if (origVenv === undefined) {
-          delete process.env.SPECULOS_BLE_VENV_DIR;
-        } else {
-          process.env.SPECULOS_BLE_VENV_DIR = origVenv;
-        }
-      }
+    it('honors SPECULOS_BLE_VENV_DIR to relocate the venv independently', async () => {
+      await withEnv(
+        {
+          SPECULOS_BLE_PACKAGE_DIR: '/tmp/fake-pkg',
+          SPECULOS_BLE_VENV_DIR: '/tmp/fake-venv',
+        },
+        () => {
+          expect(SpeculosBleRunner.venvDir).toBe('/tmp/fake-venv');
+          expect(SpeculosBleRunner.venvPython).toBe(
+            '/tmp/fake-venv/bin/python',
+          );
+        },
+      );
     });
   });
 
@@ -117,7 +128,7 @@ describe('SpeculosBleRunner', () => {
   });
 
   describe('setupVenv', () => {
-    it('runs setup-python.sh via execFileSync without a shell', () => {
+    it('runs setup-python.sh via execFileSync without a shell', async () => {
       const fixtureDir = mkdtempSync(path.join(tmpdir(), 'ble-venv-'));
       const scriptsDir = path.join(fixtureDir, 'scripts');
       mkdirSync(scriptsDir);
@@ -129,23 +140,18 @@ describe('SpeculosBleRunner', () => {
         .spyOn(childProcess, 'execFileSync')
         .mockReturnValue('');
 
-      const origDir = process.env.SPECULOS_BLE_PACKAGE_DIR;
       try {
-        process.env.SPECULOS_BLE_PACKAGE_DIR = fixtureDir;
-        SpeculosBleRunner.setupVenv();
+        await withEnv({ SPECULOS_BLE_PACKAGE_DIR: fixtureDir }, () => {
+          SpeculosBleRunner.setupVenv();
 
-        expect(execFileSyncSpy).toHaveBeenCalledTimes(1);
-        expect(execFileSyncSpy).toHaveBeenCalledWith(
-          'bash',
-          [path.join(fixtureDir, 'scripts', 'setup-python.sh')],
-          { stdio: 'inherit' },
-        );
+          expect(execFileSyncSpy).toHaveBeenCalledTimes(1);
+          expect(execFileSyncSpy).toHaveBeenCalledWith(
+            'bash',
+            [path.join(fixtureDir, 'scripts', 'setup-python.sh')],
+            { stdio: 'inherit' },
+          );
+        });
       } finally {
-        if (origDir === undefined) {
-          delete process.env.SPECULOS_BLE_PACKAGE_DIR;
-        } else {
-          process.env.SPECULOS_BLE_PACKAGE_DIR = origDir;
-        }
         execFileSyncSpy.mockRestore();
         rmSync(fixtureDir, { recursive: true, force: true });
       }
@@ -222,30 +228,24 @@ describe('SpeculosBleRunner', () => {
 
     it('resolves without throwing when the child process already exited', async () => {
       const venvDir = createVenv();
-      const origVenv = process.env.SPECULOS_BLE_VENV_DIR;
       try {
-        process.env.SPECULOS_BLE_VENV_DIR = venvDir;
-        const fake = createFakeChildProcess();
-        // kill() throws, simulating an already-exited process.
-        (fake.kill as jest.Mock).mockImplementation(() => {
-          throw new Error('process already exited');
+        await withEnv({ SPECULOS_BLE_VENV_DIR: venvDir }, async () => {
+          const fake = createFakeChildProcess();
+          // kill() throws, simulating an already-exited process.
+          (fake.kill as jest.Mock).mockImplementation(() => {
+            throw new Error('process already exited');
+          });
+          jest
+            .spyOn(childProcess, 'spawn')
+            .mockReturnValue(fake as unknown as ChildProcess);
+
+          const runner = new SpeculosBleRunner();
+          runner.start();
+
+          await expect(runner.stop()).resolves.not.toThrow();
+          expect(runner.isRunning).toBe(false);
         });
-        jest
-          .spyOn(childProcess, 'spawn')
-          .mockReturnValue(fake as unknown as ChildProcess);
-
-        const runner = new SpeculosBleRunner();
-        runner.start();
-
-        await expect(runner.stop()).resolves.not.toThrow();
-        expect(runner.isRunning).toBe(false);
       } finally {
-        if (origVenv === undefined) {
-          delete process.env.SPECULOS_BLE_VENV_DIR;
-        } else {
-          // eslint-disable-next-line require-atomic-updates -- env save/restore test fixture.
-          process.env.SPECULOS_BLE_VENV_DIR = origVenv;
-        }
         rmSync(venvDir, { recursive: true, force: true });
       }
     });
@@ -253,32 +253,26 @@ describe('SpeculosBleRunner', () => {
     it('clears the SIGKILL timer when the process exits gracefully', async () => {
       jest.useFakeTimers();
       const venvDir = createVenv();
-      const origVenv = process.env.SPECULOS_BLE_VENV_DIR;
       try {
-        process.env.SPECULOS_BLE_VENV_DIR = venvDir;
-        const fake = createFakeChildProcess();
-        jest
-          .spyOn(childProcess, 'spawn')
-          .mockReturnValue(fake as unknown as ChildProcess);
+        await withEnv({ SPECULOS_BLE_VENV_DIR: venvDir }, async () => {
+          const fake = createFakeChildProcess();
+          jest
+            .spyOn(childProcess, 'spawn')
+            .mockReturnValue(fake as unknown as ChildProcess);
 
-        const runner = new SpeculosBleRunner();
-        runner.start();
+          const runner = new SpeculosBleRunner();
+          runner.start();
 
-        const stopPromise = runner.stop();
-        // The process exits before the 5s SIGKILL fallback fires.
-        fake.emitExit();
-        await stopPromise;
+          const stopPromise = runner.stop();
+          // The process exits before the 5s SIGKILL fallback fires.
+          fake.emitExit();
+          await stopPromise;
 
-        expect(fake.kill).toHaveBeenCalledWith('SIGTERM');
-        // No dangling SIGKILL timer remains.
-        expect(jest.getTimerCount()).toBe(0);
+          expect(fake.kill).toHaveBeenCalledWith('SIGTERM');
+          // No dangling SIGKILL timer remains.
+          expect(jest.getTimerCount()).toBe(0);
+        });
       } finally {
-        if (origVenv === undefined) {
-          delete process.env.SPECULOS_BLE_VENV_DIR;
-        } else {
-          // eslint-disable-next-line require-atomic-updates -- env save/restore test fixture.
-          process.env.SPECULOS_BLE_VENV_DIR = origVenv;
-        }
         rmSync(venvDir, { recursive: true, force: true });
       }
     });

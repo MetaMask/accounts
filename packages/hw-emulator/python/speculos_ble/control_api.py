@@ -8,15 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-import aiohttp
 from aiohttp import web
 
-from .types import (
-    ConnectionState,
-    validate_button_press,
-)
+from .types import validate_button_press
 
 if TYPE_CHECKING:
     from .device import VirtualLedgerDevice
@@ -94,11 +90,16 @@ class ControlApiServer:
     def _bad_request(message: str) -> web.Response:
         return web.json_response({"ok": False, "error": message}, status=400)
 
-    async def _button_press(self, request: web.Request) -> web.Response:
+    async def _parse_json(self, request: web.Request) -> Any:
         try:
-            body = await request.json()
+            return await request.json()
         except ValueError:
             return self._bad_request("request body must be valid JSON")
+
+    async def _button_press(self, request: web.Request) -> web.Response:
+        body = await self._parse_json(request)
+        if isinstance(body, web.Response):
+            return body
 
         button = body.get("button", "right")
         count = body.get("count", 1)
@@ -151,10 +152,9 @@ class ControlApiServer:
         return web.json_response({"ok": True})
 
     async def _error_inject(self, request: web.Request) -> web.Response:
-        try:
-            body = await request.json()
-        except ValueError:
-            return self._bad_request("request body must be valid JSON")
+        body = await self._parse_json(request)
+        if isinstance(body, web.Response):
+            return body
 
         error_hex = body.get("response", "6D00")
         if not isinstance(error_hex, str):
@@ -188,10 +188,9 @@ class ControlApiServer:
         ])
 
     async def _signing_auto_approve(self, request: web.Request) -> web.Response:
-        try:
-            body = await request.json()
-        except ValueError:
-            return self._bad_request("request body must be valid JSON")
+        body = await self._parse_json(request)
+        if isinstance(body, web.Response):
+            return body
 
         sequence = body.get("presses", [
             {"button": "right", "count": DEFAULT_AUTO_APPROVE_RIGHT_PRESSES},

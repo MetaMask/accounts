@@ -1,8 +1,9 @@
 /* eslint-disable no-restricted-globals -- Buffer is required for ECDSA signing. */
 
-/* eslint-disable id-length -- r/s/v are the canonical ECDSA signature component names. */
+/* eslint-disable id-length -- v is the canonical ECDSA recovery component name. */
 
 import { RLP } from '@ethereumjs/rlp';
+import { bigIntToUnpaddedBytes } from '@ethereumjs/util';
 import {
   ETHSignature,
   EthSignRequest,
@@ -14,46 +15,17 @@ import {
   SignTypedDataVersion,
 } from '@metamask/eth-sig-util';
 import { add0x } from '@metamask/utils';
-import { mnemonicToSeedSync } from 'ethereum-cryptography/bip39';
 import { keccak256 } from 'ethereum-cryptography/keccak';
-import HdKey from 'hdkey';
 import { ecdsaSign } from 'secp256k1';
 
-import { QR_EMULATOR_SEED } from '../constants';
+import { QR_EMULATOR_SEED, deriveKey } from '../constants';
 import type { SerializedUR } from './ur-synth';
-
-/**
- * Result of a signing operation: the three ECDSA signature components.
- * `v` is encoded as minimal big-endian bytes (1 byte for parity/27-28, more
- * for EIP-155 legacy chain-id-encoded values).
- */
-type SignatureParts = {
-  r: Buffer;
-  s: Buffer;
-  v: Buffer;
-};
 
 /** Options for the signer. */
 export type SignerOptions = {
   /** BIP-39 mnemonic seed used to derive signing keys. */
   seed: string;
 };
-
-/**
- * Convert a non-negative bigint to minimal big-endian bytes (matching
- * `@ethereumjs/util`'s `bigIntToUnpaddedBytes`).
- *
- * @param value - The non-negative bigint.
- * @returns Minimal big-endian bytes.
- */
-function bigIntToUnpaddedBytes(value: bigint): Buffer {
-  if (value === 0n) {
-    return Buffer.alloc(0);
-  }
-  const hexString = value.toString(16);
-  const padded = hexString.length % 2 === 0 ? hexString : `0${hexString}`;
-  return Buffer.from(padded, 'hex');
-}
 
 /**
  * Derive the 32-byte private key at a full derivation path from a seed.
@@ -64,48 +36,39 @@ function bigIntToUnpaddedBytes(value: bigint): Buffer {
  */
 export function derivePrivateKey(seed: string, path: string): Buffer {
   const normalized = path.startsWith('m') ? path : `m/${path}`;
-  const child = HdKey.fromMasterSeed(
-    Buffer.from(mnemonicToSeedSync(seed)),
-  ).derive(normalized);
-  return Buffer.from(child.privateKey);
+  return Buffer.from(deriveKey(seed, normalized).privateKey);
 }
 
 /**
- * Sign a transaction signing payload (the output of
- * `Transaction.getMessageToSign()`, RLP-encoded) with ECDSA and compute the
- * correct `v` value.
- *
- * - Legacy (`DataType.transaction`): honours EIP-155 when the payload carries a
- *   chain id (9 RLP items); otherwise emits pre-EIP-155 `v` (27/28).
- * - Typed (`DataType.typedTransaction`): emits parity `v` (0/1).
+ * Sign an RLP-encoded transaction signing payload. Legacy transactions honour
+ * EIP-155 (9 RLP items) with `v = chainId * 2 + 35 + recid`, else use pre-
+ * EIP-155 `v` (27/28); typed transactions use parity `v` (0/1).
  *
  * @param signData - The RLP-encoded signing payload.
  * @param dataType - The BC-UR registry data type.
  * @param privateKey - The 32-byte private key.
- * @returns The signature parts.
+ * @returns The 64-byte `r || s` signature followed by `v`.
  */
 function signTransactionPayload(
   signData: Buffer,
   dataType: DataType,
   privateKey: Buffer,
-): SignatureParts {
-  const hash = keccak256(signData);
+): Buffer {
   const { signature, recid } = ecdsaSign(
-    Uint8Array.from(hash),
+    Uint8Array.from(keccak256(signData)),
     Uint8Array.from(privateKey),
   );
-  const r = Buffer.from(signature.subarray(0, 32));
-  const s = Buffer.from(signature.subarray(32, 64));
 
   let v: Buffer;
   if (dataType === DataType.transaction) {
     const decoded = RLP.decode(signData);
     if (Array.isArray(decoded) && decoded.length === 9) {
-      const chainIdBytes = Buffer.from(decoded[6] as Uint8Array);
-      const chainIdHex =
-        chainIdBytes.length === 0 ? '0' : chainIdBytes.toString('hex');
-      const chainId = BigInt(`0x${chainIdHex}`);
-      v = bigIntToUnpaddedBytes(chainId * 2n + 35n + BigInt(recid));
+      const chainId = BigInt(
+        `0x${Buffer.from(decoded[6] as Uint8Array).toString('hex') || '0'}`,
+      );
+      v = Buffer.from(
+        bigIntToUnpaddedBytes(chainId * 2n + 35n + BigInt(recid)),
+      );
     } else {
       v = Buffer.from([27 + recid]);
     }
@@ -113,55 +76,44 @@ function signTransactionPayload(
     v = Buffer.from([recid]);
   }
 
-  return { r, s, v };
+  return Buffer.concat([signature, v]);
 }
 
 /**
- * Sign an EIP-191 personal message payload using `@metamask/eth-sig-util`.
+ * Sign an EIP-191 personal message payload; `v` is 27/28.
  *
- * @param signData - The raw message bytes (already hex-decoded by the keyring).
+ * @param signData - The raw message bytes.
  * @param privateKey - The 32-byte private key.
- * @returns The signature parts (v is 27/28).
+ * @returns The 65-byte `r || s || v` signature.
  */
 function signPersonalMessagePayload(
   signData: Buffer,
   privateKey: Buffer,
-): SignatureParts {
-  const signature = personalSign({
-    privateKey,
-    data: add0x(signData.toString('hex')),
-  });
-  const bytes = Buffer.from(signature.slice(2), 'hex');
-  return {
-    r: bytes.subarray(0, 32),
-    s: bytes.subarray(32, 64),
-    v: bytes.subarray(64),
-  };
+): Buffer {
+  return Buffer.from(
+    personalSign({ privateKey, data: add0x(signData.toString('hex')) }).slice(
+      2,
+    ),
+    'hex',
+  );
 }
 
 /**
- * Sign EIP-712 typed data (v4) using `@metamask/eth-sig-util`.
+ * Sign EIP-712 typed data (v4); `v` is 27/28.
  *
  * @param signData - The UTF-8 JSON-encoded typed data.
  * @param privateKey - The 32-byte private key.
- * @returns The signature parts (v is 27/28).
+ * @returns The 65-byte `r || s || v` signature.
  */
-function signTypedDataPayload(
-  signData: Buffer,
-  privateKey: Buffer,
-): SignatureParts {
-  const data = JSON.parse(signData.toString('utf8'));
-  const signature = signTypedData({
-    privateKey,
-    data,
-    version: SignTypedDataVersion.V4,
-  });
-  const bytes = Buffer.from(signature.slice(2), 'hex');
-  return {
-    r: bytes.subarray(0, 32),
-    s: bytes.subarray(32, 64),
-    v: bytes.subarray(64),
-  };
+function signTypedDataPayload(signData: Buffer, privateKey: Buffer): Buffer {
+  return Buffer.from(
+    signTypedData({
+      privateKey,
+      data: JSON.parse(signData.toString('utf8')),
+      version: SignTypedDataVersion.V4,
+    }).slice(2),
+    'hex',
+  );
 }
 
 /**
@@ -175,11 +127,8 @@ export function decodeSignRequest(ur: SerializedUR): EthSignRequest {
 }
 
 /**
- * Sign an `EthSignRequest` SerializedUR and produce an `eth-signature`
- * SerializedUR containing a real ECDSA signature from the derived key.
- *
- * The returned `requestId` mirrors the incoming request so the QR keyring's
- * request-id validation succeeds.
+ * Sign an `EthSignRequest` SerializedUR into an `eth-signature` SerializedUR,
+ * echoing the incoming request id so the QR keyring's validation passes.
  *
  * @param ur - The SerializedUR of the sign request.
  * @param options - Signer options.
@@ -198,17 +147,17 @@ export function signRequest(
   }
   const privateKey = derivePrivateKey(options.seed, path);
 
-  let parts: SignatureParts;
+  let signature: Buffer;
   switch (dataType) {
     case DataType.transaction:
     case DataType.typedTransaction:
-      parts = signTransactionPayload(signData, dataType, privateKey);
+      signature = signTransactionPayload(signData, dataType, privateKey);
       break;
     case DataType.personalMessage:
-      parts = signPersonalMessagePayload(signData, privateKey);
+      signature = signPersonalMessagePayload(signData, privateKey);
       break;
     case DataType.typedData:
-      parts = signTypedDataPayload(signData, privateKey);
+      signature = signTypedDataPayload(signData, privateKey);
       break;
     default:
       throw new Error(
@@ -216,9 +165,6 @@ export function signRequest(
       );
   }
 
-  const signature = Buffer.concat([parts.r, parts.s, parts.v]);
-  const requestId = request.getRequestId();
-  const ethSignature = new ETHSignature(signature, requestId);
-  const result = ethSignature.toUR();
+  const result = new ETHSignature(signature, request.getRequestId()).toUR();
   return { type: result.type, cbor: result.cbor.toString('hex') };
 }

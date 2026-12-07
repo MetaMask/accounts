@@ -15,6 +15,9 @@ export type DockerManagerOptions = {
   runner?: DockerRunner;
 };
 
+const defaultRunner: DockerRunner = async (file, args) =>
+  execFileAsync(file, args);
+
 export class TrezorDockerManager {
   readonly #composeFile: string;
 
@@ -22,13 +25,7 @@ export class TrezorDockerManager {
 
   constructor(opts: DockerManagerOptions) {
     this.#composeFile = opts.composeFile;
-    this.#runner =
-      opts.runner ??
-      (async (
-        file: string,
-        args: string[],
-      ): Promise<{ stdout: string; stderr: string }> =>
-        execFileAsync(file, args));
+    this.#runner = opts.runner ?? defaultRunner;
   }
 
   async start(): Promise<void> {

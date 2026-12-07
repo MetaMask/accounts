@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 
 from .speculos_client import SpeculosTcpClient
 from .types import SIGNING_INS_BYTES

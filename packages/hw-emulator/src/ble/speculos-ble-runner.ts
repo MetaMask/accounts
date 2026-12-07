@@ -7,32 +7,49 @@ import { existsSync } from 'node:fs';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { dirname, join, resolve } from 'node:path';
 
-import type {
-  SpeculosBleConfig,
-  SpeculosBleLogStream,
-  SpeculosBleRunnerOptions,
-} from './types';
+import { SPECULOS_APDU_PORT, SPECULOS_API_PORT } from '../ledger/constants';
+import { delay } from '../utils';
+
+export type SpeculosBleConfig = {
+  /** Host where Speculos is running. */
+  speculosHost: string;
+  /** Speculos APDU TCP port. */
+  speculosApduPort: number;
+  /** Speculos HTTP API port. */
+  speculosApiPort: number;
+  /** Control API port for the BLE bridge. */
+  controlApiPort: number;
+  /** BLE device name advertised to the scanner. */
+  deviceName: string;
+  /** Transport mode (e.g. `android-netsim`, `vhci`). */
+  transport: string;
+  /** Enable verbose logging. */
+  verbose: boolean;
+};
+
+export type SpeculosBleLogStream = 'stdout' | 'stderr' | 'exit' | 'error';
+
+export type SpeculosBleRunnerOptions = Partial<SpeculosBleConfig> & {
+  /** Sink for BLE process output and lifecycle events; omitted output is dropped. */
+  onLog?: (line: string, stream: SpeculosBleLogStream) => void;
+};
 
 const DEFAULT_CONFIG: SpeculosBleConfig = {
   speculosHost: '127.0.0.1',
-  speculosApduPort: 9998,
-  speculosApiPort: 5001,
+  speculosApduPort: SPECULOS_APDU_PORT,
+  speculosApiPort: SPECULOS_API_PORT,
   controlApiPort: 5002,
   deviceName: 'Ledger Nano X',
   transport: 'android-netsim',
   verbose: false,
 };
 
+const SIGKILL_TIMEOUT_MS = 5_000;
+const CONTROL_API_TIMEOUT_MS = 2_000;
+
 /**
- * Manages the lifecycle of the speculos-ble Python service.
- *
- * This TypeScript wrapper provides a programmatic API for starting,
- * monitoring, and stopping the BLE bridge process that emulates a
- * Bluetooth Ledger device using Speculos.
- *
- * The Python source lives under `python/` in this package. The
- * virtual environment is created at `.venv/` by running
- * `scripts/setup-python.sh`.
+ * Manages the speculos-ble Python service in `python/`. The venv lives at
+ * `.venv/` and is created by `scripts/setup-python.sh`.
  */
 export class SpeculosBleRunner {
   readonly #config: SpeculosBleConfig;
@@ -43,18 +60,8 @@ export class SpeculosBleRunner {
 
   #childProcess: ChildProcess | undefined;
 
-  /**
-   * Resolve the package root directory.
-   *
-   * Defaults to the directory two levels above the compiled output
-   * (`dist/ble/` → package root). Override with the `SPECULOS_BLE_PACKAGE_DIR`
-   * environment variable so the runner can locate `python/`, `scripts/`,
-   * and the venv even when the package has been copied into a consumer's
-   * `node_modules` (e.g. via a Yarn `file:` resolution), where the relative
-   * resolution would point at the copy rather than the source of truth.
-   *
-   * @returns The resolved package root directory.
-   */
+  // Package root, two levels above `dist/ble/`. `SPECULOS_BLE_PACKAGE_DIR`
+  // overrides it for copies resolved through `node_modules`.
   static get packageDir(): string {
     // eslint-disable-next-line no-restricted-globals
     const envDir = process.env.SPECULOS_BLE_PACKAGE_DIR;
@@ -64,25 +71,11 @@ export class SpeculosBleRunner {
         dirname(dirname(__dirname));
   }
 
-  /**
-   * Resolve the Python source directory (`<packageDir>/python`).
-   *
-   * @returns The resolved Python source directory.
-   */
   static get pythonDir(): string {
     return join(SpeculosBleRunner.packageDir, 'python');
   }
 
-  /**
-   * Resolve the virtualenv directory.
-   *
-   * Defaults to `<packageDir>/.venv`. Override with the
-   * `SPECULOS_BLE_VENV_DIR` environment variable (mirrors
-   * `scripts/setup-python.sh`) to keep the venv at a stable location
-   * independent of where the package is resolved.
-   *
-   * @returns The resolved virtualenv directory.
-   */
+  // Venv directory; `SPECULOS_BLE_VENV_DIR` overrides `<packageDir>/.venv`.
   static get venvDir(): string {
     // eslint-disable-next-line no-restricted-globals
     const envVenv = process.env.SPECULOS_BLE_VENV_DIR;
@@ -91,30 +84,15 @@ export class SpeculosBleRunner {
       : join(SpeculosBleRunner.packageDir, '.venv');
   }
 
-  /**
-   * Path to the Python venv interpreter.
-   *
-   * @returns The path to the venv's Python interpreter.
-   */
   static get venvPython(): string {
     return join(SpeculosBleRunner.venvDir, 'bin', 'python');
   }
 
-  /**
-   * Check whether the Python venv has been created.
-   *
-   * @returns True if the venv interpreter exists.
-   */
   static isVenvReady(): boolean {
     return existsSync(SpeculosBleRunner.venvPython);
   }
 
-  /**
-   * Run `scripts/setup-python.sh` to create the venv.
-   *
-   * The script path is passed as a dedicated argument to `bash` via
-   * `execFileSync` (no shell) so it is never subject to shell interpolation.
-   */
+  /** Run `scripts/setup-python.sh` via bash (no shell interpolation). */
   static setupVenv(): void {
     const script = join(
       SpeculosBleRunner.packageDir,
@@ -129,39 +107,32 @@ export class SpeculosBleRunner {
     this.#onLog = options.onLog;
   }
 
-  /**
-   * Speculos host.
-   *
-   * @returns The configured Speculos host.
-   */
   get host(): string {
     return this.#config.speculosHost;
   }
 
-  /**
-   * Control API port.
-   *
-   * @returns The configured Control API port.
-   */
   get controlApiPort(): number {
     return this.#config.controlApiPort;
   }
 
-  /**
-   * Whether the child process is still running.
-   *
-   * @returns True if the child process has not exited.
-   */
   get isRunning(): boolean {
     return this.#childProcess?.exitCode === null;
   }
 
-  /**
-   * Start the BLE bridge Python service.
-   *
-   * @returns The spawned child process.
-   * @throws If the venv is not ready.
-   */
+  #logStream(
+    stream: ChildProcess['stdout'],
+    streamName: 'stdout' | 'stderr',
+    onLog: (line: string, stream: SpeculosBleLogStream) => void,
+  ): void {
+    stream?.on('data', (data: Buffer) => {
+      const line = data.toString().trim();
+      if (line) {
+        onLog(line, streamName);
+      }
+    });
+  }
+
+  // Start the BLE bridge Python service. Throws if the venv is not ready.
   start(): ChildProcess {
     if (!SpeculosBleRunner.isVenvReady()) {
       throw new Error(
@@ -203,18 +174,8 @@ export class SpeculosBleRunner {
     const proc = this.#childProcess;
     const onLog = this.#onLog;
     if (onLog) {
-      proc.stdout?.on('data', (data: Buffer) => {
-        const line = data.toString().trim();
-        if (line) {
-          onLog(line, 'stdout');
-        }
-      });
-      proc.stderr?.on('data', (data: Buffer) => {
-        const line = data.toString().trim();
-        if (line) {
-          onLog(line, 'stderr');
-        }
-      });
+      this.#logStream(proc.stdout, 'stdout', onLog);
+      this.#logStream(proc.stderr, 'stderr', onLog);
       proc.on('error', (error: Error) => {
         onLog(error.message, 'error');
       });
@@ -226,12 +187,7 @@ export class SpeculosBleRunner {
     return this.#childProcess;
   }
 
-  /**
-   * Stop the BLE bridge service gracefully (SIGTERM, then SIGKILL after 5s).
-   *
-   * Killing a process that already exited throws, so both signals are
-   * best-effort and an already-exited process is a no-op.
-   */
+  /** SIGTERM, then SIGKILL after 5s. Signalling an exited process is a no-op. */
   async stop(): Promise<void> {
     const proc = this.#childProcess;
     if (!proc) {
@@ -239,7 +195,6 @@ export class SpeculosBleRunner {
     }
     this.#childProcess = undefined;
 
-    // Already exited — nothing to terminate or wait for.
     if (proc.exitCode !== null || proc.signalCode !== null) {
       return;
     }
@@ -247,7 +202,6 @@ export class SpeculosBleRunner {
     try {
       proc.kill('SIGTERM');
     } catch {
-      // Already exited.
       return;
     }
 
@@ -259,7 +213,7 @@ export class SpeculosBleRunner {
           // Already exited.
         }
         resolveExit();
-      }, 5_000);
+      }, SIGKILL_TIMEOUT_MS);
       proc.once('exit', () => {
         clearTimeout(killTimer);
         resolveExit();
@@ -267,17 +221,13 @@ export class SpeculosBleRunner {
     });
   }
 
-  /**
-   * Check whether the Control API is responding and reports `ready`.
-   *
-   * The abort timer is always cleared, including when the fetch rejects, so
-   * no timer is leaked.
-   *
-   * @returns True if the Control API reports `ready`.
-   */
+  // Check whether the Control API responds and reports `ready`.
   async isControlApiReady(): Promise<boolean> {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2_000);
+    const timeout = setTimeout(
+      () => controller.abort(),
+      CONTROL_API_TIMEOUT_MS,
+    );
     try {
       const resp = await fetch(
         `http://${this.#config.speculosHost}:${this.#config.controlApiPort}/health`,
@@ -295,30 +245,20 @@ export class SpeculosBleRunner {
     }
   }
 
-  /**
-   * Poll the Control API until it is ready or the retry budget is exhausted.
-   *
-   * @param maxRetries - Maximum number of polling attempts.
-   * @param delayMs - Delay between attempts in milliseconds.
-   * @throws If the Control API does not become ready in time.
-   */
+  // Poll the Control API until ready or out of retries.
   async waitForControlApi(maxRetries = 30, delayMs = 2_000): Promise<void> {
     for (let i = 0; i < maxRetries; i++) {
       if (await this.isControlApiReady()) {
         return;
       }
-      await new Promise((resolveDelay) => {
-        setTimeout(resolveDelay, delayMs);
-      });
+      await delay(delayMs);
     }
     throw new Error(
       `Control API not ready at ${this.#config.speculosHost}:${this.#config.controlApiPort} after ${maxRetries} retries`,
     );
   }
 
-  /**
-   * Disconnect any active BLE connections via the Control API.
-   */
+  /** Disconnect active BLE connections via the Control API (best effort). */
   async disconnectBle(): Promise<void> {
     try {
       await fetch(
@@ -326,7 +266,7 @@ export class SpeculosBleRunner {
         { method: 'POST' },
       );
     } catch {
-      // Best effort
+      // Best effort.
     }
   }
 }

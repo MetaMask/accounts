@@ -4,9 +4,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Host-side port defaults are aligned with docker-compose.yml and the
-# DEFAULT_DEVICE defaults in src/ledger/constants.ts (APDU 9998, API 5001),
-# so all entry points expose Speculos on the same host ports.
+# Host-side defaults match docker-compose.yml and DEFAULT_DEVICE in
+# src/ledger/constants.ts (APDU 9998, API 5001).
 SPECULOS_HOST="${SPECULOS_HOST:-127.0.0.1}"
 SPECULOS_APDU_PORT="${SPECULOS_APDU_PORT:-9998}"
 SPECULOS_API_PORT="${SPECULOS_API_PORT:-5001}"
@@ -40,6 +39,19 @@ if [ -z "$ELF_PATH" ]; then
     echo "Will attempt to use Docker image's built-in app."
 fi
 
+# Poll a URL for up to 30s, with one final check after the last sleep.
+wait_for_url() {
+    local url="$1"
+    local attempt
+    for attempt in $(seq 1 30); do
+        if curl -sf "$url" >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 1
+    done
+    curl -sf "$url" >/dev/null 2>&1
+}
+
 cleanup() {
     echo ""
     echo "Stopping processes..."
@@ -63,45 +75,33 @@ if ! curl -sf "http://${SPECULOS_HOST}:${SPECULOS_API_PORT}/ping" >/dev/null 2>&
         docker rm speculos-ledger >/dev/null 2>&1 || true
     fi
 
+    DOCKER_RUN_ARGS=(
+        --name speculos-ledger
+        -p "${SPECULOS_APDU_PORT}:9998"
+        -p "${SPECULOS_API_PORT}:5000"
+    )
     if [ -n "$ELF_PATH" ]; then
         ELF_DIR="$(dirname "$ELF_PATH")"
         ELF_NAME="$(basename "$ELF_PATH")"
-        docker run -d \
-            --name speculos-ledger \
-            -p "${SPECULOS_APDU_PORT}:9998" \
-            -p "${SPECULOS_API_PORT}:5000" \
-            -v "${ELF_DIR}:/apps:ro" \
-            ghcr.io/ledgerhq/speculos \
-            --model "$SPECULOS_MODEL" \
-            --display headless \
-            --apdu-port 9998 \
-            --api-port 5000 \
-            "/apps/${ELF_NAME}" \
-            &
+        DOCKER_RUN_ARGS+=(-v "${ELF_DIR}:/apps:ro")
+        SPECULOS_APP_PATH="/apps/${ELF_NAME}"
     else
-        docker run -d \
-            --name speculos-ledger \
-            -p "${SPECULOS_APDU_PORT}:9998" \
-            -p "${SPECULOS_API_PORT}:5000" \
-            ghcr.io/ledgerhq/speculos \
-            --model "$SPECULOS_MODEL" \
-            --display headless \
-            --apdu-port 9998 \
-            --api-port 5000 \
-            "apps/${SPECULOS_MODEL}/${SPECULOS_APP}.elf" \
-            &
+        SPECULOS_APP_PATH="apps/${SPECULOS_MODEL}/${SPECULOS_APP}.elf"
     fi
+
+    docker run -d \
+        "${DOCKER_RUN_ARGS[@]}" \
+        ghcr.io/ledgerhq/speculos \
+        --model "$SPECULOS_MODEL" \
+        --display headless \
+        --apdu-port 9998 \
+        --api-port 5000 \
+        "$SPECULOS_APP_PATH" \
+        &
     SPECULOS_PID=$!
 
     echo "Waiting for Speculos API on :${SPECULOS_API_PORT}..."
-    for i in $(seq 1 30); do
-        if curl -sf "http://${SPECULOS_HOST}:${SPECULOS_API_PORT}/ping" >/dev/null 2>&1; then
-            break
-        fi
-        sleep 1
-    done
-
-    if ! curl -sf "http://${SPECULOS_HOST}:${SPECULOS_API_PORT}/ping" >/dev/null 2>&1; then
+    if ! wait_for_url "http://${SPECULOS_HOST}:${SPECULOS_API_PORT}/ping"; then
         echo "ERROR: Speculos failed to start"
         exit 1
     fi
@@ -132,18 +132,11 @@ speculos-ble \
 BLE_PID=$!
 
 echo "Waiting for Control API on :${CONTROL_API_PORT}..."
-for i in $(seq 1 30); do
-    if curl -sf "http://${SPECULOS_HOST}:${CONTROL_API_PORT}/health" >/dev/null 2>&1; then
-        echo "speculos-ble ready."
-        break
-    fi
-    sleep 1
-done
-
-if ! curl -sf "http://${SPECULOS_HOST}:${CONTROL_API_PORT}/health" >/dev/null 2>&1; then
+if ! wait_for_url "http://${SPECULOS_HOST}:${CONTROL_API_PORT}/health"; then
     echo "ERROR: speculos-ble Control API failed to start"
     exit 1
 fi
+echo "speculos-ble ready."
 
 echo ""
 echo "=== Stack Running ==="

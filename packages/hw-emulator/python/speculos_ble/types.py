@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 LEDGER_SERVICE_UUID = "13d63400-2c97-0004-0000-4c6564676572"

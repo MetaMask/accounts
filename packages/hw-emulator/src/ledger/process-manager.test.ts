@@ -7,29 +7,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { findFreePort } from '../../tests/ledger-helpers';
 import { createProcessManager } from './process-manager';
-
-/**
- * Find a free TCP port.
- *
- * @returns A momentarily free port number.
- */
-async function findFreePort(): Promise<number> {
-  const probe = net.createServer();
-  await new Promise<void>((resolve) => {
-    probe.listen(0, '127.0.0.1', () => resolve());
-  });
-  const address = probe.address();
-  const port = address && typeof address === 'object' ? address.port : 0;
-  await new Promise<void>((resolve) => {
-    probe.close(() => resolve());
-  });
-  return port;
-}
 
 describe('createProcessManager', () => {
   it('returns an object with start, stop, status, and pid', () => {

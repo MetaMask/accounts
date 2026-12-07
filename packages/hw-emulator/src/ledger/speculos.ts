@@ -1,10 +1,11 @@
 // eslint-disable-next-line import-x/no-nodejs-modules
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import type {
   HardwareWalletEmulator,
   DeviceInteraction as SharedDeviceInteraction,
 } from '../types';
+import { getErrorMessage } from '../utils';
 import { ApduBridge } from './apdu-bridge';
 import { SpeculosClient } from './client';
 import {
@@ -21,9 +22,6 @@ import { createProcessManager } from './process-manager';
 import type { ProcessManager } from './process-manager';
 import { getWebHidMockScript } from './webhid-mock-script';
 
-/**
- * Configuration options for the Speculos Ledger emulator.
- */
 export type SpeculosOptions = {
   /** Device model or model identifier string (defaults to 'flex'). */
   device?: DeviceModel | string;
@@ -47,9 +45,6 @@ export type SpeculosOptions = {
   startTimeout?: number;
 };
 
-/**
- * Fully resolved configuration after applying defaults.
- */
 type ResolvedConfig = {
   deviceModel: DeviceModel;
   deviceConfig: DeviceConfig;
@@ -59,11 +54,19 @@ type ResolvedConfig = {
 
 const DEFAULT_DISPLAY = 'headless';
 
-/**
- * Speculos Ledger emulator — manages the full lifecycle of a Ledger device emulation,
- * including starting/stopping the emulator process or Docker container, communicating
- * via APDU, and providing device screen interaction capabilities.
- */
+/** Options shared by the native process manager and the Docker manager. */
+type BaseManagerOptions = {
+  app: string;
+  model: string;
+  seed: string;
+  apduPort: number;
+  apiPort: number;
+  display: string;
+  loadNvram: boolean;
+  startTimeout?: number;
+};
+
+/** Manages the full lifecycle of a Speculos Ledger emulator. */
 export class Speculos implements HardwareWalletEmulator {
   readonly #options: SpeculosOptions;
 
@@ -81,18 +84,11 @@ export class Speculos implements HardwareWalletEmulator {
 
   #started = false;
 
-  /**
-   * @param options - Configuration options for the emulator.
-   */
   constructor(options: SpeculosOptions = {}) {
     this.#options = options;
   }
 
-  /**
-   * Resolve and cache the full configuration, applying defaults for any unset options.
-   *
-   * @returns The resolved configuration.
-   */
+  // Resolve and cache the effective configuration, filling in defaults.
   resolveConfig(): ResolvedConfig {
     if (this.#resolvedConfig) {
       return this.#resolvedConfig;
@@ -110,54 +106,37 @@ export class Speculos implements HardwareWalletEmulator {
       wsBridgePort: this.#options.wsBridgePort ?? DEFAULT_DEVICE.wsBridgePort,
     };
 
-    const mode = this.#options.mode ?? detectRunMode();
-
     this.#resolvedConfig = {
       deviceModel,
       deviceConfig,
       seed: this.#options.seed ?? SPECULOS_SEED,
-      mode,
+      mode: this.#options.mode ?? detectRunMode(),
     };
 
     return this.#resolvedConfig;
   }
 
-  /**
-   * Get the filesystem path to the Ethereum app ELF binary for the configured device.
-   *
-   * @returns The absolute path to the ELF file.
-   */
+  #packagePath(...segments: string[]): string {
+    // eslint-disable-next-line no-restricted-globals
+    return join(__dirname, '..', '..', ...segments);
+  }
+
+  // Path to the Ethereum app ELF binary for the configured device.
   getElfPath(): string {
-    const config = this.resolveConfig();
-    // eslint-disable-next-line no-restricted-globals
-    return `${__dirname}/../../apps/${config.deviceModel.elfFile}`;
+    return this.#packagePath('apps', this.resolveConfig().deviceModel.elfFile);
   }
 
-  /**
-   * Get the filesystem path to the NVRAM binary file for persistent device state.
-   *
-   * @returns The absolute path to the NVRAM file.
-   */
+  // Path to the bundled NVRAM state file.
   getNvramPath(): string {
-    // eslint-disable-next-line no-restricted-globals
-    return `${__dirname}/../../nvram/main_nvram.bin`;
+    return this.#packagePath('nvram', 'main_nvram.bin');
   }
 
-  /**
-   * Get the filesystem path to the docker-compose.yml file.
-   *
-   * @returns The absolute path to the compose file.
-   */
+  // Path to the bundled docker-compose.yml.
   getDockerComposePath(): string {
-    // eslint-disable-next-line no-restricted-globals
-    return `${__dirname}/../../docker-compose.yml`;
+    return this.#packagePath('docker-compose.yml');
   }
 
-  /**
-   * Attempt to resolve the speculos binary via @metamask/speculos-up.
-   *
-   * @returns The binary path if speculos-up is installed, null otherwise.
-   */
+  // Resolve the binary via @metamask/speculos-up, or null if not installed.
   async #resolveSpeculosUpBinary(): Promise<string | null> {
     try {
       const mod = (await import('@metamask/speculos-up' as string)) as {
@@ -169,15 +148,8 @@ export class Speculos implements HardwareWalletEmulator {
     }
   }
 
-  /**
-   * Start the Speculos emulator and connect the APDU client.
-   *
-   * If the client connect or interaction setup fails after the emulator
-   * process/container has started, all already-started resources are cleaned
-   * up before the error is rethrown, so nothing leaks.
-   *
-   * @throws If already started.
-   */
+  // Start the emulator and connect the client. A failure after the
+  // process/container started cleans up everything before rethrowing.
   async start(): Promise<void> {
     if (this.#started) {
       throw new Error('Speculos already started');
@@ -208,8 +180,6 @@ export class Speculos implements HardwareWalletEmulator {
         config.deviceModel,
       );
     } catch (startError: unknown) {
-      // The process/container is already running at this point — clean up all
-      // started resources so a failed start does not leak them.
       await this.#cleanup();
       throw startError;
     }
@@ -217,140 +187,97 @@ export class Speculos implements HardwareWalletEmulator {
     this.#started = true;
   }
 
-  /**
-   * Start Speculos as a native process (Linux only).
-   *
-   * @param config - The resolved emulator configuration.
-   */
+  #baseManagerOptions(config: ResolvedConfig): BaseManagerOptions {
+    return {
+      app: this.getElfPath(),
+      model: config.deviceModel.speculosModel,
+      seed: config.seed,
+      apduPort: config.deviceConfig.apduPort,
+      apiPort: config.deviceConfig.apiPort,
+      display: this.#options.display ?? DEFAULT_DISPLAY,
+      loadNvram: this.#options.loadNvram ?? true,
+      ...(this.#options.startTimeout === undefined
+        ? {}
+        : { startTimeout: this.#options.startTimeout }),
+    };
+  }
+
+  // Start Speculos as a native process (Linux only).
   async startNative(config: ResolvedConfig): Promise<void> {
     const speculosUpBinary = await this.#resolveSpeculosUpBinary();
     const binary = this.#options.binary ?? speculosUpBinary ?? 'speculos';
     const loadNvram = this.#options.loadNvram ?? true;
 
     this.#processManager = createProcessManager({
+      ...this.#baseManagerOptions(config),
       binary,
-      app: this.getElfPath(),
-      model: config.deviceModel.speculosModel,
-      seed: config.seed,
-      apduPort: config.deviceConfig.apduPort,
-      apiPort: config.deviceConfig.apiPort,
-      display: this.#options.display ?? DEFAULT_DISPLAY,
-      loadNvram,
-      // Speculos resolves the NVRAM file relative to the process working
-      // directory (it opens `<appName>_nvram.bin`, i.e. `main_nvram.bin`, from
-      // the cwd). Run the native process from the bundled `nvram/` directory so
-      // `--load-nvram` actually finds the shipped file. Docker mode is
-      // unaffected: the image runs from `/speculos`, where the compose file
-      // bind-mounts the same file.
+      // Speculos opens `main_nvram.bin` from the cwd, so run from the bundled
+      // nvram/ directory. Docker mounts the same file at /speculos.
       ...(loadNvram ? { cwd: dirname(this.getNvramPath()) } : {}),
-      ...(this.#options.startTimeout === undefined
-        ? {}
-        : { startTimeout: this.#options.startTimeout }),
     });
 
     await this.#processManager.start();
   }
 
-  /**
-   * Start Speculos via Docker Compose.
-   *
-   * @param config - The resolved emulator configuration.
-   */
+  // Start Speculos via Docker Compose.
   async startDocker(config: ResolvedConfig): Promise<void> {
     this.#dockerManager = new DockerManager({
+      ...this.#baseManagerOptions(config),
       composeFile: this.getDockerComposePath(),
-      apduPort: config.deviceConfig.apduPort,
-      apiPort: config.deviceConfig.apiPort,
-      app: this.getElfPath(),
-      model: config.deviceModel.speculosModel,
-      seed: config.seed,
-      display: this.#options.display ?? DEFAULT_DISPLAY,
-      loadNvram: this.#options.loadNvram ?? true,
-      ...(this.#options.startTimeout === undefined
-        ? {}
-        : { startTimeout: this.#options.startTimeout }),
     });
 
     await this.#dockerManager.start();
   }
 
-  /**
-   * Stop the emulator and release all resources (bridge, process/docker, client).
-   *
-   * Safe to call even if start() failed partway: any resource that was created
-   * is cleaned up regardless of the `started` flag, and each step is attempted
-   * even when an earlier step fails.
-   */
   async stop(): Promise<void> {
     await this.#cleanup();
     this.#started = false;
   }
 
-  /**
-   * Best-effort cleanup of every created resource. Never throws: a failing
-   * step is logged and the remaining steps still run.
-   */
+  // Best-effort teardown; never throws and runs every step.
   async #cleanup(): Promise<void> {
-    if (this.#bridgeInstance) {
-      const bridge = this.#bridgeInstance;
-      this.#bridgeInstance = null;
-      try {
-        await bridge.stop();
-      } catch (stopError: unknown) {
-        this.#logCleanupError('bridge', stopError);
-      }
-    }
+    const bridge = this.#bridgeInstance;
+    const processManager = this.#processManager;
+    const dockerManager = this.#dockerManager;
+    const client = this.#clientInstance;
 
-    if (this.#processManager) {
-      const processManager = this.#processManager;
-      this.#processManager = null;
-      try {
-        await processManager.stop();
-      } catch (stopError: unknown) {
-        this.#logCleanupError('process manager', stopError);
-      }
-    }
-
-    if (this.#dockerManager) {
-      const dockerManager = this.#dockerManager;
-      this.#dockerManager = null;
-      try {
-        await dockerManager.stop();
-      } catch (stopError: unknown) {
-        this.#logCleanupError('docker manager', stopError);
-      }
-    }
-
-    if (this.#clientInstance) {
-      const client = this.#clientInstance;
-      this.#clientInstance = null;
-      try {
-        await client.disconnect();
-      } catch (stopError: unknown) {
-        this.#logCleanupError('client', stopError);
-      }
-    }
-
+    this.#bridgeInstance = null;
+    this.#processManager = null;
+    this.#dockerManager = null;
+    this.#clientInstance = null;
     this.#interactionInstance = null;
+
+    const stoppers: [string, () => Promise<void>][] = [];
+    if (bridge) {
+      stoppers.push(['bridge', async (): Promise<void> => bridge.stop()]);
+    }
+    if (processManager) {
+      stoppers.push([
+        'process manager',
+        async (): Promise<void> => processManager.stop(),
+      ]);
+    }
+    if (dockerManager) {
+      stoppers.push([
+        'docker manager',
+        async (): Promise<void> => dockerManager.stop(),
+      ]);
+    }
+    if (client) {
+      stoppers.push(['client', async (): Promise<void> => client.disconnect()]);
+    }
+
+    for (const [name, stopFn] of stoppers) {
+      try {
+        await stopFn();
+      } catch (stopError: unknown) {
+        console.error(
+          `[Speculos] Error stopping ${name}: ${getErrorMessage(stopError)}`,
+        );
+      }
+    }
   }
 
-  /**
-   * Log a resource cleanup failure without interrupting the remaining steps.
-   *
-   * @param resource - Name of the resource being cleaned up.
-   * @param error - The error thrown while stopping it.
-   */
-  #logCleanupError(resource: string, error: unknown): void {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`[Speculos] Error stopping ${resource}: ${message}`);
-  }
-
-  /**
-   * Get the Speculos client for direct APDU and API communication.
-   *
-   * @returns The connected SpeculosClient instance.
-   * @throws If the emulator has not been started.
-   */
   getClient(): SpeculosClient {
     if (!this.#clientInstance) {
       throw new Error('Speculos not started. Call start() first.');
@@ -358,12 +285,6 @@ export class Speculos implements HardwareWalletEmulator {
     return this.#clientInstance;
   }
 
-  /**
-   * Get the device interaction handler for screen actions.
-   *
-   * @returns The device interaction instance.
-   * @throws If the emulator has not been started.
-   */
   getInteraction(): SharedDeviceInteraction {
     if (!this.#interactionInstance) {
       throw new Error('Speculos not started. Call start() first.');
@@ -371,14 +292,8 @@ export class Speculos implements HardwareWalletEmulator {
     return this.#interactionInstance;
   }
 
-  /**
-   * Start a WebSocket bridge that relays HID-framed APDUs between a browser and Speculos.
-   *
-   * @param wsPort - Override port for the WebSocket server.
-   * @returns The started ApduBridge instance.
-   * @throws If the emulator has not been started, or a bridge is already
-   * running (call stop() first instead of silently replacing it).
-   */
+  // Start a WebSocket bridge relaying HID-framed APDUs. Throws if not started,
+  // or if a bridge is already running.
   async startBridge(wsPort?: number): Promise<ApduBridge> {
     if (!this.#clientInstance) {
       throw new Error('Speculos not started. Call start() first.');
@@ -389,85 +304,43 @@ export class Speculos implements HardwareWalletEmulator {
       );
     }
 
-    const config = this.resolveConfig();
-    const port = wsPort ?? config.deviceConfig.wsBridgePort;
+    const port = wsPort ?? this.resolveConfig().deviceConfig.wsBridgePort;
 
     this.#bridgeInstance = new ApduBridge(this.#clientInstance, port);
     await this.#bridgeInstance.start();
     return this.#bridgeInstance;
   }
 
-  /**
-   * Generate the browser-side WebHID mock script for connecting to the WebSocket bridge.
-   *
-   * @param wsPort - Override port for the WebSocket connection.
-   * @returns JavaScript source code as a string.
-   */
+  // Browser-side WebHID mock script for the WebSocket bridge.
   getWebHIDMockScript(wsPort?: number): string {
-    const config = this.resolveConfig();
-    const port = wsPort ?? config.deviceConfig.wsBridgePort;
+    const port = wsPort ?? this.resolveConfig().deviceConfig.wsBridgePort;
     return getWebHidMockScript(port);
   }
 
-  /**
-   * Check whether the emulator is currently running.
-   *
-   * @returns True if started and running.
-   */
   isRunning(): boolean {
     return this.#started;
   }
 
-  /**
-   * Get the resolved device model configuration.
-   *
-   * @returns The device model.
-   */
   getDeviceModel(): DeviceModel {
     return this.resolveConfig().deviceModel;
   }
 
-  /**
-   * Get the resolved device port configuration.
-   *
-   * @returns The device config with port numbers.
-   */
   getDeviceConfig(): DeviceConfig {
     return this.resolveConfig().deviceConfig;
   }
 
-  /**
-   * Approve a transaction on the device screen.
-   *
-   * @returns A promise that resolves when the approval is complete.
-   */
   async approveTransaction(): Promise<void> {
     return this.getInteraction().approveTransaction();
   }
 
-  /**
-   * Approve a signing request on the device screen.
-   *
-   * @returns A promise that resolves when the approval is complete.
-   */
   async approveSigning(): Promise<void> {
     return this.getInteraction().approveSigning();
   }
 
-  /**
-   * Reject a transaction on the device screen.
-   *
-   * @returns A promise that resolves when the rejection is complete.
-   */
   async rejectTransaction(): Promise<void> {
     return this.getInteraction().rejectTransaction();
   }
 
-  /**
-   * Navigate to the main menu on the device screen.
-   *
-   * @returns A promise that resolves when navigation is complete.
-   */
   async navigateToMainMenu(): Promise<void> {
     return this.getInteraction().navigateToMainMenu();
   }

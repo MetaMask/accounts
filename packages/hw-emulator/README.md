@@ -62,8 +62,8 @@ await emulator.stop();
 
 Factory function that creates a `HardwareWalletEmulator` instance.
 
-- **`type`** — `'ledger'` (via `EmulatorType.Ledger`). Trezor support is not yet implemented.
-- **`options`** — See [`SpeculosOptions`](#speculosoptions).
+- **`type`** — `EmulatorType.Ledger` (`'ledger'`), `EmulatorType.Trezor` (`'trezor'`), or `EmulatorType.Qr` (`'qr'`).
+- **`options`** — `SpeculosOptions`, `TrezorEmulatorOptions`, or `QrEmulatorOptions` (matching `type`).
 
 ### `HardwareWalletEmulator`
 

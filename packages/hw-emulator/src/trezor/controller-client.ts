@@ -147,14 +147,6 @@ export class TrezorControllerClient {
 
   // ── controller commands ──────────────────────────────────────────────
 
-  /**
-   * Start the emulated device, optionally wiping its state first.
-   *
-   * @param params - The emulator start parameters.
-   * @param params.model - The device model to emulate.
-   * @param params.wipe - Whether to wipe device state before starting.
-   * @returns The controller response.
-   */
   async emulatorStart(params: {
     model: TrezorModel;
     wipe?: boolean;
@@ -162,110 +154,51 @@ export class TrezorControllerClient {
     return this.#send({ type: 'emulator-start', ...params });
   }
 
-  /**
-   * Initialize the emulated device with a mnemonic and settings.
-   *
-   * @param params - The device setup parameters.
-   * @returns The controller response.
-   */
   async emulatorSetup(params: SetupParams): Promise<unknown> {
     return this.#send({ type: 'emulator-setup', ...params });
   }
 
-  /**
-   * Start the trezord bridge (e.g. `node-bridge`) in trezor-user-env.
-   *
-   * @param version - Optional bridge version to start.
-   * @returns The controller response.
-   */
+  // Start the trezord bridge (e.g. `node-bridge`) in trezor-user-env.
   async bridgeStart(version?: string): Promise<unknown> {
     return this.#send({ type: 'bridge-start', version });
   }
 
-  /**
-   * Stop the running trezord bridge.
-   *
-   * @returns The controller response.
-   */
   async bridgeStop(): Promise<unknown> {
     return this.#send({ type: 'bridge-stop' });
   }
 
-  /**
-   * Verify that the trezor-user-env background services are healthy.
-   *
-   * @returns The controller response.
-   */
   async backgroundCheck(): Promise<unknown> {
     return this.#send({ type: 'background-check' });
   }
 
-  /**
-   * Ping the controller to verify that the WebSocket connection works.
-   *
-   * @returns The controller response.
-   */
   async ping(): Promise<unknown> {
     return this.#send({ type: 'ping' });
   }
 
   // ── device interaction ───────────────────────────────────────────────
 
-  /**
-   * Press the physical Yes button (button-only models).
-   *
-   * @returns The controller response.
-   */
+  // Press the physical Yes button (button-only models).
   async pressYes(): Promise<unknown> {
     return this.#send({ type: 'emulator-press-yes' });
   }
 
-  /**
-   * Press the physical No button (button-only models).
-   *
-   * @returns The controller response.
-   */
+  // Press the physical No button (button-only models).
   async pressNo(): Promise<unknown> {
     return this.#send({ type: 'emulator-press-no' });
   }
 
-  /**
-   * Type a value on the emulated device keyboard.
-   *
-   * @param value - The value to type.
-   * @returns The controller response.
-   */
   async input(value: string): Promise<unknown> {
     return this.#send({ type: 'emulator-input', value });
   }
 
-  /**
-   * Tap the touchscreen at the given coordinates.
-   *
-   * @param params - The tap coordinates.
-   * @param params.x - The horizontal coordinate.
-   * @param params.y - The vertical coordinate.
-   * @returns The controller response.
-   */
   async click(params: { x: number; y: number }): Promise<unknown> {
     return this.#send({ type: 'emulator-click', x: params.x, y: params.y });
   }
 
-  /**
-   * Swipe the touchscreen in the given direction.
-   *
-   * @param direction - The swipe direction.
-   * @returns The controller response.
-   */
   async swipe(direction: 'up' | 'down' | 'left' | 'right'): Promise<unknown> {
     return this.#send({ type: 'emulator-swipe', direction });
   }
 
-  /**
-   * Capture the emulated device screen as a PNG buffer.
-   *
-   * @returns The screenshot payload.
-   */
   async getScreenshot(): Promise<Buffer> {
     const response = await this.#send<string | ControllerResponse>({
       type: 'emulator-get-screenshot',

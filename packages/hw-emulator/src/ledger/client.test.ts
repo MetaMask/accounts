@@ -1,5 +1,6 @@
 import net from 'node:net';
 
+import { findFreePort } from '../../tests/ledger-helpers';
 import { SpeculosClient } from './client';
 
 /**
@@ -70,24 +71,6 @@ async function waitForServerSocket(
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error(`Server socket ${index} never connected`);
-}
-
-/**
- * Find a free TCP port and return it (the probe socket is closed).
- *
- * @returns A port number that was momentarily free.
- */
-async function findFreePort(): Promise<number> {
-  const probe = net.createServer();
-  await new Promise<void>((resolve) => {
-    probe.listen(0, '127.0.0.1', () => resolve());
-  });
-  const address = probe.address();
-  const port = address && typeof address === 'object' ? address.port : 0;
-  await new Promise<void>((resolve) => {
-    probe.close(() => resolve());
-  });
-  return port;
 }
 
 describe('SpeculosClient', () => {

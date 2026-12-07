@@ -1,17 +1,16 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { getInstallDir, getSpeculosBinaryPath, isSpeculosInstalled } from '.';
+import { withTempFile } from '../tests/helpers';
 import { Architecture, Platform } from './types';
 import {
   computeFileSha256,
-  getDefaultCacheDir,
-  getDefaultVersion,
-  getDefaultRepo,
+  DEFAULT_REPO,
+  DEFAULT_VERSION,
   getBinaryArchiveUrl,
   getBundledArchivePath,
+  getDefaultCacheDir,
   getRequiredChecksum,
   getVersion,
   isPathWithin,
@@ -40,16 +39,13 @@ function withXdgCacheHome(value: string, callback: () => void): void {
 }
 
 describe('speculos-up', () => {
-  describe('getDefaultVersion', () => {
-    it('returns a version string', () => {
-      const version = getDefaultVersion();
-      expect(version).toMatch(/^\d+\.\d+\.\d+$/u);
+  describe('defaults', () => {
+    it('has a semver default version', () => {
+      expect(DEFAULT_VERSION).toMatch(/^\d+\.\d+\.\d+$/u);
     });
-  });
 
-  describe('getDefaultRepo', () => {
-    it('returns MetaMask/accounts', () => {
-      expect(getDefaultRepo()).toBe('MetaMask/accounts');
+    it('defaults to MetaMask/accounts', () => {
+      expect(DEFAULT_REPO).toBe('MetaMask/accounts');
     });
   });
 
@@ -126,15 +122,10 @@ describe('speculos-up', () => {
 
   describe('computeFileSha256', () => {
     it('computes the SHA-256 checksum of a file', async () => {
-      const tempDir = await mkdtemp(join(tmpdir(), 'speculos-up-sha-'));
-      try {
-        const filePath = join(tempDir, 'file.txt');
-        await writeFile(filePath, 'hello');
+      await withTempFile('sha', 'file.txt', 'hello', async (filePath) => {
         const expected = createHash('sha256').update('hello').digest('hex');
         expect(await computeFileSha256(filePath)).toBe(expected);
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('throws when the file does not exist', async () => {
@@ -146,16 +137,16 @@ describe('speculos-up', () => {
 
   describe('loadChecksumsFile', () => {
     it('loads a valid checksums file', async () => {
-      const tempDir = await mkdtemp(join(tmpdir(), 'speculos-up-cs-'));
-      try {
-        const checksumsPath = join(tempDir, 'checksums.json');
-        await writeFile(checksumsPath, '{"archive.tar.gz": "abc123"}');
-        expect(await loadChecksumsFile(checksumsPath)).toStrictEqual({
-          'archive.tar.gz': 'abc123',
-        });
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
+      await withTempFile(
+        'cs',
+        'checksums.json',
+        '{"archive.tar.gz": "abc123"}',
+        async (checksumsPath) => {
+          expect(await loadChecksumsFile(checksumsPath)).toStrictEqual({
+            'archive.tar.gz': 'abc123',
+          });
+        },
+      );
     });
 
     it('throws when the file is missing', async () => {
@@ -165,87 +156,87 @@ describe('speculos-up', () => {
     });
 
     it('throws when the file is not valid JSON', async () => {
-      const tempDir = await mkdtemp(join(tmpdir(), 'speculos-up-cs-'));
-      try {
-        const checksumsPath = join(tempDir, 'checksums.json');
-        await writeFile(checksumsPath, '{ oops');
-        await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
-          /not valid JSON/u,
-        );
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
+      await withTempFile(
+        'cs',
+        'checksums.json',
+        '{ oops',
+        async (checksumsPath) => {
+          await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
+            /not valid JSON/u,
+          );
+        },
+      );
     });
 
     it('throws when the JSON is not an object', async () => {
-      const tempDir = await mkdtemp(join(tmpdir(), 'speculos-up-cs-'));
-      try {
-        const checksumsPath = join(tempDir, 'checksums.json');
-        await writeFile(checksumsPath, '["array"]');
-        await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
-          /must contain a JSON object/u,
-        );
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
+      await withTempFile(
+        'cs',
+        'checksums.json',
+        '["array"]',
+        async (checksumsPath) => {
+          await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
+            /must contain a JSON object/u,
+          );
+        },
+      );
     });
 
     it('throws when a checksum value is not a string', async () => {
-      const tempDir = await mkdtemp(join(tmpdir(), 'speculos-up-cs-'));
-      try {
-        const checksumsPath = join(tempDir, 'checksums.json');
-        await writeFile(checksumsPath, '{"archive.tar.gz": 42}');
-        await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
-          /invalid checksum for "archive\.tar\.gz"/u,
-        );
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
+      await withTempFile(
+        'cs',
+        'checksums.json',
+        '{"archive.tar.gz": 42}',
+        async (checksumsPath) => {
+          await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
+            /invalid checksum for "archive\.tar\.gz"/u,
+          );
+        },
+      );
     });
   });
 
   describe('getRequiredChecksum', () => {
     it('returns the checksum for a known archive', async () => {
-      const tempDir = await mkdtemp(join(tmpdir(), 'speculos-up-req-'));
-      try {
-        const checksumsPath = join(tempDir, 'checksums.json');
-        await writeFile(checksumsPath, '{"archive.tar.gz": "abc123"}');
-        expect(await getRequiredChecksum(checksumsPath, 'archive.tar.gz')).toBe(
-          'abc123',
-        );
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
+      await withTempFile(
+        'req',
+        'checksums.json',
+        '{"archive.tar.gz": "abc123"}',
+        async (checksumsPath) => {
+          expect(
+            await getRequiredChecksum(checksumsPath, 'archive.tar.gz'),
+          ).toBe('abc123');
+        },
+      );
     });
 
     it('throws when no checksum is recorded for the archive', async () => {
-      const tempDir = await mkdtemp(join(tmpdir(), 'speculos-up-req-'));
-      try {
-        const checksumsPath = join(tempDir, 'checksums.json');
-        await writeFile(checksumsPath, '{"other.tar.gz": "abc123"}');
-        await expect(
-          getRequiredChecksum(checksumsPath, 'archive.tar.gz'),
-        ).rejects.toThrow(
-          /No checksum recorded for "archive\.tar\.gz".*refusing to install/u,
-        );
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
+      await withTempFile(
+        'req',
+        'checksums.json',
+        '{"other.tar.gz": "abc123"}',
+        async (checksumsPath) => {
+          await expect(
+            getRequiredChecksum(checksumsPath, 'archive.tar.gz'),
+          ).rejects.toThrow(
+            /No checksum recorded for "archive\.tar\.gz".*refusing to install/u,
+          );
+        },
+      );
     });
   });
 
   describe('getVersion', () => {
     it('wraps errors when the binary cannot be executed', async () => {
-      const tempDir = await mkdtemp(join(tmpdir(), 'speculos-up-ver-'));
-      try {
-        const filePath = join(tempDir, 'speculos');
-        await writeFile(filePath, 'not executable', { mode: 0o644 });
-        expect(() => getVersion(filePath)).toThrow(
-          /Failed to get version for/u,
-        );
-      } finally {
-        await rm(tempDir, { recursive: true, force: true });
-      }
+      await withTempFile(
+        'ver',
+        'speculos',
+        'not executable',
+        async (binPath) => {
+          expect(() => getVersion(binPath)).toThrow(
+            /Failed to get version for/u,
+          );
+        },
+      );
     });
   });
 
@@ -329,15 +320,6 @@ describe('speculos-up', () => {
       const options = { cacheDir: '/tmp/nonexistent-speculos-up-test' };
       expect(isSpeculosInstalled(options)).toBe(false);
       expect(getSpeculosBinaryPath(options)).toBeNull();
-    });
-  });
-
-  describe('isSpeculosInstalled', () => {
-    it('returns false for non-existent path', () => {
-      const result = isSpeculosInstalled({
-        cacheDir: '/tmp/nonexistent-speculos-up-test',
-      });
-      expect(result).toBe(false);
     });
   });
 });

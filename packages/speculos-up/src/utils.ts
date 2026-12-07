@@ -7,72 +7,33 @@ import { existsSync } from 'node:fs';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { readFile } from 'node:fs/promises';
 // eslint-disable-next-line import-x/no-nodejs-modules
-import { arch } from 'node:os';
-// eslint-disable-next-line import-x/no-nodejs-modules
-import { homedir } from 'node:os';
+import { arch, homedir } from 'node:os';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { Architecture } from './types';
 import type { Platform } from './types';
 
-const DEFAULT_VERSION = '0.27.8';
-const DEFAULT_REPO = 'MetaMask/accounts';
+export const BINARY_NAME = 'speculos';
+export const DEFAULT_VERSION = '0.27.8';
+export const DEFAULT_REPO = 'MetaMask/accounts';
 
-/**
- * Maximum number of retries for best-effort filesystem cleanup operations
- * (for example, removing a partially extracted or downloaded archive).
- */
-export const CLEANUP_MAX_RETRIES = 3;
+const CLEANUP_MAX_RETRIES = 3;
 
-/**
- * Architecture strings that are normalized to {@link Architecture.Amd64}.
- */
+// Best-effort removal of temp and download artifacts.
+export const RM_OPTIONS = {
+  recursive: true,
+  force: true,
+  maxRetries: CLEANUP_MAX_RETRIES,
+};
+
 const AMD64_ARCHITECTURES = new Set(['x64', 'amd64']);
-
-/**
- * Architecture strings that are normalized to {@link Architecture.Arm64}.
- */
 const ARM64_ARCHITECTURES = new Set(['arm64', 'aarch64']);
 
-/**
- * No-op function.
- *
- * @returns undefined.
- */
+// No-op, for cleanup failures that must not mask the real error.
 export const noop = (): undefined => undefined;
 
-/**
- * Get the default Speculos version.
- *
- * @returns The version string.
- */
-export function getDefaultVersion(): string {
-  return DEFAULT_VERSION;
-}
-
-/**
- * Get the default GitHub repo hosting speculos releases.
- *
- * @returns The repo string.
- */
-export function getDefaultRepo(): string {
-  return DEFAULT_REPO;
-}
-
-/**
- * Normalize the system architecture.
- *
- * Only known 64-bit architectures are supported: `x64`/`amd64` map to
- * {@link Architecture.Amd64}, and `arm64`/`aarch64` map to
- * {@link Architecture.Arm64}. Anything else (for example `arm`, `armv7l`,
- * `ia32`, or `ppc64`) is unsupported, because no Speculos binaries are
- * published for it.
- *
- * @param architecture - The architecture string.
- * @returns The normalized architecture.
- * @throws If the architecture is not supported.
- */
+// Only 64-bit x64/amd64 and arm64/aarch64 have published Speculos binaries.
 export function normalizeSystemArchitecture(
   architecture: string = arch(),
 ): Architecture {
@@ -87,14 +48,7 @@ export function normalizeSystemArchitecture(
   );
 }
 
-/**
- * Get the default cache directory.
- *
- * Honors the `XDG_CACHE_HOME` environment variable when it is set to an
- * absolute path; otherwise uses `~/.cache`.
- *
- * @returns The cache directory path.
- */
+// Default cache directory, honoring an absolute `XDG_CACHE_HOME`.
 export function getDefaultCacheDir(): string {
   // eslint-disable-next-line no-restricted-globals
   const envCacheDir = process.env.XDG_CACHE_HOME;
@@ -105,21 +59,11 @@ export function getDefaultCacheDir(): string {
   return join(cacheBase, 'metamask', 'speculos-up');
 }
 
-/**
- * Log a message with the speculos-up prefix.
- *
- * @param message - The message to log.
- */
 export function say(message: string): void {
   console.log(`[speculos-up] ${message}`);
 }
 
-/**
- * Get the version of the binary at the given path.
- *
- * @param binPath - Path to the binary.
- * @returns The version output, with a single trailing newline stripped.
- */
+// Read `--version` from a speculos binary, with a single trailing newline stripped.
 export function getVersion(binPath: string): string {
   try {
     const output = execFileSync(binPath, ['--version'], {
@@ -136,12 +80,6 @@ export function getVersion(binPath: string): string {
   }
 }
 
-/**
- * Check if an error has a code property.
- *
- * @param error - The error to check.
- * @returns True if the error has a code property.
- */
 export function isCodedError(
   error: unknown,
 ): error is Error & { code: string } {
@@ -150,102 +88,58 @@ export function isCodedError(
   );
 }
 
-/**
- * Generate the URL for downloading the Speculos binary archive.
- *
- * @param repo - The GitHub repository.
- * @param version - The version string.
- * @param platform - The target platform.
- * @param targetArch - The target architecture.
- * @returns The download URL.
- */
+export function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// Release archive filename for a version/platform/arch.
+export function getArchiveName(
+  version: string,
+  platform: Platform,
+  targetArch: string,
+): string {
+  return `speculos-v${version}-${String(platform)}-${targetArch}.tar.gz`;
+}
+
 export function getBinaryArchiveUrl(
   repo: string,
   version: string,
   platform: Platform,
   targetArch: string,
 ): string {
-  return `https://github.com/${repo}/releases/download/speculos-v${version}/speculos-v${version}-${String(platform)}-${targetArch}.tar.gz`;
+  return `https://github.com/${repo}/releases/download/speculos-v${version}/${getArchiveName(version, platform, targetArch)}`;
 }
 
-/**
- * Get the path to the speculos binary in the given install directory.
- *
- * @param installDir - The directory where the binary was extracted.
- * @returns The absolute path to the speculos binary.
- */
 export function getBinaryPath(installDir: string): string {
-  return join(installDir, 'speculos');
+  return join(installDir, BINARY_NAME);
 }
 
-/**
- * Check if speculos is already installed at the given path.
- *
- * @param installDir - The install directory.
- * @returns True if the binary exists.
- */
 export function isInstalled(installDir: string): boolean {
   return existsSync(getBinaryPath(installDir));
 }
 
-/**
- * Get the path to a bundled speculos archive, if one exists for the given
- * platform and architecture.
- *
- * Bundled archives are pre-packaged tar.gz files in the `bundled/` directory
- * next to the compiled `dist/` output. They allow the binary to be used
- * without a network download.
- *
- * @param version - The speculos version.
- * @param platform - The target platform.
- * @param targetArch - The target architecture.
- * @param packageDir - The package root directory containing bundled/.
- * @returns The absolute path to the bundled archive, or `null` if not found.
- */
+// Path to a bundled archive, or `null` if the package does not ship one.
 export function getBundledArchivePath(
   version: string,
   platform: Platform,
   targetArch: string,
   packageDir: string,
 ): string | null {
-  const fileName = `speculos-v${version}-${String(platform)}-${targetArch}.tar.gz`;
-  const archivePath = join(packageDir, 'bundled', fileName);
+  const archivePath = join(
+    packageDir,
+    'bundled',
+    getArchiveName(version, platform, targetArch),
+  );
   return existsSync(archivePath) ? archivePath : null;
 }
 
-/**
- * Compute the SHA-256 checksum of a file.
- *
- * @param filePath - The path to the file.
- * @returns The lowercase hex-encoded SHA-256 digest.
- * @throws If the file cannot be read.
- */
 export async function computeFileSha256(filePath: string): Promise<string> {
   const fileBuffer = await readFile(filePath);
   return createHash('sha256').update(fileBuffer).digest('hex');
 }
 
-/**
- * Get the error message from an unknown error value.
- *
- * @param error - The error value.
- * @returns A human-readable message.
- */
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * Load and validate a checksums file.
- *
- * The file must contain a JSON object mapping archive filenames to hex-encoded
- * checksum strings.
- *
- * @param checksumsPath - The path to the checksums JSON file.
- * @returns The parsed checksums map.
- * @throws If the file is unreadable, not valid JSON, or has an invalid shape.
- * Verification must fail closed in those cases.
- */
+// A checksums file must be a JSON object mapping archive filenames to non-empty
+// checksum strings; anything else throws so callers fail closed.
 export async function loadChecksumsFile(
   checksumsPath: string,
 ): Promise<Record<string, string>> {
@@ -285,16 +179,8 @@ export async function loadChecksumsFile(
   return checksums;
 }
 
-/**
- * Get the required checksum for a file from a checksums file.
- *
- * @param checksumsPath - The path to the checksums JSON file.
- * @param fileName - The archive filename to look up.
- * @returns The expected checksum.
- * @throws If the checksums file is unreadable or malformed, or if no checksum
- * is recorded for the given filename. Verification must fail closed in those
- * cases.
- */
+// Throws when the file is unreadable or malformed, or the archive has no
+// entry, so an unverified archive is never installed.
 export async function getRequiredChecksum(
   checksumsPath: string,
   fileName: string,
@@ -309,16 +195,7 @@ export async function getRequiredChecksum(
   return expected;
 }
 
-/**
- * Check whether a path is equal to or nested inside another path.
- *
- * Both paths are resolved before comparison, so relative segments such as `..`
- * are taken into account.
- *
- * @param rootPath - The root path.
- * @param candidatePath - The path to check.
- * @returns True if the candidate path is the root itself or inside it.
- */
+// Check whether a path is the root itself or nested inside it.
 export function isPathWithin(rootPath: string, candidatePath: string): boolean {
   const relativePath = relative(resolve(rootPath), resolve(candidatePath));
   if (relativePath === '') {

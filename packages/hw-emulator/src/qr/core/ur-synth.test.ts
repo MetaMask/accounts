@@ -3,11 +3,10 @@ import { CryptoAccount, CryptoHDKey } from '@keystonehq/bc-ur-registry-eth';
 import { add0x, getChecksumAddress } from '@metamask/utils';
 import HdKey from 'hdkey';
 
+import { BASE_SYNTHESIZE_OPTIONS } from '../../../tests/qr-helpers';
 import {
   QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
   QR_EMULATOR_ADDRESS,
-  QR_EMULATOR_CHILDREN_PATH,
-  QR_EMULATOR_DEFAULT_XFP,
   QR_EMULATOR_SEED,
 } from '../constants';
 import {
@@ -18,17 +17,6 @@ import {
   deriveAccountAddress,
   synthesizeAccountUR,
 } from './ur-synth';
-import type { SynthesizeOptions } from './ur-synth';
-
-const baseOptions: SynthesizeOptions = {
-  seed: QR_EMULATOR_SEED,
-  accountPath: QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  childrenPath: QR_EMULATOR_CHILDREN_PATH,
-  xfp: QR_EMULATOR_DEFAULT_XFP,
-  deviceName: 'Keystone Test',
-  pairMode: 'crypto-account',
-  descriptorCount: 5,
-};
 
 function addressFromPublicKey(publicKey: Buffer): string {
   return getChecksumAddress(
@@ -39,14 +27,14 @@ function addressFromPublicKey(publicKey: Buffer): string {
 describe('QR UR synthesizer', () => {
   describe('crypto-account mode (default)', () => {
     it('produces a SerializedUR with type crypto-account', () => {
-      const ur = synthesizeAccountUR(baseOptions);
+      const ur = synthesizeAccountUR(BASE_SYNTHESIZE_OPTIONS);
       expect(ur.type).toBe(CRYPTO_ACCOUNT_TYPE);
       expect(typeof ur.cbor).toBe('string');
       expect(ur.cbor.length).toBeGreaterThan(0);
     });
 
     it('decodes to a CryptoAccount whose first descriptor matches QR_EMULATOR_ADDRESS', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const account = CryptoAccount.fromCBOR(Buffer.from(ur.cbor, 'hex'));
       expect(account).toBeInstanceOf(CryptoAccount);
 
@@ -63,7 +51,7 @@ describe('QR UR synthesizer', () => {
     });
 
     it('derives distinct, ordered addresses across descriptors', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const account = CryptoAccount.fromCBOR(Buffer.from(ur.cbor, 'hex'));
       const addresses = account
         .getOutputDescriptors()
@@ -85,7 +73,7 @@ describe('QR UR synthesizer', () => {
     });
 
     it('emits the device fingerprint as the master fingerprint', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const account = CryptoAccount.fromCBOR(Buffer.from(ur.cbor, 'hex'));
       expect(account.getMasterFingerprint().toString('hex')).toBe('deadbeef');
     });
@@ -94,7 +82,7 @@ describe('QR UR synthesizer', () => {
   describe('crypto-hdkey mode', () => {
     it('produces a SerializedUR with type crypto-hdkey', () => {
       const ur = synthesizeAccountUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       expect(ur.type).toBe(CRYPTO_HDKEY_TYPE);
@@ -102,7 +90,7 @@ describe('QR UR synthesizer', () => {
 
     it('decodes to a CryptoHDKey whose xpub derives QR_EMULATOR_ADDRESS at 0/0', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const hdKey = CryptoHDKey.fromCBOR(Buffer.from(ur.cbor, 'hex'));
@@ -117,15 +105,15 @@ describe('QR UR synthesizer', () => {
 
   describe('determinism', () => {
     it('produces identical output across instances with the same seed', () => {
-      const a = synthesizeAccountUR(baseOptions);
-      const b = synthesizeAccountUR({ ...baseOptions });
+      const a = synthesizeAccountUR(BASE_SYNTHESIZE_OPTIONS);
+      const b = synthesizeAccountUR({ ...BASE_SYNTHESIZE_OPTIONS });
       expect(a).toStrictEqual(b);
     });
 
     it('produces different output for a different seed', () => {
-      const a = synthesizeAccountUR(baseOptions);
+      const a = synthesizeAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const b = synthesizeAccountUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         seed: 'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong',
       });
       expect(a.cbor).not.toBe(b.cbor);

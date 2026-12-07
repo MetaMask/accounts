@@ -5,19 +5,6 @@ import { UrDecoder } from '@qntx/ur';
 import type { SerializedUR } from '../core/ur-synth';
 
 /**
- * Normalise a fragment string to lowercase. BC-UR fragments are
- * case-insensitive at the encoding layer, but MetaMask uppercases the rendered
- * QR value (see `player.js`), so decoded fragments from a real screenshot are
- * uppercase. Normalising here keeps the decoder agnostic to that.
- *
- * @param part - A BC-UR fragment string.
- * @returns The lowercased fragment.
- */
-function normalizePart(part: string): string {
-  return part.toLowerCase();
-}
-
-/**
  * Accumulator for BC-UR fountain fragments. Accepts fragments in any order and
  * exposes completion state.
  */
@@ -36,7 +23,9 @@ export class FragmentDecoder {
    * @throws If the fragment is rejected as invalid for this session.
    */
   receivePart(part: string): boolean {
-    const result = this.#decoder.receive(normalizePart(part));
+    // MetaMask renders the QR value uppercased, so decoded fragments arrive
+    // uppercase; BC-UR itself is case-insensitive.
+    const result = this.#decoder.receive(part.toLowerCase());
     if (result.status === 'rejected' || result.status === 'fatal') {
       throw result.error;
     }

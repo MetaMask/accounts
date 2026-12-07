@@ -8,9 +8,8 @@ export type DeviceInteraction = {
   /** Dismiss a long transaction summary by scrolling to its end. */
   dismissSummaryScreen(): Promise<void>;
   /**
-   * Navigate back to the main menu. Alias of {@link dismissSummaryScreen},
-   * retained to satisfy the package-wide `DeviceInteraction` contract in
-   * `src/types.ts`.
+   * Alias of {@link dismissSummaryScreen}, retained for the package-wide
+   * `DeviceInteraction` contract in `src/types.ts`.
    *
    * @deprecated Use {@link dismissSummaryScreen} instead.
    */
@@ -40,12 +39,9 @@ export class TrezorDeviceInteraction implements DeviceInteraction {
   }
 
   /**
-   * Dismiss a long transaction summary screen.
-   *
-   * Transaction summaries on touchscreen models can span several screens;
-   * scrolling to the end reveals the confirm/reject buttons. Profiles
-   * without a configured scroll approach (e.g. button-only models) do
-   * nothing here.
+   * Dismiss a long transaction summary screen: scrolling to the end reveals
+   * the confirm/reject buttons. Profiles without a scroll approach
+   * (button-only models) do nothing here.
    */
   async dismissSummaryScreen(): Promise<void> {
     if (this.#profile.scrollApproach) {
@@ -66,12 +62,10 @@ export class TrezorDeviceInteraction implements DeviceInteraction {
   }
 
   async #run(action: PressAction): Promise<void> {
-    if (action === 'press-yes') {
-      await this.#controller.pressYes();
-      return;
-    }
-    if (action === 'press-no') {
-      await this.#controller.pressNo();
+    if (typeof action === 'string') {
+      await (action === 'press-yes'
+        ? this.#controller.pressYes()
+        : this.#controller.pressNo());
       return;
     }
     await this.#controller.click(action.click);

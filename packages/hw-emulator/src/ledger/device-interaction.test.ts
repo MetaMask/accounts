@@ -25,7 +25,7 @@ describe('createDeviceInteraction', () => {
 
   it('creates TouchInteraction for touch devices', () => {
     const client = createMockClient();
-    const model = DEVICE_MODELS.flex as DeviceModel;
+    const model = DEVICE_MODELS.flex;
     const interaction = createDeviceInteraction(client, model);
     expect(interaction).toBeInstanceOf(TouchInteraction);
   });
@@ -72,7 +72,7 @@ describe('TouchInteraction', () => {
   describe('approveTransaction', () => {
     it('swipes left 3 times then taps confirm', async () => {
       const client = createMockClient();
-      const model = DEVICE_MODELS.flex as DeviceModel;
+      const model = DEVICE_MODELS.flex;
       const interaction = new TouchInteraction(client, model);
       await interaction.approveTransaction();
       expect(client.fingerSwipe).toHaveBeenCalledTimes(3);
@@ -83,7 +83,7 @@ describe('TouchInteraction', () => {
   describe('rejectTransaction', () => {
     it('taps reject button', async () => {
       const client = createMockClient();
-      const model = DEVICE_MODELS.flex as DeviceModel;
+      const model = DEVICE_MODELS.flex;
       const interaction = new TouchInteraction(client, model);
       await interaction.rejectTransaction();
       expect(client.fingerTap).toHaveBeenCalledTimes(1);
@@ -93,7 +93,7 @@ describe('TouchInteraction', () => {
   describe('enableBlindSigning', () => {
     it('does nothing for NBGL devices', async () => {
       const client = createMockClient();
-      const model = DEVICE_MODELS.flex as DeviceModel;
+      const model = DEVICE_MODELS.flex;
       const interaction = new TouchInteraction(client, model);
       await interaction.enableBlindSigning();
       expect(client.fingerTap).not.toHaveBeenCalled();

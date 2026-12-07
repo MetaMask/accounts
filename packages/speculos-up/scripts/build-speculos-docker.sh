@@ -111,32 +111,37 @@ build_arch() {
 
   echo "[build] speculos v${VERSION} linux-${arch} (${platform})"
 
-  if [[ "${arch}" == "arm64" ]]; then
-    docker run --rm \
-      --platform "${platform}" \
-      -v "${DIST_DIR}:/out" \
-      -w /out \
-      -e "SPECULOS_VERSION=${VERSION}" \
-      -e "TARGET_ARCH=${arch}" \
-      -e "FILE_ARCH=${file_arch}" \
-      -e "PYINSTALLER_VERSION=${PYINSTALLER_VERSION}" \
-      "${image}" \
-      bash -c '
+  docker run --rm \
+    --platform "${platform}" \
+    -v "${DIST_DIR}:/out" \
+    -w /out \
+    -e "SPECULOS_VERSION=${VERSION}" \
+    -e "TARGET_ARCH=${arch}" \
+    -e "FILE_ARCH=${file_arch}" \
+    -e "PYINSTALLER_VERSION=${PYINSTALLER_VERSION}" \
+    "${image}" \
+    bash -c '
 set -euo pipefail
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq && apt-get install -qq -y --no-install-recommends \
-  python3 python3-pip python3-venv python3-pyqt6 binutils file \
-  libpython3.11-dev libgl1 libglib2.0-0 > /dev/null
-python3 -m venv --system-site-packages /tmp/venv
-source /tmp/venv/bin/activate
-pip install --upgrade pip
-pip install "pyinstaller==${PYINSTALLER_VERSION}" "speculos==${SPECULOS_VERSION}" --no-deps
-pip install "construct>=2.10.56,<3.0.0" "flask>=2.0.0,<3.0.0" \
-  "flask-restful>=0.3.9,<1.0" "flask-cors>=5.0.0,<7.0.0" \
-  "jsonschema>=3.2.0,<5.0.0" "mnemonic>=0.19,<1.0" \
-  "pillow>=13.0.0,<14.0.0" "pyelftools>=0.27,<1.0" \
-  "requests>=2.25.1,<3.0.0" "ledgered>=0.14.0" "pygame>=2.6.1,<3.0.0" \
-  backports.tarfile altgraph packaging setuptools pyinstaller-hooks-contrib
+if [[ "${TARGET_ARCH}" == "arm64" ]]; then
+  # Debian image: install PyQt6 from system packages so pip never builds it.
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq && apt-get install -qq -y --no-install-recommends \
+    python3 python3-pip python3-venv python3-pyqt6 binutils file \
+    libpython3.11-dev libgl1 libglib2.0-0 > /dev/null
+  python3 -m venv --system-site-packages /tmp/venv
+  source /tmp/venv/bin/activate
+  pip install --upgrade pip
+  pip install "pyinstaller==${PYINSTALLER_VERSION}" "speculos==${SPECULOS_VERSION}" --no-deps
+  pip install "construct>=2.10.56,<3.0.0" "flask>=2.0.0,<3.0.0" \
+    "flask-restful>=0.3.9,<1.0" "flask-cors>=5.0.0,<7.0.0" \
+    "jsonschema>=3.2.0,<5.0.0" "mnemonic>=0.19,<1.0" \
+    "pillow>=13.0.0,<14.0.0" "pyelftools>=0.27,<1.0" \
+    "requests>=2.25.1,<3.0.0" "ledgered>=0.14.0" "pygame>=2.6.1,<3.0.0" \
+    backports.tarfile altgraph packaging setuptools pyinstaller-hooks-contrib
+else
+  pip install --upgrade pip
+  pip install "pyinstaller==${PYINSTALLER_VERSION}" "speculos==${SPECULOS_VERSION}" backports.tarfile
+fi
 printf "from speculos.main import main\nmain()\n" > /tmp/speculos-entry.py
 rm -rf build dist
 mkdir -p build dist
@@ -156,40 +161,6 @@ ARCHIVE="/out/speculos-v${SPECULOS_VERSION}-linux-${TARGET_ARCH}.tar.gz"
 tar -czf "${ARCHIVE}" -C dist speculos
 ls -lh "${ARCHIVE}"
 '
-  else
-    docker run --rm \
-      --platform "${platform}" \
-      -v "${DIST_DIR}:/out" \
-      -w /out \
-      -e "SPECULOS_VERSION=${VERSION}" \
-      -e "TARGET_ARCH=${arch}" \
-      -e "FILE_ARCH=${file_arch}" \
-      -e "PYINSTALLER_VERSION=${PYINSTALLER_VERSION}" \
-      "${image}" \
-      bash -lc '
-set -euo pipefail
-pip install --upgrade pip
-pip install "pyinstaller==${PYINSTALLER_VERSION}" "speculos==${SPECULOS_VERSION}" backports.tarfile
-printf "from speculos.main import main\nmain()\n" > /tmp/speculos-entry.py
-rm -rf build dist
-mkdir -p build dist
-# 0.27 moved imports into speculos/__init__.py, so it cannot be the entry script.
-pyinstaller \
-  --onefile \
-  --name speculos \
-  --distpath dist \
-  --workpath build \
-  --noupx \
-  --collect-all speculos \
-  /tmp/speculos-entry.py
-file dist/speculos | tee /tmp/speculos-file.txt
-grep -Fq "${FILE_ARCH}" /tmp/speculos-file.txt
-./dist/speculos --help > /dev/null
-ARCHIVE="/out/speculos-v${SPECULOS_VERSION}-linux-${TARGET_ARCH}.tar.gz"
-tar -czf "${ARCHIVE}" -C dist speculos
-ls -lh "${ARCHIVE}"
-'
-  fi
 
   echo "[build] Wrote ${DIST_DIR}/speculos-v${VERSION}-linux-${arch}.tar.gz"
 }

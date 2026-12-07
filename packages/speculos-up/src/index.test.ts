@@ -2,7 +2,6 @@ import type { Dir } from 'node:fs';
 import {
   copyFile,
   mkdir,
-  mkdtemp,
   opendir,
   readFile,
   readdir,
@@ -11,10 +10,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { dirname } from 'node:path';
-import { create as createTarArchive } from 'tar';
 
 import {
   checkAndDownloadBinaries,
@@ -26,9 +22,9 @@ import {
   installBinaries,
   verifyBundledChecksum,
 } from '.';
+import { createArchiveFixture, makeTempDir } from '../tests/helpers';
 import { downloadToFile } from './download';
-import { Binary } from './types';
-import { computeFileSha256 } from './utils';
+import { BINARY_NAME } from './utils';
 import * as utils from './utils';
 
 jest.mock('./download', () => ({
@@ -37,66 +33,20 @@ jest.mock('./download', () => ({
 
 const ARCHIVE_NAME = 'speculos-v0.27.8-linux-amd64.tar.gz';
 
-/**
- * Create a temp directory for test fixtures.
- *
- * @param name - A name fragment for the directory.
- * @returns The temp directory path.
- */
-async function makeTempDir(name: string): Promise<string> {
-  return mkdtemp(join(tmpdir(), `speculos-up-${name}-`));
-}
-
-/**
- * Create a package-like fixture directory with bundled/checksums.json.
- *
- * @param checksumsPath - The directory in which to create the fixture.
- * @param checksums - The checksums map to write, or a raw malformed string.
- */
+// Create a package-like fixture directory with bundled/checksums.json.
 async function writeChecksumsFile(
-  checksumsPath: string,
+  packageDir: string,
   checksums: Record<string, string> | string,
 ): Promise<void> {
-  await mkdir(join(checksumsPath, 'bundled'), { recursive: true });
+  await mkdir(join(packageDir, 'bundled'), { recursive: true });
   const contents =
     typeof checksums === 'string'
       ? checksums
       : `${JSON.stringify(checksums, null, 2)}\n`;
-  await writeFile(join(checksumsPath, 'bundled', 'checksums.json'), contents);
+  await writeFile(join(packageDir, 'bundled', 'checksums.json'), contents);
 }
 
-/**
- * Create a tar.gz fixture containing a speculos payload file.
- *
- * @param archivePath - The path of the archive to create.
- * @param payload - The payload contents, defaults to an executable script.
- * @returns The SHA-256 checksum of the created archive.
- */
-async function createArchiveFixture(
-  archivePath: string,
-  payload: string | Buffer = '#!/bin/sh\necho "speculos version"\n',
-): Promise<string> {
-  const sourceDir = await makeTempDir('fixture-src');
-  try {
-    await writeFile(join(sourceDir, Binary.Speculos), payload, {
-      mode: 0o755,
-    });
-    await mkdir(dirname(archivePath), { recursive: true });
-    await createTarArchive({ cwd: sourceDir, file: archivePath, gzip: true }, [
-      '.',
-    ]);
-  } finally {
-    await rm(sourceDir, { recursive: true, force: true });
-  }
-  return computeFileSha256(archivePath);
-}
-
-/**
- * Read the entries of a directory handle and close it.
- *
- * @param dir - The directory handle.
- * @returns The entry names.
- */
+// Read the entries of a directory handle.
 async function readDirEntries(dir: Dir): Promise<string[]> {
   const entries: string[] = [];
   for await (const entry of dir) {
@@ -193,16 +143,14 @@ describe('index security paths', () => {
     let packageDir: string;
     let archivePath: string;
     let cachePath: string;
-    let archiveChecksum: string;
 
     beforeEach(async () => {
       packageDir = join(
         tempDir,
         `download-pkg-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       );
-      await mkdir(join(packageDir, 'bundled'), { recursive: true });
       archivePath = join(packageDir, 'bundled', ARCHIVE_NAME);
-      archiveChecksum = await createArchiveFixture(archivePath);
+      const archiveChecksum = await createArchiveFixture(archivePath);
       await writeChecksumsFile(packageDir, { [ARCHIVE_NAME]: archiveChecksum });
       cachePath = join(
         tempDir,
@@ -212,9 +160,8 @@ describe('index security paths', () => {
     });
 
     it('downloads, verifies, and extracts when not cached', async () => {
-      const sourceArchive = archivePath;
       mockedDownloadToFile.mockImplementation(async (_url, destination) => {
-        await copyFile(sourceArchive, destination);
+        await copyFile(archivePath, destination);
       });
 
       const dir = await checkAndDownloadBinaries(
@@ -229,7 +176,7 @@ describe('index security paths', () => {
         downloadUrl,
         `${cachePath}.download.tar.gz`,
       );
-      expect(entries).toContain(Binary.Speculos);
+      expect(entries).toContain(BINARY_NAME);
       // The temporary downloaded archive must be removed.
       await expect(stat(`${cachePath}.download.tar.gz`)).rejects.toThrow(
         /ENOENT/u,
@@ -277,7 +224,7 @@ describe('index security paths', () => {
 
     it('uses the cache without downloading when the binary exists', async () => {
       await mkdir(cachePath, { recursive: true });
-      await writeFile(join(cachePath, Binary.Speculos), 'cached-payload', {
+      await writeFile(join(cachePath, BINARY_NAME), 'cached-payload', {
         mode: 0o755,
       });
 
@@ -288,7 +235,7 @@ describe('index security paths', () => {
       );
       const entries = await readDirEntries(dir);
 
-      expect(entries).toContain(Binary.Speculos);
+      expect(entries).toContain(BINARY_NAME);
       expect(mockedDownloadToFile).not.toHaveBeenCalled();
     });
 
@@ -306,7 +253,7 @@ describe('index security paths', () => {
       const entries = await readDirEntries(dir);
 
       expect(mockedDownloadToFile).toHaveBeenCalledTimes(1);
-      expect(entries).toContain(Binary.Speculos);
+      expect(entries).toContain(BINARY_NAME);
     });
   });
 
@@ -325,8 +272,8 @@ describe('index security paths', () => {
       const dir = await checkAndExtractLocalBinaries(archivePath, cachePath);
       const entries = await readDirEntries(dir);
 
-      expect(entries).toContain(Binary.Speculos);
-      const binaryStat = await stat(join(cachePath, Binary.Speculos));
+      expect(entries).toContain(BINARY_NAME);
+      const binaryStat = await stat(join(cachePath, BINARY_NAME));
       expect(binaryStat.isFile()).toBe(true);
     });
 
@@ -336,7 +283,7 @@ describe('index security paths', () => {
         `local-hit-${Math.random().toString(36).slice(2)}`,
       );
       await mkdir(cachePath, { recursive: true });
-      await writeFile(join(cachePath, Binary.Speculos), 'cached-payload', {
+      await writeFile(join(cachePath, BINARY_NAME), 'cached-payload', {
         mode: 0o755,
       });
 
@@ -348,7 +295,7 @@ describe('index security paths', () => {
       );
       const entries = await readDirEntries(dir);
 
-      expect(entries).toContain(Binary.Speculos);
+      expect(entries).toContain(BINARY_NAME);
     });
   });
 
@@ -357,7 +304,7 @@ describe('index security paths', () => {
       const cachePath = join(tempDir, 'install-cache');
       await mkdir(cachePath, { recursive: true });
       await writeFile(
-        join(cachePath, Binary.Speculos),
+        join(cachePath, BINARY_NAME),
         '#!/bin/sh\necho "speculos 0.27.8"\n',
         { mode: 0o755 },
       );
@@ -365,24 +312,22 @@ describe('index security paths', () => {
 
       await installBinaries(await opendir(cachePath), binDir, cachePath);
 
-      const installedStat = await stat(join(binDir, Binary.Speculos));
+      const installedStat = await stat(join(binDir, BINARY_NAME));
       expect(installedStat.isFile() || installedStat.isSymbolicLink()).toBe(
         true,
       );
     });
 
     it('resolves entry paths from sourceDir without requiring Dirent.parentPath', async () => {
-      // Entries are resolved against `sourceDir`; `Dirent.parentPath` is not
-      // used, so this must work with only Node 22+ APIs.
       const sourceDir = join(tempDir, 'install-fallback-source');
       await mkdir(sourceDir, { recursive: true });
       const payload = '#!/bin/sh\necho "speculos 0.27.8"\n';
-      await writeFile(join(sourceDir, Binary.Speculos), payload, {
+      await writeFile(join(sourceDir, BINARY_NAME), payload, {
         mode: 0o755,
       });
       const binDir = join(tempDir, 'install-fallback-bin');
 
-      const entries = [{ isFile: (): boolean => true, name: Binary.Speculos }];
+      const entries = [{ isFile: (): boolean => true, name: BINARY_NAME }];
       const syntheticDir = {
         async *[Symbol.asyncIterator](): AsyncGenerator<{
           isFile: () => boolean;
@@ -396,7 +341,7 @@ describe('index security paths', () => {
 
       await installBinaries(syntheticDir, binDir, sourceDir);
 
-      const installedPath = join(binDir, Binary.Speculos);
+      const installedPath = join(binDir, BINARY_NAME);
       const installedStat = await stat(installedPath);
       expect(installedStat.isFile() || installedStat.isSymbolicLink()).toBe(
         true,
@@ -416,7 +361,7 @@ describe('index security paths', () => {
       const installDir = getInstallDir({ cacheDir });
       await mkdir(installDir, { recursive: true });
       await writeFile(
-        join(installDir, Binary.Speculos),
+        join(installDir, BINARY_NAME),
         '#!/bin/sh\necho "speculos 0.27.8"\n',
         { mode: 0o755 },
       );
@@ -424,13 +369,13 @@ describe('index security paths', () => {
       const cwdSpy = jest.spyOn(process, 'cwd').mockReturnValue(cwdDir);
       try {
         const binaryPath = await downloadAndInstall({ cacheDir });
-        expect(binaryPath).toBe(join(installDir, Binary.Speculos));
+        expect(binaryPath).toBe(join(installDir, BINARY_NAME));
         expect(getSpeculosBinaryPath({ cacheDir })).toBe(
-          join(installDir, Binary.Speculos),
+          join(installDir, BINARY_NAME),
         );
 
         const installed = await readdir(join(cwdDir, 'node_modules', '.bin'));
-        expect(installed).toContain(Binary.Speculos);
+        expect(installed).toContain(BINARY_NAME);
       } finally {
         cwdSpy.mockRestore();
         await rm(cacheDir, { recursive: true, force: true });
@@ -459,11 +404,6 @@ describe('index security paths', () => {
   describe('built artifact package directory resolution', () => {
     const builtCjsPath = join(__dirname, '..', 'dist', 'index.cjs');
 
-    /**
-     * Check whether the package has been built.
-     *
-     * @returns Whether the built CJS entry point exists.
-     */
     function isBuiltArtifactAvailable(): boolean {
       try {
         createRequire(__filename).resolve(builtCjsPath);
@@ -473,19 +413,17 @@ describe('index security paths', () => {
       }
     }
 
-    // Regression guard for package-directory resolution: the published
-    // build must resolve `bundled/checksums.json`, otherwise every cold
-    // install throws "Unable to resolve the speculos-up package directory".
-    // The suite is skipped when the package has not been built so the source
-    // test run stays hermetic.
+    // Regression guard for package-directory resolution: the published build
+    // must resolve `bundled/checksums.json`, otherwise every cold install
+    // throws "Unable to resolve the speculos-up package directory". Skipped
+    // when the package has not been built so the source test run stays
+    // hermetic.
     const describeWhenBuilt = isBuiltArtifactAvailable()
       ? describe
       : describe.skip;
 
     describeWhenBuilt('published CJS build', () => {
       it('resolves the package directory from the CJS build', async () => {
-        // Import the built artifact rather than the source, so the actual
-        // published entry point is exercised.
         const builtRequire = createRequire(__filename);
         const artifact: typeof import('.') = builtRequire(builtCjsPath);
 

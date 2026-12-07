@@ -12,7 +12,6 @@ Protocol:
 from __future__ import annotations
 
 import struct
-from collections.abc import Iterator
 
 from .types import BLE_TAG_ID, MIN_MTU
 

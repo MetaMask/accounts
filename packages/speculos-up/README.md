@@ -2,7 +2,7 @@
 
 Download and manage pre-built [Speculos](https://github.com/LedgerHQ/speculos) Ledger emulator binaries from GitHub releases.
 
-Inspired by [`@metamask/foundryup`](https://github.com/MetaMask/core/tree/main/packages/foundryup) — provides zero-dependency, cross-platform binary management for the Speculos hardware wallet emulator.
+Inspired by [`@metamask/foundryup`](https://github.com/MetaMask/core/tree/main/packages/foundryup) — provides cross-platform binary management for the Speculos hardware wallet emulator. Its only dependency is [`tar`](https://www.npmjs.com/package/tar).
 
 ## Installation
 

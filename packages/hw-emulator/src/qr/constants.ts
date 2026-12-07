@@ -50,21 +50,38 @@ export const QR_EMULATOR_DEFAULT_XFP = '0xdeadbeef';
 export const QR_EMULATOR_FIRST_ADDRESS_PATH = `${QR_EMULATOR_ACCOUNT_DERIVATION_PATH}/0/0`;
 
 /**
- * Internal helper: derive the checksum address at a given derivation path from
- * a mnemonic seed. Passes the compressed public key to `publicToAddress`,
- * which decompresses it internally before keccak-hashing — matching the way
- * the QR keyring computes addresses from a `CryptoHDKey` public key.
+ * Derive the root HD key from a BIP-39 mnemonic.
+ *
+ * @param seed - The BIP-39 mnemonic (defaults to {@link QR_EMULATOR_SEED}).
+ * @returns The master HDKey.
+ */
+export function getMasterKey(seed: string = QR_EMULATOR_SEED): HdKey {
+  return HdKey.fromMasterSeed(Buffer.from(mnemonicToSeedSync(seed)));
+}
+
+/**
+ * Derive a child HD key from a seed at a full derivation path.
+ *
+ * @param seed - The BIP-39 mnemonic.
+ * @param path - The full derivation path (e.g. `m/44'/60'/0'/0/0`).
+ * @returns The derived HDKey.
+ */
+export function deriveKey(seed: string, path: string): HdKey {
+  return getMasterKey(seed).derive(path);
+}
+
+/**
+ * Derive the checksum address at a path. `publicToAddress` decompresses the
+ * compressed key, matching how the QR keyring addresses a `CryptoHDKey`.
  *
  * @param seed - The BIP-39 mnemonic seed.
  * @param path - The full derivation path (e.g. `m/44'/60'/0'/0/0`).
  * @returns The EIP-55 checksum address.
  */
 export function deriveAddressFromSeed(seed: string, path: string): Hex {
-  const master = HdKey.fromMasterSeed(Buffer.from(mnemonicToSeedSync(seed)));
-  const child = master.derive(path);
-  const address = Buffer.from(publicToAddress(child.publicKey, true)).toString(
-    'hex',
-  );
+  const address = Buffer.from(
+    publicToAddress(deriveKey(seed, path).publicKey, true),
+  ).toString('hex');
   return getChecksumAddress(add0x(address));
 }
 

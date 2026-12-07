@@ -10,10 +10,6 @@ decodes QR screenshots, but it does not own the camera or any browser API. For
 E2E, Chrome's `--use-file-for-fake-video-capture` flag feeds the emulator's Y4M
 files to the production `getUserMedia` path — no script injection.
 
-See the [design spec](../../../../../docs/specs/qr-emulator.md) and
-[ADR-0002 (no-scripts transport)](../../../../../docs/adr/0002-no-scripts-transport.md)
-for the full architecture.
-
 ## Public API
 
 The emulator is created via the shared factory and implements both

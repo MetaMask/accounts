@@ -1,25 +1,9 @@
 import { UR, URDecoder, UREncoder } from '@ngraveio/bc-ur';
 
-import {
-  QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  QR_EMULATOR_CHILDREN_PATH,
-  QR_EMULATOR_DEFAULT_XFP,
-  QR_EMULATOR_SEED,
-} from '../constants';
+import { BASE_SYNTHESIZE_OPTIONS } from '../../../tests/qr-helpers';
 import { buildCryptoAccountUR, buildCryptoHDKeyUR } from '../core/ur-synth';
-import type { SynthesizeOptions } from '../core/ur-synth';
 import { FragmentDecoder, decodeFragments } from './decoder';
 import { encodeToFragments } from './encoder';
-
-const baseOptions: SynthesizeOptions = {
-  seed: QR_EMULATOR_SEED,
-  accountPath: QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  childrenPath: QR_EMULATOR_CHILDREN_PATH,
-  xfp: QR_EMULATOR_DEFAULT_XFP,
-  deviceName: 'Keystone Test',
-  pairMode: 'crypto-account',
-  descriptorCount: 5,
-};
 
 describe('QR codec decoder', () => {
   describe('FragmentDecoder', () => {
@@ -31,7 +15,7 @@ describe('QR codec decoder', () => {
 
     it('accepts uppercase fragments (mirrors decoded screenshots from MM)', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragments = encodeToFragments(ur, 10_000);
@@ -46,7 +30,7 @@ describe('QR codec decoder', () => {
     });
 
     it('reports monotonic progress as fragments arrive', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       const decoder = new FragmentDecoder();
       const start = decoder.getProgress();
@@ -63,7 +47,7 @@ describe('QR codec decoder', () => {
 
     it('is compatible with the raw bc-ur URDecoder on the same fragments', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragments = encodeToFragments(ur, 10_000);
@@ -77,7 +61,7 @@ describe('QR codec decoder', () => {
     it('decodes fragments produced by the raw bc-ur UREncoder', () => {
       // The production QR keyring encodes with @ngraveio/bc-ur, so the
       // emulator must be able to read its fountain parts too.
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const registryUR = new UR(Buffer.from(ur.cbor, 'hex'), ur.type);
       const fragments = new UREncoder(registryUR, 50).encodeWhole();
       expect(fragments.length).toBeGreaterThan(1);
@@ -92,7 +76,7 @@ describe('QR codec decoder', () => {
 
   describe('decodeFragments', () => {
     it('round-trips an encoded crypto-account UR', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur);
       const decoded = decodeFragments(fragments);
       expect(decoded).toStrictEqual(ur);
@@ -100,7 +84,7 @@ describe('QR codec decoder', () => {
 
     it('round-trips an encoded crypto-hdkey UR', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragments = encodeToFragments(ur);
@@ -108,7 +92,7 @@ describe('QR codec decoder', () => {
     });
 
     it('reconstructs the UR regardless of fragment order', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       // Shuffle deterministically (reverse is a sufficient order-independence
       // probe for a fountain code; interleaving is exercised too).
@@ -122,7 +106,7 @@ describe('QR codec decoder', () => {
     });
 
     it('throws when given insufficient fragments', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       // Feed only the first fragment of a multi-fragment UR.
       expect(() => decodeFragments([fragments[0] as string])).toThrow(
@@ -131,7 +115,7 @@ describe('QR codec decoder', () => {
     });
 
     it('throws a decoding-failed error when complete but not successful', () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       // Simulate a fountain decoder that reached completion but failed
       // reconstruction (defensive branch; not reachable with well-formed
@@ -150,7 +134,7 @@ describe('QR codec decoder', () => {
 
     it('tolerates a mix of complete and duplicate fragments', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragments = encodeToFragments(ur, 10_000);

@@ -5,28 +5,16 @@ import {
   RGBLuminanceSource,
 } from '@zxing/library';
 
+import { BASE_SYNTHESIZE_OPTIONS } from '../../../tests/qr-helpers';
 import { encodeToFragments } from '../codec/encoder';
-import {
-  QR_CODE_SIZE_PX,
-  QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  QR_EMULATOR_CHILDREN_PATH,
-  QR_EMULATOR_DEFAULT_XFP,
-  QR_EMULATOR_SEED,
-  QR_UPPERCASE,
-} from '../constants';
+import { QR_CODE_SIZE_PX, QR_UPPERCASE } from '../constants';
 import { buildCryptoHDKeyUR } from '../core/ur-synth';
-import type { SynthesizeOptions } from '../core/ur-synth';
 import { decodePngToRgb } from '../decode/screenshots';
 import { renderQrPng } from './png';
 
-const baseOptions: SynthesizeOptions = {
-  seed: QR_EMULATOR_SEED,
-  accountPath: QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  childrenPath: QR_EMULATOR_CHILDREN_PATH,
-  xfp: QR_EMULATOR_DEFAULT_XFP,
-  deviceName: 'Keystone Test',
-  pairMode: 'crypto-hdkey',
-  descriptorCount: 1,
+const hdKeyOptions = {
+  ...BASE_SYNTHESIZE_OPTIONS,
+  pairMode: 'crypto-hdkey' as const,
 };
 
 // Decode a QR PNG buffer back to its text using @zxing/library directly.
@@ -48,7 +36,7 @@ describe('QR PNG renderer', () => {
 
   it('renders at a size derived from QR_CODE_SIZE_PX', () => {
     const fragment = encodeToFragments(
-      buildCryptoHDKeyUR(baseOptions),
+      buildCryptoHDKeyUR(hdKeyOptions),
       10_000,
     )[0] as string;
     const png = renderQrPng(fragment);
@@ -62,7 +50,7 @@ describe('QR PNG renderer', () => {
 
   it('round-trips: rendered fragment decodes back to the same (uppercased) value', () => {
     const fragment = encodeToFragments(
-      buildCryptoHDKeyUR(baseOptions),
+      buildCryptoHDKeyUR(hdKeyOptions),
       10_000,
     )[0] as string;
     const png = renderQrPng(fragment);
@@ -85,7 +73,7 @@ describe('QR PNG renderer', () => {
 
   it('honours a custom target size', () => {
     const fragment = encodeToFragments(
-      buildCryptoHDKeyUR(baseOptions),
+      buildCryptoHDKeyUR(hdKeyOptions),
       10_000,
     )[0] as string;
     const png = renderQrPng(fragment, 100);

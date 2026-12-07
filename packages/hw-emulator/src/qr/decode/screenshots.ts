@@ -1,8 +1,8 @@
 /* eslint-disable no-restricted-globals -- Buffer is required for PNG decoding. */
-/* eslint-disable no-bitwise -- PNG de-filtering, CRC-32, and pixel packing require bitwise ops. */
+/* eslint-disable no-bitwise -- PNG de-filtering and pixel packing require bitwise ops. */
 /* eslint-disable import-x/no-nodejs-modules -- zlib and fs are required for PNG decoding. */
 /* eslint-disable id-length -- Single-letter x/y/pixel loop variables are idiomatic in image code. */
-/* eslint-disable @typescript-eslint/no-non-null-assertion -- CRC table index and readByte indices are provably in range. */
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- inflated length is checked before indexing. */
 
 import {
   BinaryBitmap,
@@ -12,8 +12,10 @@ import {
 } from '@zxing/library';
 import { inflateSync } from 'zlib';
 
+import { getErrorMessage } from '../../utils';
 import { FragmentDecoder } from '../codec/decoder';
 import type { SerializedUR } from '../core/ur-synth';
+import { PNG_SIGNATURE, crc32 } from '../render/png';
 
 /** Bytes-per-pixel for each supported PNG 8-bit color type. */
 const BYTES_PER_PIXEL_BY_COLOR_TYPE: Record<number, number> = {
@@ -31,38 +33,6 @@ type DecodedImage = {
   /** Packed ARGB pixels, one Int32 per pixel. */
   data: Int32Array;
 };
-
-const PNG_SIGNATURE = Buffer.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-]);
-
-// Precomputed CRC-32 table (PNG uses the standard IEEE polynomial). No CRC
-// dependency exists in package.json, so this is a small local implementation.
-const CRC_TABLE: Uint32Array = ((): Uint32Array => {
-  const table = new Uint32Array(256);
-  for (let entry = 0; entry < 256; entry++) {
-    let current = entry;
-    for (let bit = 0; bit < 8; bit++) {
-      current = current & 1 ? 0xedb88320 ^ (current >>> 1) : current >>> 1;
-    }
-    table[entry] = current >>> 0;
-  }
-  return table;
-})();
-
-/**
- * Compute the CRC-32 of a buffer (PNG chunk checksum, per the PNG spec).
- *
- * @param data - The bytes to checksum.
- * @returns The unsigned 32-bit CRC.
- */
-function crc32(data: Buffer): number {
-  let current = 0xffffffff;
-  for (const byte of data) {
-    current = CRC_TABLE[(current ^ byte) & 0xff]! ^ (current >>> 8);
-  }
-  return (current ^ 0xffffffff) >>> 0;
-}
 
 /**
  * Paeth predictor used in PNG filtering.
@@ -87,9 +57,8 @@ function paethPredictor(a: number, b: number, c: number): number {
 }
 
 /**
- * Minimal, dependency-free PNG decoder that handles the 8-bit colour types
- * produced by `qrcode-generator` and by Playwright screenshots (grayscale,
- * RGB, RGBA, and indexed). This avoids pulling in a native image dependency.
+ * Minimal, dependency-free PNG decoder for the 8-bit colour types produced by
+ * `qrcode-generator` and Playwright screenshots (grayscale, RGB, RGBA, indexed).
  *
  * @param png - A PNG-encoded Buffer.
  * @returns The decoded image as packed ARGB pixels.
@@ -172,29 +141,20 @@ export function decodePngToRgb(png: Buffer): DecodedImage {
   const expectedInflatedLength = height * (stride + 1);
   if (inflated.length !== expectedInflatedLength) {
     // A truncated IDAT stream would otherwise inflate "successfully" and be
-    // silently padded with zeroes by readByte, decoding into garbage pixels.
+    // silently padded with zeroes, decoding into garbage pixels.
     throw new Error(
       `Corrupt PNG: inflated IDAT stream is ${String(inflated.length)} bytes, expected ${String(expectedInflatedLength)} (${String(height)} rows × (${String(stride)} + 1) bytes)`,
     );
   }
   const raw = Buffer.alloc(stride * height);
 
-  /**
-   * Read a byte from `inflated`. The length assertion above guarantees the
-   * index is in range.
-   *
-   * @param idx - The byte index to read.
-   * @returns The byte value.
-   */
-  const readByte = (idx: number): number => inflated[idx]!;
-
   let inIdx = 0;
   let outIdx = 0;
   for (let y = 0; y < height; y++) {
-    const filter = readByte(inIdx);
+    const filter = inflated[inIdx]!;
     inIdx += 1;
     for (let x = 0; x < stride; x++) {
-      const filtByte = readByte(inIdx);
+      const filtByte = inflated[inIdx]!;
       inIdx += 1;
       const leftIdx = x >= bytesPerPixel ? outIdx - bytesPerPixel : -1;
       const upIdx = y > 0 ? outIdx - stride : -1;
@@ -237,33 +197,25 @@ export function decodePngToRgb(png: Buffer): DecodedImage {
     let b = 0;
     switch (colorType) {
       case 0: // grayscale
+      case 4: // grayscale + alpha (alpha ignored)
         r = raw[p] ?? 0;
         g = r;
         b = r;
         break;
       case 2: // RGB
+      case 6: // RGBA (alpha ignored)
         r = raw[p] ?? 0;
         g = raw[p + 1] ?? 0;
         b = raw[p + 2] ?? 0;
         break;
-      case 3: // indexed
-        {
-          const entry = palette[raw[p] ?? 0] ?? [];
-          r = entry[0] ?? 0;
-          g = entry[1] ?? 0;
-          b = entry[2] ?? 0;
-        }
+      case 3: {
+        // indexed
+        const entry = palette[raw[p] ?? 0] ?? [];
+        r = entry[0] ?? 0;
+        g = entry[1] ?? 0;
+        b = entry[2] ?? 0;
         break;
-      case 4: // grayscale + alpha
-        r = raw[p] ?? 0;
-        g = r;
-        b = r;
-        break;
-      case 6: // RGBA
-        r = raw[p] ?? 0;
-        g = raw[p + 1] ?? 0;
-        b = raw[p + 2] ?? 0;
-        break;
+      }
       default:
         break;
     }
@@ -274,7 +226,7 @@ export function decodePngToRgb(png: Buffer): DecodedImage {
 }
 
 /**
- * Decode a single QR PNG buffer back into its fragment string using
+ * Decode a single QR PNG buffer back into its fragment string via
  * `@zxing/library`'s luminance + binarizer + QR reader pipeline.
  *
  * @param png - A PNG buffer containing a QR code.
@@ -295,23 +247,18 @@ export async function decodeQrImage(png: Buffer): Promise<string | null> {
 /** Options for {@link decodeQrScreenshots}. */
 export type DecodeQrScreenshotsOptions = {
   /**
-   * Optional debug sink. Invoked when a frame decodes to a QR code but the
-   * BC-UR fountain decoder rejects it as an invalid fragment (e.g. an
-   * unrelated QR captured in the frame). Invalid fragments remain tolerated;
-   * this only makes the rejection observable instead of silently swallowed.
+   * Optional debug sink for frames that decode to a QR but are rejected as
+   * invalid BC-UR fragments (tolerated, but no longer silent).
    */
   onLog?: (message: string) => void;
 };
 
 /**
- * Decode a sequence of QR-code PNG screenshots (captured from an animated QR,
- * e.g. via Playwright's `locator.screenshot()`) into the original SerializedUR.
+ * Decode a sequence of QR-code PNG screenshots (e.g. Playwright
+ * `locator.screenshot()` output) into the original SerializedUR. Fragments may
+ * arrive in any order.
  *
- * Fragments are accumulated through a BC-UR fountain decoder and may arrive in
- * any order.
- *
- * @param pathsOrBuffers - Either filesystem paths to PNG files, or PNG buffers.
- * For string entries, the file is read from disk.
+ * @param pathsOrBuffers - PNG filesystem paths or PNG buffers.
  * @param options - Optional decoding options (e.g. a debug `onLog` sink).
  * @returns The reconstructed SerializedUR.
  * @throws If the fragments are insufficient to reconstruct the UR.
@@ -327,17 +274,14 @@ export async function decodeQrScreenshots(
     const png = typeof entry === 'string' ? await readFile(entry) : entry;
     const fragment = await decodeQrImage(png);
     if (fragment !== null) {
-      // Tolerate frames that decode to a QR but are not valid BC-UR fragments
-      // (e.g. noise, partial reads, or an unrelated QR in the frame). The
-      // rejection is surfaced through the optional debug sink so real bugs
-      // are not silently hidden.
+      // Frames that decode to a non-BC-UR QR (noise, unrelated QR) stay
+      // tolerated; surface the rejection through the debug sink so real bugs
+      // are not silently swallowed.
       try {
         decoder.receivePart(fragment);
       } catch (error) {
         options.onLog?.(
-          `Rejected invalid BC-UR fragment: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
+          `Rejected invalid BC-UR fragment: ${getErrorMessage(error)}`,
         );
       }
     }

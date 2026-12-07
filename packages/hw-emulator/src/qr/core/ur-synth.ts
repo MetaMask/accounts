@@ -1,21 +1,22 @@
 /* eslint-disable no-restricted-globals -- Buffer is required for HD-key and UR construction. */
 
 import type { Hex } from '@metamask/utils';
-import { mnemonicToSeedSync } from 'ethereum-cryptography/bip39';
-import HdKey from 'hdkey';
 
 import {
+  deriveAddressFromSeed,
+  deriveKey,
+  getMasterKey,
   QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
   QR_EMULATOR_CHILDREN_PATH,
-  QR_EMULATOR_SEED,
 } from '../constants';
-import { deriveAddressFromSeed } from '../constants';
 import {
   createCryptoAccount,
   createCryptoHDKey,
   createCryptoOutput,
   parseXfp,
 } from './registry';
+
+export { deriveKey, getMasterKey };
 
 /** Pairing mode: bundle of derived addresses, or a single account xpub. */
 export type QrPairMode = 'crypto-account' | 'crypto-hdkey';
@@ -54,27 +55,6 @@ export type SynthesizeOptions = {
 
 /** Default descriptor count for `crypto-account` mode. */
 export const DEFAULT_DESCRIPTOR_COUNT = 5;
-
-/**
- * Derive the root HD key from a mnemonic seed.
- *
- * @param seed - The BIP-39 mnemonic.
- * @returns The master HDKey.
- */
-export function getMasterKey(seed: string = QR_EMULATOR_SEED): HdKey {
-  return HdKey.fromMasterSeed(Buffer.from(mnemonicToSeedSync(seed)));
-}
-
-/**
- * Derive a child HD key from a seed at a full derivation path.
- *
- * @param seed - The BIP-39 mnemonic.
- * @param path - The full derivation path (e.g. `m/44'/60'/0'/0/0`).
- * @returns The derived HDKey.
- */
-export function deriveKey(seed: string, path: string): HdKey {
-  return getMasterKey(seed).derive(path);
-}
 
 /**
  * Build a `crypto-account` UR (a bundle of output descriptors, one per derived

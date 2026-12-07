@@ -7,13 +7,7 @@ export enum Platform {
   Linux = 'linux',
 }
 
-export enum Binary {
-  Speculos = 'speculos',
-}
-
 export type DownloadOptions = {
-  method?: 'GET' | 'HEAD';
-  headers?: Record<string, string>;
   maxRedirects?: number;
 };
 

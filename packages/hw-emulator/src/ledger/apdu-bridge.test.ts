@@ -308,16 +308,7 @@ describe('ApduBridge', () => {
 
     beforeEach(() => {
       jest.useFakeTimers();
-      jest
-        .spyOn(ledgerHidFraming, 'createLedgerHidFramingSession')
-        .mockReturnValue({
-          channel: 0,
-          framing: {} as never,
-          acc: null,
-        });
-      jest
-        .spyOn(ledgerHidFraming, 'encodeLedgerHidResponse')
-        .mockReturnValue([Buffer.alloc(1)]);
+      mockFramingSession();
     });
 
     afterEach(() => {
@@ -442,6 +433,27 @@ function makeSignTxChunk(
 }
 
 /**
+ * Mock the framing codec so pushes yield isolated APDUs.
+ *
+ * @returns The encode spy.
+ */
+function mockFramingSession(): jest.SpyInstance<
+  Buffer[],
+  [LedgerHidFramingSession, Buffer]
+> {
+  jest
+    .spyOn(ledgerHidFraming, 'createLedgerHidFramingSession')
+    .mockReturnValue({
+      channel: 0,
+      framing: {} as never,
+      acc: null,
+    });
+  return jest
+    .spyOn(ledgerHidFraming, 'encodeLedgerHidResponse')
+    .mockReturnValue([Buffer.alloc(1)]);
+}
+
+/**
  * Set up a handleHidSend test with mocked framing and client exchange.
  *
  * @param apdus - The APDUs returned by pushLedgerHidFrame, in order.
@@ -463,16 +475,7 @@ function setupHandleHidSendTest(
   for (const apdu of apdus) {
     pushMock.mockReturnValueOnce(apdu);
   }
-  jest
-    .spyOn(ledgerHidFraming, 'createLedgerHidFramingSession')
-    .mockReturnValue({
-      channel: 0,
-      framing: {} as never,
-      acc: null,
-    });
-  const encodeMock = jest
-    .spyOn(ledgerHidFraming, 'encodeLedgerHidResponse')
-    .mockReturnValue([Buffer.alloc(1)]);
+  const encodeMock = mockFramingSession();
   const exchangeMock = jest
     .spyOn(client, 'exchange')
     .mockResolvedValue(exchangeResponse);

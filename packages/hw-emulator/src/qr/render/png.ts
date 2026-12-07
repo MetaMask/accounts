@@ -12,7 +12,8 @@ import { QR_CODE_SIZE_PX, QR_UPPERCASE } from '../constants';
 /** QR error-correction level (mirrors `qrcode-generator`'s union). */
 type ErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
 
-const PNG_SIGNATURE = Buffer.from([
+/** The 8-byte PNG file signature. */
+export const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
 
@@ -39,7 +40,7 @@ const CRC_TABLE: Uint32Array = ((): Uint32Array => {
  * @param data - The bytes to checksum.
  * @returns The unsigned 32-bit CRC.
  */
-function crc32(data: Buffer): number {
+export function crc32(data: Buffer): number {
   let current = 0xffffffff;
   for (const byte of data) {
     current = CRC_TABLE[(current ^ byte) & 0xff]! ^ (current >>> 8);
@@ -53,7 +54,7 @@ function crc32(data: Buffer): number {
  * @param data - The chunk payload.
  * @returns The serialized chunk.
  */
-function pngChunk(type: string, data: Buffer): Buffer {
+export function pngChunk(type: string, data: Buffer): Buffer {
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length, 0);
   const typeBuf = Buffer.from(type, 'ascii');
@@ -63,18 +64,9 @@ function pngChunk(type: string, data: Buffer): Buffer {
 }
 
 /**
- * Render a BC-UR fragment string to a QR code PNG buffer.
- *
- * The value is uppercased before encoding when `QR_UPPERCASE` is set (mirroring
- * MetaMask's `player.js`, which renders `currentQRCode.toUpperCase()`). The
- * target edge length is {@link QR_CODE_SIZE_PX}; the actual size is the largest
- * integer multiple of the module size that fits, ensuring a crisp 1:1 cell
- * mapping (no sub-pixel scaling) and a standard 4-module quiet zone for
- * reliable decoding.
- *
- * The QR module matrix is read from `qrcode-generator` and encoded as an
- * 8-bit grayscale PNG directly (no native image dependency), so the output is
- * a real PNG that `decodePngToRgb` and `@zxing/library` can read back.
+ * Render a BC-UR fragment string to a QR code PNG buffer, uppercased when
+ * {@link QR_UPPERCASE} is set (mirrors MetaMask's `player.js`). Emits 8-bit
+ * grayscale PNG bytes directly, so no native image dependency is needed.
  *
  * @param value - The fragment string to encode.
  * @param targetSize - Target edge length in pixels (defaults to

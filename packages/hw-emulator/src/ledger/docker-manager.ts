@@ -9,6 +9,8 @@ import path from 'node:path';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { promisify } from 'node:util';
 
+import { delay } from '../utils';
+
 const execFileAsync = promisify(execFile);
 
 const CONTAINER_NAME_PREFIX = 'metamask-speculos';
@@ -18,8 +20,7 @@ const DEFAULT_STOP_TIMEOUT_MS = 30_000;
 
 /**
  * Injectable `docker` CLI runner. Production uses promisified `execFile`;
- * tests can substitute a fake. Follows the signature of
- * `util.promisify(child_process.execFile)`.
+ * tests substitute a fake.
  */
 export type DockerCommandRunner = (
   command: string,
@@ -27,13 +28,6 @@ export type DockerCommandRunner = (
   options: { timeout: number; env?: Record<string, string | undefined> },
 ) => Promise<{ stdout: string; stderr: string }>;
 
-/**
- * Check if a Docker container's health status is "healthy".
- *
- * @param containerName - The container to inspect.
- * @param runDocker - The command runner used to invoke docker.
- * @returns True if the container reports healthy.
- */
 async function isContainerHealthy(
   containerName: string,
   runDocker: DockerCommandRunner,
@@ -50,20 +44,11 @@ async function isContainerHealthy(
   }
 }
 
-/**
- * Compose project and container names only allow lowercase letters, digits,
- * dashes and underscores.
- *
- * @param name - The raw name.
- * @returns The sanitized name.
- */
+// Compose project/container names allow only lowercase, digits, `-`, `_`.
 function sanitizeName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9_-]/gu, '-');
 }
 
-/**
- * Options for configuring the Docker-based Speculos manager.
- */
 export type DockerManagerOptions = {
   /** Path to the docker-compose.yml file. */
   composeFile: string;
@@ -85,32 +70,20 @@ export type DockerManagerOptions = {
   startTimeout?: number;
   /** Maximum time in milliseconds to wait for the container to stop. */
   stopTimeout?: number;
-  /**
-   * Container name. Defaults to a unique name derived from the APDU port so
-   * multiple instances can run concurrently.
-   */
+  /** Container name. Defaults to a unique name derived from the APDU port. */
   containerName?: string;
-  /**
-   * Docker Compose project name. Defaults to a name derived from the APDU
-   * port; the same project is targeted by both start() and stop().
-   */
+  /** Compose project name. Defaults to a name derived from the APDU port. */
   projectName?: string;
-  /**
-   * Injectable `docker` CLI runner for tests. Production uses
-   * `execFile` from `node:child_process`.
-   */
+  /** Injectable `docker` CLI runner for tests. */
   execFileAsync?: DockerCommandRunner;
 };
 
-/** Lifecycle status of the Docker container. */
 export type DockerManagerStatus = 'idle' | 'starting' | 'running' | 'stopping';
 
 /**
- * Manage a Speculos Docker container via docker-compose.
- *
- * Each instance pins its own container name (via a generated compose override
- * file) and Compose project name so multiple managers can run concurrently
- * without fighting over a single hardcoded `metamask-speculos` container.
+ * Manage a Speculos Docker container via docker-compose. Each instance pins
+ * its own container and project name through a generated compose override so
+ * multiple managers can run concurrently.
  */
 export class DockerManager {
   readonly #options: DockerManagerOptions;
@@ -125,9 +98,6 @@ export class DockerManager {
 
   #overrideDir: string | null = null;
 
-  /**
-   * @param options - Docker manager configuration.
-   */
   constructor(options: DockerManagerOptions) {
     this.#options = options;
     this.#exec = options.execFileAsync ?? execFileAsync;
@@ -139,36 +109,19 @@ export class DockerManager {
     );
   }
 
-  /**
-   * Get the container name used by this manager.
-   *
-   * @returns The Docker container name.
-   */
   getContainerName(): string {
     return this.#containerName;
   }
 
-  /**
-   * Get the Docker Compose project name used by this manager.
-   *
-   * @returns The Compose project name.
-   */
   getProjectName(): string {
     return this.#projectName;
   }
 
-  /**
-   * Build the environment variables map for docker-compose variable substitution.
-   *
-   * @returns A record of environment variable names to values.
-   */
+  // Environment variables for docker-compose substitution.
   buildDockerEnv(): Record<string, string> {
-    // Extract ELF filename from full path for docker-compose.yml variable substitution
-    const elfFilename = path.basename(this.#options.app);
-
     const env: Record<string, string> = {
       SPECULOS_DEVICE: this.#options.model ?? 'nanosp',
-      SPECULOS_ELF_FILENAME: elfFilename,
+      SPECULOS_ELF_FILENAME: path.basename(this.#options.app),
       SPECULOS_APDU_PORT: String(this.#options.apduPort),
       SPECULOS_API_PORT: String(this.#options.apiPort),
     };
@@ -181,38 +134,32 @@ export class DockerManager {
     return env;
   }
 
-  /**
-   * Write a compose override file pinning this instance's container name, and
-   * return the compose flags (-f/-p) shared by all compose invocations.
-   *
-   * @returns The compose command arguments.
-   */
-  async #prepareComposeArgs(): Promise<string[]> {
-    this.#overrideDir = await mkdtemp(
-      path.join(tmpdir(), `${CONTAINER_NAME_PREFIX}-`),
-    );
-    const overrideFile = path.join(
-      this.#overrideDir,
-      'docker-compose.override.yml',
-    );
-    await writeFile(
-      overrideFile,
-      `services:\n  speculos:\n    container_name: ${this.#containerName}\n`,
-      'utf8',
-    );
+  // Compose flags pinning this instance's file, override, and project.
+  #composeArgsFor(overrideDir: string): string[] {
     return [
       '-f',
       this.#options.composeFile,
       '-f',
-      overrideFile,
+      path.join(overrideDir, 'docker-compose.override.yml'),
       '-p',
       this.#projectName,
     ];
   }
 
-  /**
-   * Remove the temporary override directory, if any.
-   */
+  // Write the override file pinning the container name; return compose flags.
+  async #prepareComposeArgs(): Promise<string[]> {
+    const overrideDir = await mkdtemp(
+      path.join(tmpdir(), `${CONTAINER_NAME_PREFIX}-`),
+    );
+    this.#overrideDir = overrideDir;
+    await writeFile(
+      path.join(overrideDir, 'docker-compose.override.yml'),
+      `services:\n  speculos:\n    container_name: ${this.#containerName}\n`,
+      'utf8',
+    );
+    return this.#composeArgsFor(overrideDir);
+  }
+
   async #removeOverrideDir(): Promise<void> {
     if (this.#overrideDir) {
       await rm(this.#overrideDir, { recursive: true, force: true });
@@ -220,33 +167,25 @@ export class DockerManager {
     }
   }
 
-  /**
-   * Run `docker compose down` for this instance's project.
-   *
-   * @param composeArgs - The compose flags from #prepareComposeArgs.
-   * @param timeoutMs - Timeout in milliseconds for the command.
-   */
-  async #runComposeDown(
-    composeArgs: string[],
-    timeoutMs: number,
-  ): Promise<void> {
+  async #runComposeDown(overrideDir: string, timeoutMs: number): Promise<void> {
     // `docker compose down --timeout` takes seconds.
     const timeoutSeconds = String(Math.max(1, Math.round(timeoutMs / 1000)));
     await this.#exec(
       'docker',
-      ['compose', ...composeArgs, 'down', '--timeout', timeoutSeconds],
+      [
+        'compose',
+        ...this.#composeArgsFor(overrideDir),
+        'down',
+        '--timeout',
+        timeoutSeconds,
+      ],
       { timeout: timeoutMs },
     );
   }
 
   /**
-   * Start the Docker container and wait for health checks.
-   *
-   * If `docker compose up` or the health check fails, `docker compose down`
-   * is run for this project before the error is rethrown so no container is
-   * left running behind.
-   *
-   * @returns A promise that resolves when the container is healthy.
+   * Start the container and wait for health checks. On failure `docker compose
+   * down` runs before the original error is rethrown.
    */
   async start(): Promise<void> {
     if (this.#containerStatus !== 'idle') {
@@ -257,7 +196,6 @@ export class DockerManager {
     this.#containerStatus = 'starting';
 
     const env = this.buildDockerEnv();
-
     const timeout = this.#options.startTimeout ?? HEALTH_CHECK_TIMEOUT_MS;
 
     let composeArgs: string[];
@@ -269,9 +207,7 @@ export class DockerManager {
     }
 
     try {
-      // Merge docker env vars into the process environment so that
-      // docker-compose.yml variable substitution picks them up.
-      // (docker compose up does NOT support -e flags — only docker compose run does.)
+      // Compose variable substitution reads the process env; `up` has no -e.
       // eslint-disable-next-line no-restricted-globals
       const childEnv = { ...process.env, ...env };
 
@@ -286,22 +222,22 @@ export class DockerManager {
           this.#containerStatus = 'running';
           return;
         }
-        await new Promise((resolve) =>
-          setTimeout(resolve, HEALTH_CHECK_INTERVAL_MS),
-        );
+        await delay(HEALTH_CHECK_INTERVAL_MS);
       }
 
       throw new Error(
         `Docker container health check timed out after ${timeout}ms`,
       );
     } catch (startError: unknown) {
-      // Tear the (possibly partially started) container down so nothing is
-      // left running. Best effort — always rethrow the original error.
-      const stopTimeout = this.#options.stopTimeout ?? DEFAULT_STOP_TIMEOUT_MS;
-      try {
-        await this.#runComposeDown(composeArgs, stopTimeout);
-      } catch {
-        // Best effort — surface the original error instead.
+      const overrideDir = this.#overrideDir;
+      if (overrideDir) {
+        const stopTimeout =
+          this.#options.stopTimeout ?? DEFAULT_STOP_TIMEOUT_MS;
+        try {
+          await this.#runComposeDown(overrideDir, stopTimeout);
+        } catch {
+          // Best effort — surface the original error instead.
+        }
       }
       await this.#removeOverrideDir().catch(() => undefined);
       this.#containerStatus = 'idle';
@@ -310,17 +246,10 @@ export class DockerManager {
   }
 
   /**
-   * Stop and remove the Docker container.
-   *
-   * @returns A promise that resolves when the container is stopped.
+   * Stop and remove the container. Still runs when the status is idle if a
+   * failed start left an override directory behind.
    */
   async stop(): Promise<void> {
-    // Only treat the manager as fully stopped when the container is idle AND
-    // no override directory is left behind. A failed start() resets the
-    // status to 'idle' in its catch block, but the best-effort override-dir
-    // cleanup there can itself fail — leaving #overrideDir set. Checking
-    // only the status would then leak that leftover directory, so stop()
-    // must still run to remove it.
     if (this.#containerStatus === 'idle' && this.#overrideDir === null) {
       return;
     }
@@ -330,26 +259,7 @@ export class DockerManager {
 
     try {
       if (this.#overrideDir) {
-        const overrideFile = path.join(
-          this.#overrideDir,
-          'docker-compose.override.yml',
-        );
-        await this.#exec(
-          'docker',
-          [
-            'compose',
-            '-f',
-            this.#options.composeFile,
-            '-f',
-            overrideFile,
-            '-p',
-            this.#projectName,
-            'down',
-            '--timeout',
-            String(Math.max(1, Math.round(timeout / 1000))),
-          ],
-          { timeout },
-        );
+        await this.#runComposeDown(this.#overrideDir, timeout);
       }
     } finally {
       await this.#removeOverrideDir().catch(() => undefined);
@@ -357,11 +267,6 @@ export class DockerManager {
     }
   }
 
-  /**
-   * Get the current container status.
-   *
-   * @returns The container status.
-   */
   getStatus(): DockerManagerStatus {
     return this.#containerStatus;
   }

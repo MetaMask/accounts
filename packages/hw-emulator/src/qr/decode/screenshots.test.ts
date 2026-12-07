@@ -1,44 +1,23 @@
 /* eslint-disable n/no-sync -- synchronous zlib/fs is acceptable in test fixtures. */
 /* eslint-disable no-bitwise -- CRC-32 and pixel packing in the PNG fixture require bitwise ops. */
 
-/* eslint-disable @typescript-eslint/no-non-null-assertion -- CRC table index is provably in range. */
-
+import { BASE_SYNTHESIZE_OPTIONS } from '../../../tests/qr-helpers';
 import { encodeToFragments } from '../codec/encoder';
-import {
-  QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  QR_EMULATOR_CHILDREN_PATH,
-  QR_EMULATOR_DEFAULT_XFP,
-  QR_EMULATOR_SEED,
-} from '../constants';
 import { buildCryptoAccountUR, buildCryptoHDKeyUR } from '../core/ur-synth';
-import type { SynthesizeOptions } from '../core/ur-synth';
-import { renderQrPng } from '../render/png';
+import { PNG_SIGNATURE, pngChunk, renderQrPng } from '../render/png';
 import {
   decodePngToRgb,
   decodeQrImage,
   decodeQrScreenshots,
 } from './screenshots';
 
-const baseOptions: SynthesizeOptions = {
-  seed: QR_EMULATOR_SEED,
-  accountPath: QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  childrenPath: QR_EMULATOR_CHILDREN_PATH,
-  xfp: QR_EMULATOR_DEFAULT_XFP,
-  deviceName: 'Keystone Test',
-  pairMode: 'crypto-account',
-  descriptorCount: 5,
-};
-
-const PNG_SIGNATURE = Buffer.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-]);
 const PNG_SIGNATURE_LEN = PNG_SIGNATURE.length;
 
 describe('QR screenshot decoder', () => {
   describe('decodeQrImage', () => {
     it('decodes a rendered single-frame PNG back to its fragment string', async () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragment = encodeToFragments(ur, 10_000)[0] as string;
@@ -56,19 +35,16 @@ describe('QR screenshot decoder', () => {
           Buffer.concat([Buffer.from([0]), Buffer.alloc(size, 255)]),
         ),
       );
-      const signature = Buffer.from([
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-      ]);
       const ihdr = Buffer.alloc(13);
       ihdr.writeUInt32BE(size, 0);
       ihdr.writeUInt32BE(size, 4);
       ihdr[8] = 8;
       ihdr[9] = 0;
       const blankPng = Buffer.concat([
-        signature,
-        chunk('IHDR', ihdr),
-        chunk('IDAT', deflateSync(scanlines)),
-        chunk('IEND', Buffer.alloc(0)),
+        PNG_SIGNATURE,
+        pngChunk('IHDR', ihdr),
+        pngChunk('IDAT', deflateSync(scanlines)),
+        pngChunk('IEND', Buffer.alloc(0)),
       ]);
       const decoded = await decodeQrImage(blankPng);
       expect(decoded).toBeNull();
@@ -83,7 +59,7 @@ describe('QR screenshot decoder', () => {
 
     it('round-trips a rendered PNG into width/height/data', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragment = encodeToFragments(ur, 10_000)[0] as string;
@@ -97,7 +73,7 @@ describe('QR screenshot decoder', () => {
 
     it('throws on a truncated PNG whose last chunk extends past the buffer', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragment = encodeToFragments(ur, 10_000)[0] as string;
@@ -112,7 +88,7 @@ describe('QR screenshot decoder', () => {
 
     it('throws on a truncated chunk header', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragment = encodeToFragments(ur, 10_000)[0] as string;
@@ -127,7 +103,7 @@ describe('QR screenshot decoder', () => {
 
     it('throws on a chunk CRC mismatch', () => {
       const ur = buildCryptoHDKeyUR({
-        ...baseOptions,
+        ...BASE_SYNTHESIZE_OPTIONS,
         pairMode: 'crypto-hdkey',
       });
       const fragment = encodeToFragments(ur, 10_000)[0] as string;
@@ -155,9 +131,9 @@ describe('QR screenshot decoder', () => {
       ihdr[9] = 0;
       const truncatedIdatPng = Buffer.concat([
         PNG_SIGNATURE,
-        chunk('IHDR', ihdr),
-        chunk('IDAT', deflateSync(scanlines)),
-        chunk('IEND', Buffer.alloc(0)),
+        pngChunk('IHDR', ihdr),
+        pngChunk('IDAT', deflateSync(scanlines)),
+        pngChunk('IEND', Buffer.alloc(0)),
       ]);
       expect(() => decodePngToRgb(truncatedIdatPng)).toThrow(
         /corrupt png: inflated idat/iu,
@@ -167,7 +143,7 @@ describe('QR screenshot decoder', () => {
 
   describe('decodeQrScreenshots', () => {
     it('reconstructs a multi-fragment UR from a sequence of rendered PNGs', async () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       expect(fragments.length).toBeGreaterThan(1);
 
@@ -177,7 +153,7 @@ describe('QR screenshot decoder', () => {
     });
 
     it('reconstructs the UR regardless of screenshot order', async () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       const pngs = fragments.map((fragment) => renderQrPng(fragment));
       // Reverse the frame order (fountain decoding is order-independent).
@@ -186,7 +162,7 @@ describe('QR screenshot decoder', () => {
     });
 
     it('accepts a mix of decodable and non-decodable frames', async () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       const pngs = fragments.map((fragment) => renderQrPng(fragment));
       // Inject a blank (non-QR) frame in the middle; the decoder skips nulls.
@@ -197,7 +173,7 @@ describe('QR screenshot decoder', () => {
     });
 
     it('surfaces rejected invalid fragments through the onLog debug sink', async () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       const pngs = fragments.map((fragment) => renderQrPng(fragment));
       // A QR that is not a valid BC-UR fragment: tolerated, but logged.
@@ -214,7 +190,7 @@ describe('QR screenshot decoder', () => {
     });
 
     it('throws when the screenshots are insufficient to reconstruct the UR', async () => {
-      const ur = buildCryptoAccountUR(baseOptions);
+      const ur = buildCryptoAccountUR(BASE_SYNTHESIZE_OPTIONS);
       const fragments = encodeToFragments(ur, 50);
       // Provide only the first frame of a multi-fragment UR.
       const partial = [renderQrPng(fragments[0] as string)];
@@ -224,31 +200,3 @@ describe('QR screenshot decoder', () => {
     });
   });
 });
-
-// PNG CRC-32 table (standard IEEE polynomial) for synthesizing a blank PNG fixture.
-const CRC_TABLE: Uint32Array = ((): Uint32Array => {
-  const table = new Uint32Array(256);
-  for (let entry = 0; entry < 256; entry++) {
-    let current = entry;
-    for (let bit = 0; bit < 8; bit++) {
-      current = current & 1 ? 0xedb88320 ^ (current >>> 1) : current >>> 1;
-    }
-    table[entry] = current >>> 0;
-  }
-  return table;
-})();
-
-// Minimal PNG chunk helper for synthesizing a blank PNG in tests.
-function chunk(type: string, data: Buffer): Buffer {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length, 0);
-  const typeBuf = Buffer.from(type, 'ascii');
-  let current = 0xffffffff;
-  for (let i = 0; i < typeBuf.length + data.length; i++) {
-    const byte = i < typeBuf.length ? typeBuf[i] : data[i - typeBuf.length];
-    current = CRC_TABLE[(current ^ (byte as number)) & 0xff]! ^ (current >>> 8);
-  }
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE((current ^ 0xffffffff) >>> 0, 0);
-  return Buffer.concat([length, typeBuf, data, crc]);
-}

@@ -3,6 +3,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 
+import { getErrorMessage } from '../../utils';
 import { encodeToFragments } from '../codec/encoder';
 import { QR_REFRESH_MS, QR_Y4M_RENDER_SIZE_PX } from '../constants';
 import type { SerializedUR } from '../core/ur-synth';
@@ -44,10 +45,9 @@ export class FfmpegUnavailableError extends Error {
 }
 
 /**
- * Probe for the `ffmpeg` binary. Runs once per process; the result is cached.
+ * Probe for the `ffmpeg` binary once per process; the result is cached.
  *
- * @throws {FfmpegUnavailableError} If ffmpeg is not available, with
- * platform-specific install advice.
+ * @throws {FfmpegUnavailableError} If ffmpeg is not available.
  */
 export function ensureFfmpegAvailable(): void {
   if (ffmpegChecked !== undefined) {
@@ -108,12 +108,9 @@ function buildFfmpegArgs(
 }
 
 /**
- * Render a SerializedUR into an animated QR Y4M file via ffmpeg.
- *
- * Each fountain fragment is rendered to a PNG and piped to ffmpeg's
- * `image2pipe` input; fragments are cycled for the full duration so the BC-UR
- * fountain decoder on the receiving side has ample opportunity to reconstruct
- * the UR.
+ * Render a SerializedUR into an animated QR Y4M file via ffmpeg. Fragments are
+ * cycled for the full duration so the receiver's fountain decoder can
+ * reconstruct the UR.
  *
  * @param ur - The SerializedUR to animate.
  * @param options - Render options (output path required).
@@ -144,13 +141,8 @@ export async function renderUrToY4m(
     const child = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
 
     let settled = false;
-    /**
-     * Settle the render promise exactly once. On failure, best-effort remove
-     * the partial output file first so it cannot poison later runs, then
-     * reject.
-     *
-     * @param error - The failure reason, or `undefined` on success.
-     */
+    // Settle exactly once; on failure, best-effort remove the partial output
+    // first so it cannot poison later runs.
     const finish = (error?: Error): void => {
       if (settled) {
         return;
@@ -202,7 +194,9 @@ export async function renderUrToY4m(
       }
       stdin.end();
     } catch (error) {
-      finish(error instanceof Error ? error : new Error(String(error)));
+      finish(
+        error instanceof Error ? error : new Error(getErrorMessage(error)),
+      );
     }
   });
 

@@ -10,13 +10,13 @@ import {
 } from '@keystonehq/bc-ur-registry-eth';
 
 /**
- * Parse a device fingerprint string (e.g. `0xdeadbeef` or `deadbeef`) into a
- * 4-byte big-endian `Buffer`, the shape expected by the BC-UR registry.
+ * Parse a device fingerprint (e.g. `0xdeadbeef` or `deadbeef`) into the 4-byte
+ * big-endian Buffer the BC-UR registry expects.
  *
  * @param xfp - The hex-encoded fingerprint, optionally `0x`-prefixed.
  * @returns A 4-byte Buffer.
  * @throws If the fingerprint is not exactly 8 hex characters (optionally
- * `0x`-prefixed), i.e. 4 bytes.
+ * `0x`-prefixed).
  */
 export function parseXfp(xfp: string): Buffer {
   const hexPart = xfp.startsWith('0x') ? xfp.slice(2) : xfp;
@@ -29,10 +29,9 @@ export function parseXfp(xfp: string): Buffer {
 }
 
 /**
- * Parse a BIP-32 derivation path string (e.g. `m/44'/60'/0'/0/0` or
- * `0/*`) into the {@link PathComponent} list used by the BC-UR registry.
- *
- * Supports hardened suffixes (`'`) and wildcards (`*`).
+ * Parse a BIP-32 derivation path (e.g. `m/44'/60'/0'/0/0` or `0/*`) into the
+ * {@link PathComponent} list used by the BC-UR registry. Supports hardened
+ * suffixes (`'`) and wildcards (`*`).
  *
  * @param path - The derivation path, with or without a leading `m/` or `M/`.
  * @returns The ordered list of path components.
@@ -53,8 +52,8 @@ export function pathToComponents(path: string): PathComponent[] {
 }
 
 /**
- * Build a {@link CryptoKeypath} (a BC-UR registry path) from a derivation path
- * string and an optional source fingerprint.
+ * Build a {@link CryptoKeypath} from a derivation path and optional source
+ * fingerprint.
  *
  * @param path - The derivation path (e.g. `44'/60'/0'/0/0` or `0/*`).
  * @param sourceFingerprint - Optional 4-byte source fingerprint Buffer.
@@ -85,9 +84,8 @@ type CryptoHDKeyOptions = {
 };
 
 /**
- * Construct a {@link CryptoHDKey} (public-account form) suitable for use both as
- * a standalone `crypto-hdkey` UR and as an output descriptor inside a
- * `crypto-account` UR.
+ * Construct a public-account {@link CryptoHDKey}, usable both standalone and as
+ * an output descriptor inside a `crypto-account` UR.
  *
  * @param options - Construction options.
  * @returns A CryptoHDKey.
@@ -109,8 +107,8 @@ export function createCryptoHDKey(options: CryptoHDKeyOptions): CryptoHDKey {
 
 /**
  * Wrap a {@link CryptoHDKey} in a {@link CryptoOutput} using the
- * `witness-public-key-hash` script expression (the convention Keystone-class
- * devices use for Ethereum account descriptors).
+ * `witness-public-key-hash` expression, the convention Keystone-class devices
+ * use for Ethereum account descriptors.
  *
  * @param hdKey - The HD key to wrap.
  * @returns A CryptoOutput descriptor.
@@ -120,8 +118,7 @@ export function createCryptoOutput(hdKey: CryptoHDKey): CryptoOutput {
 }
 
 /**
- * Construct a {@link CryptoAccount} from a master fingerprint and a list of
- * output descriptors.
+ * Bundle output descriptors into a {@link CryptoAccount}.
  *
  * @param masterFingerprint - 4-byte device fingerprint Buffer.
  * @param outputs - Output descriptors to bundle into the account.

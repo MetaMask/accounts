@@ -12,14 +12,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  QR_EMULATOR_CHILDREN_PATH,
-  QR_EMULATOR_DEFAULT_XFP,
-  QR_EMULATOR_SEED,
-} from '../constants';
+import { BASE_SYNTHESIZE_OPTIONS } from '../../../tests/qr-helpers';
 import { buildCryptoHDKeyUR } from '../core/ur-synth';
-import type { SynthesizeOptions } from '../core/ur-synth';
 import {
   FfmpegUnavailableError,
   ensureFfmpegAvailable,
@@ -27,14 +21,9 @@ import {
   renderUrToY4m,
 } from './y4m';
 
-const baseOptions: SynthesizeOptions = {
-  seed: QR_EMULATOR_SEED,
-  accountPath: QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
-  childrenPath: QR_EMULATOR_CHILDREN_PATH,
-  xfp: QR_EMULATOR_DEFAULT_XFP,
-  deviceName: 'Keystone Test',
-  pairMode: 'crypto-hdkey',
-  descriptorCount: 1,
+const hdKeyOptions = {
+  ...BASE_SYNTHESIZE_OPTIONS,
+  pairMode: 'crypto-hdkey' as const,
 };
 
 const ffmpegAvailable = isFfmpegAvailable();
@@ -85,7 +74,7 @@ describe('QR Y4M renderer', () => {
     it(
       'produces a non-empty Y4M file that starts with the YUV4MPEG2 signature',
       async () => {
-        const ur = buildCryptoHDKeyUR(baseOptions);
+        const ur = buildCryptoHDKeyUR(hdKeyOptions);
         const outputPath = join(tempDir, 'account.y4m');
         const result = await renderUrToY4m(ur, {
           outputPath,
@@ -110,7 +99,7 @@ describe('QR Y4M renderer', () => {
     it(
       'honours the requested fps and duration',
       async () => {
-        const ur = buildCryptoHDKeyUR(baseOptions);
+        const ur = buildCryptoHDKeyUR(hdKeyOptions);
         const outputPath = join(tempDir, 'account-dur.y4m');
         await renderUrToY4m(ur, {
           outputPath,
@@ -127,7 +116,7 @@ describe('QR Y4M renderer', () => {
     it(
       'returns the output path',
       async () => {
-        const ur = buildCryptoHDKeyUR(baseOptions);
+        const ur = buildCryptoHDKeyUR(hdKeyOptions);
         const outputPath = join(tempDir, 'return-path.y4m');
         const returned = await renderUrToY4m(ur, { outputPath });
         expect(returned).toBe(outputPath);
@@ -144,7 +133,7 @@ describe('QR Y4M renderer', () => {
           // non-deterministic there.
           return;
         }
-        const ur = buildCryptoHDKeyUR(baseOptions);
+        const ur = buildCryptoHDKeyUR(hdKeyOptions);
         const outputPath = join(tempDir, 'partial.y4m');
         // Pre-create a sentinel "partial output" and make it read-only so
         // ffmpeg fails to open it for writing and exits non-zero.

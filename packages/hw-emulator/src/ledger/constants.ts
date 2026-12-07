@@ -89,7 +89,9 @@ export type DeviceModel = {
 };
 
 /** Registry of all supported Ledger device models. */
-export const DEVICE_MODELS: Record<string, DeviceModel> = {
+export const DEVICE_MODELS: Record<string, DeviceModel> & {
+  flex: DeviceModel;
+} = {
   nanosp: {
     id: 'nanosp',
     name: 'Nano S+',
@@ -136,12 +138,8 @@ export const DEVICE_MODELS: Record<string, DeviceModel> = {
   },
 };
 
-const FLEX_MODEL = DEVICE_MODELS.flex;
-if (!FLEX_MODEL) {
-  throw new Error('Flex device model not found in DEVICE_MODELS');
-}
 /** The default device model used when none is specified. */
-export const DEFAULT_DEVICE_MODEL: DeviceModel = FLEX_MODEL;
+export const DEFAULT_DEVICE_MODEL: DeviceModel = DEVICE_MODELS.flex;
 
 /**
  * Look up a device model by its identifier.

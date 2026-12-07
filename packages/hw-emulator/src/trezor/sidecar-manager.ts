@@ -27,22 +27,13 @@ export type TrezorSidecarManager = {
 /** Default port for the static connect-web iframe asset server. */
 const DEFAULT_ASSET_SERVER_PORT = 8088;
 
-/**
- * Default upstream port of the trezor-user-env bridge that the CORS proxy
- * forwards to.
- */
+/** Default upstream port of the trezor-user-env bridge. */
 const DEFAULT_UPSTREAM_BRIDGE_PORT = 21329;
 
-/**
- * Port of the iframe's secondary BridgeTransport default. Proxied
- * best-effort alongside the primary CORS proxy.
- */
+/** The iframe's secondary BridgeTransport default, proxied best-effort. */
 const SECONDARY_CORS_PROXY_PORT = 21325;
 
-/**
- * Maximum request-body size the CORS proxy buffers before rejecting with
- * `413 Content Too Large` (10 MB).
- */
+/** Request bodies above this (10 MB) are rejected with `413`. */
 const MAX_PROXY_BODY_BYTES = 10 * 1024 * 1024;
 
 const CORS_RESPONSE_HEADERS: Record<string, string> = {
@@ -50,6 +41,15 @@ const CORS_RESPONSE_HEADERS: Record<string, string> = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
   'access-control-allow-headers': 'content-type',
 };
+
+function sendCorsJson(
+  res: http.ServerResponse,
+  status: number,
+  payload: unknown,
+): void {
+  res.writeHead(status, CORS_RESPONSE_HEADERS);
+  res.end(JSON.stringify(payload));
+}
 
 async function closeServer(server: http.Server): Promise<void> {
   return new Promise((resolve) => {
@@ -63,8 +63,8 @@ async function closeServer(server: http.Server): Promise<void> {
  * Buffer a request body, up to `maxBytes`.
  *
  * Drains the whole stream (discarding data once the cap is exceeded) so the
- * connection stays consistent, but never buffers unbounded request bodies in
- * memory. HEAD requests carry no body, so nothing is read for them.
+ * connection stays consistent, but never buffers unbounded bodies. HEAD
+ * requests carry no body, so nothing is read for them.
  *
  * @param req - The incoming request.
  * @param maxBytes - The maximum number of bytes to buffer.
@@ -108,27 +108,23 @@ async function handleCorsRequest(
     return;
   }
   try {
-    // Accept origin-form request targets only ("/path?query"). An absolute-form
+    // Origin-form targets only ("/path?query"): an absolute-form
     // ("http://host/...") or protocol-relative ("//host/...") target must not
-    // be rewritten into a proxy request: fail closed instead.
+    // be rewritten into a proxy request, so fail closed.
     const requestTarget = req.url ?? '/';
     if (
       !requestTarget.startsWith('/') ||
       requestTarget.startsWith('//') ||
       requestTarget.includes('\\')
     ) {
-      res.writeHead(400, CORS_RESPONSE_HEADERS);
-      res.end(JSON.stringify({ error: 'invalid request target' }));
+      sendCorsJson(res, 400, { error: 'invalid request target' });
       return;
     }
     const body = await bufferRequestBody(req, MAX_PROXY_BODY_BYTES);
     if (body === null) {
-      res.writeHead(413, CORS_RESPONSE_HEADERS);
-      res.end(
-        JSON.stringify({
-          error: `request body exceeds ${MAX_PROXY_BODY_BYTES} bytes`,
-        }),
-      );
+      sendCorsJson(res, 413, {
+        error: `request body exceeds ${MAX_PROXY_BODY_BYTES} bytes`,
+      });
       return;
     }
     const headers: Record<string, string> = {
@@ -151,14 +147,12 @@ async function handleCorsRequest(
     try {
       decodedPathname = decodeURIComponent(parsedIncomingUrl.pathname);
     } catch {
-      res.writeHead(400, CORS_RESPONSE_HEADERS);
-      res.end(JSON.stringify({ error: 'invalid request path encoding' }));
+      sendCorsJson(res, 400, { error: 'invalid request path encoding' });
       return;
     }
     const normalizedPathname = path.posix.normalize(decodedPathname);
     if (!normalizedPathname.startsWith('/')) {
-      res.writeHead(400, CORS_RESPONSE_HEADERS);
-      res.end(JSON.stringify({ error: 'invalid request path' }));
+      sendCorsJson(res, 400, { error: 'invalid request path' });
       return;
     }
     if (
@@ -166,11 +160,10 @@ async function handleCorsRequest(
       normalizedPathname.startsWith('/../') ||
       normalizedPathname.includes('/../')
     ) {
-      res.writeHead(400, CORS_RESPONSE_HEADERS);
-      res.end(JSON.stringify({ error: 'path traversal is not allowed' }));
+      sendCorsJson(res, 400, { error: 'path traversal is not allowed' });
       return;
     }
-    // The upstream origin comes from the configured bridge only. Assigning the
+    // Upstream origin comes from the configured bridge only: assigning the
     // request path and query onto it cannot change the host, unlike resolving
     // a caller-supplied string against the bridge URL.
     const upstreamUrl = new URL(upstreamBase.origin);
@@ -185,8 +178,7 @@ async function handleCorsRequest(
     });
     res.end(responseBody);
   } catch (error) {
-    res.writeHead(502, CORS_RESPONSE_HEADERS);
-    res.end(JSON.stringify({ error: String((error as Error).message) }));
+    sendCorsJson(res, 502, { error: String((error as Error).message) });
   }
 }
 
@@ -241,8 +233,8 @@ class SidecarManager implements TrezorSidecarManager {
   async start(): Promise<void> {
     await this.stop();
 
-    // Validate the asset dir before binding anything so a missing dir
-    // cannot leave half-started listening servers behind.
+    // Validate the asset dir before binding anything, so a missing dir cannot
+    // leave half-started servers behind.
     if (!fs.existsSync(this.#assetDir)) {
       throw new Error(
         `connect-web iframe assets not found at ${this.#assetDir}`,
@@ -255,15 +247,14 @@ class SidecarManager implements TrezorSidecarManager {
         this.#corsProxyPort,
         this.#upstreamBridge,
       );
-      // Also proxy 21325 (the iframe's secondary BridgeTransport default)
       try {
         this.#secondaryCorsProxy = await createCorsProxy(
           SECONDARY_CORS_PROXY_PORT,
           this.#upstreamBridge,
         );
       } catch (error) {
-        // Best-effort: the port may already be in use by another instance.
-        // Log so the failure (e.g. EADDRINUSE) is not silent.
+        // Best-effort: another instance may hold the port. Log so the
+        // failure (e.g. EADDRINUSE) is not silent.
         console.warn(
           `TrezorSidecarManager: failed to start secondary CORS proxy on port ${SECONDARY_CORS_PROXY_PORT}:`,
           error,
@@ -272,9 +263,8 @@ class SidecarManager implements TrezorSidecarManager {
 
       const assetServer = http.createServer((req, res) => {
         const url = req.url === '/' ? '/iframe.html' : (req.url ?? '');
-        // `path.join` normalizes `..` segments while keeping the result
-        // anchored at the asset dir; the resolved-prefix check then ensures
-        // the normalized path cannot escape it (e.g. via `/../sibling-dir/`).
+        // `path.join` normalizes `..` segments; the resolved-prefix check then
+        // keeps the result inside the asset dir (e.g. vs `/../sibling-dir/`).
         const filePath = path.join(resolvedAssetDir, url);
         if (!filePath.startsWith(resolvedAssetDir + path.sep)) {
           res.writeHead(403);
@@ -305,28 +295,26 @@ class SidecarManager implements TrezorSidecarManager {
       });
       this.#assetServer = assetServer;
     } catch (startError: unknown) {
-      // A later startup step failed: tear down everything already bound
-      // so start() never leaves half-open servers behind.
+      // A later startup step failed: tear down what is already bound so
+      // start() never leaves half-open servers behind.
       await this.stop();
       throw startError;
     }
   }
 
   async stop(): Promise<void> {
-    const staleSecondaryProxy = this.#secondaryCorsProxy;
-    const stalePrimaryProxy = this.#corsProxy;
-    const staleAssetServer = this.#assetServer;
+    const servers = [
+      this.#secondaryCorsProxy,
+      this.#corsProxy,
+      this.#assetServer,
+    ];
     this.#secondaryCorsProxy = null;
     this.#corsProxy = null;
     this.#assetServer = null;
-    if (staleSecondaryProxy) {
-      await closeServer(staleSecondaryProxy);
-    }
-    if (stalePrimaryProxy) {
-      await closeServer(stalePrimaryProxy);
-    }
-    if (staleAssetServer) {
-      await closeServer(staleAssetServer);
+    for (const server of servers) {
+      if (server) {
+        await closeServer(server);
+      }
     }
   }
 

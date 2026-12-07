@@ -29,7 +29,6 @@ from .control_api import ControlApiServer
 from .gatt_server import LedgerGattServer
 from .types import (
     ConnectionState,
-    DEFAULT_DEVICE_NAME,
     LEDGER_SERVICE_UUID,
     MTU_PROBE_BYTE,
     VirtualLedgerConfig,

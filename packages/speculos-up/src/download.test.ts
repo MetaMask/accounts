@@ -1,13 +1,18 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import type { IncomingMessage } from 'node:http';
+import { readFile, rm, stat } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 import type { Server } from 'node:https';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { assertHttpsUrl, downloadToFile, startDownload } from './download';
+import { makeTempDir } from '../tests/helpers';
+import { assertHttpsUrl, downloadToFile } from './download';
 import type { DownloadOptions } from './types';
+
+// Assert that no file was created at `filePath`.
+async function expectNoFile(filePath: string): Promise<void> {
+  await expect(stat(filePath)).rejects.toThrow(/ENOENT/u);
+}
 
 describe('download', () => {
   describe('assertHttpsUrl', () => {
@@ -39,60 +44,34 @@ describe('download', () => {
     });
   });
 
-  describe('startDownload', () => {
-    it('rejects http URLs without making a request', () => {
-      expect(() =>
-        startDownload(new URL('http://github.com/example/archive.tar.gz')),
-      ).toThrow(/only https: URLs are allowed/u);
-    });
-
-    it('rejects other insecure protocols without making a request', () => {
-      expect(() => startDownload(new URL('file:///etc/passwd'))).toThrow(
-        /only https: URLs are allowed, got "file:"/u,
-      );
-    });
-  });
-
   describe('downloadToFile', () => {
     it('rejects http URLs without creating the destination file', async () => {
-      await expect(
-        downloadToFile(
-          new URL('http://github.com/example/archive.tar.gz'),
-          '/tmp/speculos-up-should-not-exist.tar.gz',
-        ),
-      ).rejects.toThrow(/only https: URLs are allowed/u);
-    });
-  });
-
-  describe('redirect Location validation (via assertHttpsUrl)', () => {
-    // startDownload validates every redirect Location header with
-    // assertHttpsUrl before following it; a redirect that downgrades to
-    // http: is rejected with the same error.
-    it('rejects a redirect Location that downgrades to http', () => {
-      const redirectUrl = new URL(
-        '/evil.tar.gz',
-        new URL('https://github.com/example'),
-      );
-      const httpRedirect = new URL(
-        `http://evil.example.com${redirectUrl.pathname}`,
-      );
-      expect(() =>
-        assertHttpsUrl(
-          httpRedirect,
-          `redirect target from ${redirectUrl.toString()}`,
-        ),
-      ).toThrow(
-        /Refusing to download from "http:\/\/evil\.example\.com\/evil\.tar\.gz" \(redirect target/u,
-      );
+      const tempDir = await makeTempDir('download-http');
+      try {
+        const destinationPath = join(tempDir, 'archive.tar.gz');
+        await expect(
+          downloadToFile(
+            new URL('http://github.com/example/archive.tar.gz'),
+            destinationPath,
+          ),
+        ).rejects.toThrow(/only https: URLs are allowed/u);
+        await expectNoFile(destinationPath);
+      } finally {
+        await rm(tempDir, { recursive: true, force: true });
+      }
     });
 
-    it('accepts a redirect Location that stays on https', () => {
-      const redirectUrl = new URL(
-        'https://objects.githubusercontent.com/example.tar.gz',
-      );
-      expect(() =>
-        assertHttpsUrl(redirectUrl, 'redirect target from https://github.com'),
-      ).not.toThrow();
+    it('rejects other insecure protocols without creating the destination file', async () => {
+      const tempDir = await makeTempDir('download-file-url');
+      try {
+        const destinationPath = join(tempDir, 'passwd');
+        await expect(
+          downloadToFile(new URL('file:///etc/passwd'), destinationPath),
+        ).rejects.toThrow(/only https: URLs are allowed, got "file:"/u);
+        await expectNoFile(destinationPath);
+      } finally {
+        await rm(tempDir, { recursive: true, force: true });
+      }
     });
   });
 
@@ -109,10 +88,7 @@ describe('download', () => {
     let serverUrl: string;
     let certDir: string;
 
-    const handler = (
-      req: IncomingMessage,
-      res: import('node:http').ServerResponse,
-    ): void => {
+    const handler = (req: IncomingMessage, res: ServerResponse): void => {
       if (req.url === '/archive.tar.gz') {
         res.writeHead(200, { 'content-type': 'application/gzip' });
         res.end(archiveContent);
@@ -141,24 +117,8 @@ describe('download', () => {
       res.end('not found');
     };
 
-    /**
-     * Collect the contents of a download stream.
-     *
-     * @param stream - The stream to read.
-     * @returns The concatenated stream contents.
-     */
-    async function collectStream(
-      stream: AsyncIterable<Buffer | string>,
-    ): Promise<string> {
-      let contents = '';
-      for await (const chunk of stream) {
-        contents += chunk.toString();
-      }
-      return contents;
-    }
-
     beforeAll(async () => {
-      certDir = await mkdtemp(join(tmpdir(), 'speculos-up-tls-'));
+      certDir = await makeTempDir('tls');
       const keyPath = join(certDir, 'key.pem');
       const certPath = join(certDir, 'cert.pem');
       await new Promise<void>((resolve, reject) => {
@@ -217,70 +177,71 @@ describe('download', () => {
       await rm(certDir, { recursive: true, force: true });
     });
 
-    it('streams a successful response', async () => {
-      const stream = startDownload(
-        new URL(`${serverUrl}/archive.tar.gz`),
-        insecureTlsOptions,
-      );
-      const response = await stream.response();
-      expect(response.statusCode).toBe(200);
-      expect(await collectStream(stream)).toBe(archiveContent);
-    }, 10000);
-
-    it('follows https redirects', async () => {
-      const stream = startDownload(
-        new URL(`${serverUrl}/redirect-to-archive`),
-        insecureTlsOptions,
-      );
-      expect(await collectStream(stream)).toBe(archiveContent);
-    }, 10000);
-
-    it('rejects a redirect Location that downgrades to http', async () => {
-      const stream = startDownload(
-        new URL(`${serverUrl}/redirect-to-http`),
-        insecureTlsOptions,
-      );
-      await expect(collectStream(stream)).rejects.toThrow(
-        /only https: URLs are allowed/u,
-      );
-    }, 10000);
-
-    it('errors on non-2xx status codes', async () => {
-      const stream = startDownload(
-        new URL(`${serverUrl}/missing`),
-        insecureTlsOptions,
-      );
-      await expect(collectStream(stream)).rejects.toThrow(
-        /failed\. Status Code: 404/u,
-      );
-    }, 10000);
-
-    it('errors when too many redirects are followed', async () => {
-      const stream = startDownload(new URL(`${serverUrl}/loop-1`), {
-        ...insecureTlsOptions,
-        maxRedirects: 1,
-      });
-      await expect(collectStream(stream)).rejects.toThrow(
-        /Too many redirects/u,
-      );
-    }, 10000);
-
-    it('errors when the connection fails', async () => {
-      const stream = startDownload(
-        new URL('https://127.0.0.1:1/archive.tar.gz'),
-        insecureTlsOptions,
-      );
-      await expect(collectStream(stream)).rejects.toThrow(/ECONNREFUSED/u);
-    }, 10000);
-
-    it('downloads a URL to a file', async () => {
-      const destinationPath = join(certDir, 'downloaded.tar.gz');
+    it('downloads a successful response to a file', async () => {
+      const destinationPath = join(certDir, 'success.tar.gz');
       await downloadToFile(
         new URL(`${serverUrl}/archive.tar.gz`),
         destinationPath,
         insecureTlsOptions,
       );
       expect(await readFile(destinationPath, 'utf8')).toBe(archiveContent);
+    }, 10000);
+
+    it('follows https redirects', async () => {
+      const destinationPath = join(certDir, 'redirected.tar.gz');
+      await downloadToFile(
+        new URL(`${serverUrl}/redirect-to-archive`),
+        destinationPath,
+        insecureTlsOptions,
+      );
+      expect(await readFile(destinationPath, 'utf8')).toBe(archiveContent);
+    }, 10000);
+
+    it('rejects a redirect that downgrades to http', async () => {
+      const destinationPath = join(certDir, 'downgrade.tar.gz');
+      await expect(
+        downloadToFile(
+          new URL(`${serverUrl}/redirect-to-http`),
+          destinationPath,
+          insecureTlsOptions,
+        ),
+      ).rejects.toThrow(/only https: URLs are allowed/u);
+      await expectNoFile(destinationPath);
+    }, 10000);
+
+    it('rejects non-2xx status codes', async () => {
+      const destinationPath = join(certDir, 'missing.tar.gz');
+      await expect(
+        downloadToFile(
+          new URL(`${serverUrl}/missing`),
+          destinationPath,
+          insecureTlsOptions,
+        ),
+      ).rejects.toThrow(/failed\. Status Code: 404/u);
+      await expectNoFile(destinationPath);
+    }, 10000);
+
+    it('rejects when too many redirects are followed', async () => {
+      const destinationPath = join(certDir, 'loop.tar.gz');
+      await expect(
+        downloadToFile(new URL(`${serverUrl}/loop-1`), destinationPath, {
+          ...insecureTlsOptions,
+          maxRedirects: 1,
+        }),
+      ).rejects.toThrow(/Too many redirects/u);
+      await expectNoFile(destinationPath);
+    }, 10000);
+
+    it('rejects when the connection fails', async () => {
+      const destinationPath = join(certDir, 'refused.tar.gz');
+      await expect(
+        downloadToFile(
+          new URL('https://127.0.0.1:1/archive.tar.gz'),
+          destinationPath,
+          insecureTlsOptions,
+        ),
+      ).rejects.toThrow(/ECONNREFUSED/u);
+      await expectNoFile(destinationPath);
     }, 10000);
   });
 });

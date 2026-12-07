@@ -10,7 +10,6 @@ import {
 import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
 import { add0x, getChecksumAddress, remove0x } from '@metamask/utils';
 import type { Hex } from '@metamask/utils';
-import { randomUUID } from 'node:crypto';
 
 // Import directly from the sibling source: the `@metamask/eth-qr-keyring`
 // package name does not match its directory (`packages/keyring-eth-qr`), so
@@ -27,6 +26,7 @@ import { randomUUID } from 'node:crypto';
 // `keyring-eth-qr` (out of scope for the QR emulator work); switch to the bare
 // specifier once `keyring-eth-qr`'s build is repaired.
 import { QrKeyring, QrScanRequestType } from '../../../keyring-eth-qr/src';
+import { buildSignRequestUr } from '../../tests/qr-helpers';
 import { createEmulator } from '../factory';
 import { EmulatorType } from '../types';
 import type { HardwareWalletEmulator } from '../types';
@@ -41,21 +41,6 @@ const common = new Common({
   hardfork: Hardfork.SpuriousDragon,
 });
 const londonCommon = new Common({ chain: Mainnet, hardfork: Hardfork.London });
-
-// Build a minimal valid eth-sign-request SerializedUR the way the keyring does.
-async function buildSignRequestUr(): Promise<SerializedUR> {
-  const { EthSignRequest, DataType } =
-    await import('@keystonehq/bc-ur-registry-eth');
-  const request = EthSignRequest.constructETHRequest(
-    Buffer.from('deadbeef', 'hex'),
-    DataType.personalMessage,
-    "m/44'/60'/0'/0/0",
-    'deadbeef',
-    randomUUID(),
-  );
-  const ur = request.toUR();
-  return { type: ur.type, cbor: ur.cbor.toString('hex') };
-}
 
 describe('QrEmulator', () => {
   describe('factory', () => {
@@ -122,20 +107,7 @@ describe('QrEmulator', () => {
     it('rejectTransaction arms the next handleSignRequest to throw', async () => {
       const emulator = new QrEmulator({});
       const accountUR = emulator.getAccountUR();
-      // Build a minimal sign request the way the keyring does.
-      const { EthSignRequest, DataType } =
-        await import('@keystonehq/bc-ur-registry-eth');
-      const request = EthSignRequest.constructETHRequest(
-        Buffer.from('deadbeef', 'hex'),
-        DataType.personalMessage,
-        "m/44'/60'/0'/0/0",
-        'deadbeef',
-        randomUUID(),
-      );
-      const ur: SerializedUR = {
-        type: request.toUR().type,
-        cbor: request.toUR().cbor.toString('hex'),
-      };
+      const ur = buildSignRequestUr();
 
       await emulator.rejectTransaction();
       await expect(
@@ -152,19 +124,12 @@ describe('QrEmulator', () => {
 
     it('approveTransaction permits the next handleSignRequest', async () => {
       const emulator = new QrEmulator({});
-      const { EthSignRequest, DataType } =
-        await import('@keystonehq/bc-ur-registry-eth');
-      const request = EthSignRequest.constructETHRequest(
-        Buffer.from(remove0x(add0x(Buffer.from('hi').toString('hex'))), 'hex'),
-        DataType.personalMessage,
-        "m/44'/60'/0'/0/0",
-        'deadbeef',
-        randomUUID(),
-      );
-      const ur: SerializedUR = {
-        type: request.toUR().type,
-        cbor: request.toUR().cbor.toString('hex'),
-      };
+      const ur = buildSignRequestUr({
+        signData: Buffer.from(
+          remove0x(add0x(Buffer.from('hi').toString('hex'))),
+          'hex',
+        ),
+      });
       await emulator.approveTransaction();
       const result = await emulator.requestScan({
         type: QrScanRequestType.SIGN,
@@ -177,7 +142,7 @@ describe('QrEmulator', () => {
   describe('targeted rejection', () => {
     it('a rejection armed with a request id only consumes the matching request', async () => {
       const emulator = new QrEmulator({});
-      const ur = await buildSignRequestUr();
+      const ur = buildSignRequestUr();
 
       await emulator.rejectTransaction('req-1');
 
@@ -206,7 +171,7 @@ describe('QrEmulator', () => {
 
     it('an untargeted rejection consumes the next sign request regardless of id', async () => {
       const emulator = new QrEmulator({});
-      const ur = await buildSignRequestUr();
+      const ur = buildSignRequestUr();
 
       await emulator.rejectTransaction();
 

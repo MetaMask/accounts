@@ -21,10 +21,10 @@ import type { Hex } from '@metamask/utils';
 import { randomUUID } from 'node:crypto';
 import { parse as uuidParse, stringify as uuidStringify } from 'uuid';
 
+import { buildSignRequestUr } from '../../../tests/qr-helpers';
 import {
   QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
   QR_EMULATOR_ADDRESS,
-  QR_EMULATOR_DEFAULT_XFP,
   QR_EMULATOR_SEED,
 } from '../constants';
 import { decodeSignRequest, signRequest } from './signer';
@@ -56,35 +56,12 @@ function extractSignatureParts(ur: SerializedUR): {
   return { r, s, v, requestId };
 }
 
-function buildSignRequest(
-  signData: Buffer,
-  dataType: DataType,
-  hdPath: string,
-  requestId: string,
-  chainId?: number,
-  address?: string,
-): SerializedUR {
-  const request = EthSignRequest.constructETHRequest(
-    signData,
-    dataType,
-    hdPath,
-    QR_EMULATOR_DEFAULT_XFP.replace('0x', ''),
-    requestId,
-    chainId,
-    address,
-  );
-  const ur = request.toUR();
-  return { type: ur.type, cbor: ur.cbor.toString('hex') };
-}
-
 describe('QR signer', () => {
   it('decodes a sign request and exposes the derivation path', () => {
-    const ur = buildSignRequest(
-      Buffer.from('00', 'hex'),
-      DataType.personalMessage,
-      FIRST_ADDRESS_PATH,
-      randomUUID(),
-    );
+    const ur = buildSignRequestUr({
+      signData: Buffer.from('00', 'hex'),
+      hdPath: FIRST_ADDRESS_PATH,
+    });
     const request = decodeSignRequest(ur);
     expect(request.getDerivationPath()).toBe(
       FIRST_ADDRESS_PATH.replace('m/', ''),
@@ -124,13 +101,13 @@ describe('QR signer', () => {
       );
       const signData = Buffer.from(RLP.encode(tx.getMessageToSign() as never));
       const requestId = randomUUID();
-      const ur = buildSignRequest(
+      const ur = buildSignRequestUr({
         signData,
-        DataType.transaction,
-        FIRST_ADDRESS_PATH,
+        dataType: DataType.transaction,
+        hdPath: FIRST_ADDRESS_PATH,
         requestId,
-        1,
-      );
+        chainId: 1,
+      });
 
       const signature = signRequest(ur, { seed: QR_EMULATOR_SEED });
       const {
@@ -174,13 +151,13 @@ describe('QR signer', () => {
       );
       const signData = Buffer.from(tx.getMessageToSign() as Buffer);
       const requestId = randomUUID();
-      const ur = buildSignRequest(
+      const ur = buildSignRequestUr({
         signData,
-        DataType.typedTransaction,
-        FIRST_ADDRESS_PATH,
+        dataType: DataType.typedTransaction,
+        hdPath: FIRST_ADDRESS_PATH,
         requestId,
-        1,
-      );
+        chainId: 1,
+      });
 
       const signature = signRequest(ur, { seed: QR_EMULATOR_SEED });
       const { r, s, v } = extractSignatureParts(signature);
@@ -231,14 +208,13 @@ describe('QR signer', () => {
     it('signs EIP-712 typed data v4 and recovers QR_EMULATOR_ADDRESS', () => {
       const signData = Buffer.from(JSON.stringify(typedData), 'utf8');
       const requestId = randomUUID();
-      const ur = buildSignRequest(
+      const ur = buildSignRequestUr({
         signData,
-        DataType.typedData,
-        FIRST_ADDRESS_PATH,
+        dataType: DataType.typedData,
+        hdPath: FIRST_ADDRESS_PATH,
         requestId,
-        undefined,
-        QR_EMULATOR_ADDRESS,
-      );
+        address: QR_EMULATOR_ADDRESS,
+      });
 
       const signature = signRequest(ur, { seed: QR_EMULATOR_SEED });
       const { r, s, v } = extractSignatureParts(signature);
@@ -256,14 +232,13 @@ describe('QR signer', () => {
       const message = add0x(Buffer.from('Hello QR emulator').toString('hex'));
       const signData = Buffer.from(remove0x(message), 'hex');
       const requestId = randomUUID();
-      const ur = buildSignRequest(
+      const ur = buildSignRequestUr({
         signData,
-        DataType.personalMessage,
-        FIRST_ADDRESS_PATH,
+        dataType: DataType.personalMessage,
+        hdPath: FIRST_ADDRESS_PATH,
         requestId,
-        undefined,
-        QR_EMULATOR_ADDRESS,
-      );
+        address: QR_EMULATOR_ADDRESS,
+      });
 
       const signature = signRequest(ur, { seed: QR_EMULATOR_SEED });
       const { r, s, v } = extractSignatureParts(signature);
@@ -281,14 +256,12 @@ describe('QR signer', () => {
     it('signs with a different key for a different derivation path', () => {
       const message = add0x(Buffer.from('second account').toString('hex'));
       const signData = Buffer.from(remove0x(message), 'hex');
-      const ur = buildSignRequest(
+      const ur = buildSignRequestUr({
         signData,
-        DataType.personalMessage,
-        OTHER_ADDRESS_PATH,
-        randomUUID(),
-        undefined,
-        OTHER_ADDRESS,
-      );
+        dataType: DataType.personalMessage,
+        hdPath: OTHER_ADDRESS_PATH,
+        address: OTHER_ADDRESS,
+      });
 
       const signature = signRequest(ur, { seed: QR_EMULATOR_SEED });
       const { r, s, v } = extractSignatureParts(signature);
@@ -306,12 +279,7 @@ describe('QR signer', () => {
 
   it('echoes the request id back as a valid uuid', () => {
     const requestId = randomUUID();
-    const ur = buildSignRequest(
-      Buffer.from('deadbeef', 'hex'),
-      DataType.personalMessage,
-      FIRST_ADDRESS_PATH,
-      requestId,
-    );
+    const ur = buildSignRequestUr({ requestId });
     const signature = signRequest(ur, { seed: QR_EMULATOR_SEED });
     const ethSignature = ETHSignature.fromCBOR(
       Buffer.from(signature.cbor, 'hex'),
