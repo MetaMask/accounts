@@ -119,7 +119,7 @@ export abstract class EthKeyringWrapper<
         // TODO: Improve typing to ensure txData matches TypedTxData
         // `@ethereumjs/tx` requires the `common` to match the transaction's
         // chain ID, so build one for the requested chain.
-        const { chainId } = txData as { chainId?: string | number | bigint };
+        const { chainId } = txData;
         const tx = createTx(
           txData as TypedTxData,
           chainId === undefined
