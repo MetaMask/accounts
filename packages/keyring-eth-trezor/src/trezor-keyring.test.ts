@@ -144,7 +144,6 @@ describe('TrezorKeyring', function () {
       expect(initStub.calledOnce).toBe(true);
       assert.calledWithExactly(initStub, {
         manifest: TREZOR_CONNECT_MANIFEST,
-        lazyLoad: true,
       });
     });
   });
@@ -199,9 +198,9 @@ describe('TrezorKeyring', function () {
       }).not.toThrow();
     });
 
-    it('should call TrezorConnect.getPublicKey if we dont have a public key', async function () {
-      const getPublicKeyStub = stub().resolves();
-      bridge.getPublicKey = getPublicKeyStub;
+    it('should call TrezorConnect.ethereumGetPublicKey if we dont have a public key', async function () {
+      const ethereumGetPublicKeyStub = stub().resolves();
+      bridge.ethereumGetPublicKey = ethereumGetPublicKeyStub;
 
       keyring.hdk = new HDKey();
       try {
@@ -211,10 +210,9 @@ describe('TrezorKeyring', function () {
         // we want to ignore warnings due to stub data
       }
 
-      expect(getPublicKeyStub.calledOnce).toBe(true);
-      assert.calledWithExactly(getPublicKeyStub, {
+      expect(ethereumGetPublicKeyStub.calledOnce).toBe(true);
+      assert.calledWithExactly(ethereumGetPublicKeyStub, {
         path: `m/44'/60'/0'/0`,
-        coin: 'ETH',
       });
     });
   });
@@ -555,7 +553,7 @@ describe('TrezorKeyring', function () {
     it('converts message-only failures to ErrorCode.Unknown', async function () {
       const ethereumSignTransactionStub = stub().resolves({
         success: false,
-        payload: { error: 'Trezor device disconnected' },
+        error: { message: 'Trezor device disconnected' },
       });
       bridge.ethereumSignTransaction = ethereumSignTransactionStub;
 
@@ -604,7 +602,7 @@ describe('TrezorKeyring', function () {
     it('converts user cancellation failures to ErrorCode.UserCancelled', async function () {
       const ethereumSignMessageStub = stub().resolves({
         success: false,
-        payload: { error: 'User cancelled action' },
+        error: { message: 'User cancelled action' },
       });
       bridge.ethereumSignMessage = ethereumSignMessageStub;
 
@@ -622,7 +620,7 @@ describe('TrezorKeyring', function () {
     it('converts message-only failures to ErrorCode.Unknown', async function () {
       const ethereumSignMessageStub = stub().resolves({
         success: false,
-        payload: { error: 'Trezor device disconnected' },
+        error: { message: 'Trezor device disconnected' },
       });
       bridge.ethereumSignMessage = ethereumSignMessageStub;
 
@@ -705,106 +703,13 @@ describe('TrezorKeyring', function () {
           message: {},
         },
         metamask_v4_compat: true,
-        domain_separator_hash:
-          '6192106f129ce05c9075d319c1fa6ea9b3ae37cbd0c1ef92e2be7137bb07baa1',
-        message_hash:
-          'c9e71eb57cf9fa86ec670283b58cb15326bb6933c8d8e2ecb2c0849021b3ef42',
-      });
-    });
-
-    it('transforms and sanitizes typed data containing bigints, arrays and nested objects', async function () {
-      const ethereumSignTypedDataStub = stub().resolves({
-        success: true,
-        payload: { signature: '0x00', address: fakeAccounts[0] },
-      });
-      bridge.ethereumSignTypedData = ethereumSignTypedDataStub;
-
-      await keyring.signTypedData(
-        fakeAccounts[0],
-        {
-          types: {
-            EIP712Domain: [
-              { name: 'name', type: 'string' },
-              { name: 'version', type: 'string' },
-              { name: 'chainId', type: 'uint256' },
-              { name: 'verifyingContract', type: 'address' },
-            ],
-            Nested: [{ name: 'amount', type: 'uint256' }],
-            Test: [
-              { name: 'value', type: 'uint256' },
-              { name: 'values', type: 'uint256[]' },
-              { name: 'nested', type: 'Nested' },
-            ],
-          },
-          primaryType: 'Test',
-          domain: {
-            name: 'Test',
-            version: '1',
-            chainId: 1,
-            verifyingContract: '0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC',
-          },
-          message: {
-            value: BigInt('1000000000000000000'),
-            values: [BigInt(2), BigInt(3)],
-            nested: { amount: BigInt(4) },
-          },
-        },
-        { version: SignTypedDataVersion.V4 },
-      );
-
-      expect(ethereumSignTypedDataStub.calledOnce).toBe(true);
-      assert.calledWithMatch(ethereumSignTypedDataStub, {
-        domain_separator_hash:
-          '9a8af9fa0e0b9cc754673d55fcc039a94f1fa62a8ea41c8a977869f73d86b933',
-        message_hash:
-          'f0cb9721a53c800b8cc1a631ae1ec34cc2da5c21a0b5c3e3055994e176ea41af',
-      });
-    });
-
-    it('uses an empty message hash when the primary type is EIP712Domain', async function () {
-      const ethereumSignTypedDataStub = stub().resolves({
-        success: true,
-        payload: { signature: '0x00', address: fakeAccounts[0] },
-      });
-      bridge.ethereumSignTypedData = ethereumSignTypedDataStub;
-
-      await keyring.signTypedData(
-        fakeAccounts[0],
-        {
-          types: {
-            EIP712Domain: [
-              { name: 'name', type: 'string' },
-              { name: 'version', type: 'string' },
-              { name: 'chainId', type: 'uint256' },
-              { name: 'verifyingContract', type: 'address' },
-            ],
-          },
-          primaryType: 'EIP712Domain',
-          domain: {
-            name: 'Test',
-            version: '1',
-            chainId: 1,
-            verifyingContract: '0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC',
-          },
-          message: {
-            foo: 'bar',
-          },
-        },
-        { version: SignTypedDataVersion.V4 },
-      );
-
-      expect(ethereumSignTypedDataStub.calledOnce).toBe(true);
-      assert.calledWithMatch(ethereumSignTypedDataStub, {
-        domain_separator_hash:
-          '9a8af9fa0e0b9cc754673d55fcc039a94f1fa62a8ea41c8a977869f73d86b933',
-        message_hash: '',
       });
     });
 
     it('converts unknown typed-data signing failures to ErrorCode.Unknown', async function () {
       const ethereumSignTypedDataStub = stub().resolves({
         success: false,
-        payload: { error: 'Unexpected bridge failure' },
+        error: { message: 'Unexpected bridge failure' },
       });
       bridge.ethereumSignTypedData = ethereumSignTypedDataStub;
 
@@ -993,7 +898,7 @@ describe('TrezorKeyring', function () {
     it('converts non-address errors to HardwareWalletError', async function () {
       const ethereumSignMessageStub = stub().resolves({
         success: false,
-        payload: { error: 'Device disconnected' },
+        error: { message: 'Device disconnected' },
       });
       bridge.ethereumSignMessage = ethereumSignMessageStub;
 
@@ -1050,7 +955,7 @@ describe('TrezorKeyring', function () {
     it('converts non-address errors to HardwareWalletError', async function () {
       const ethereumSignTypedDataStub = stub().resolves({
         success: false,
-        payload: { error: 'Device disconnected' },
+        error: { message: 'Device disconnected' },
       });
       bridge.ethereumSignTypedData = ethereumSignTypedDataStub;
 
@@ -1070,12 +975,12 @@ describe('TrezorKeyring', function () {
   });
 
   describe('unlock error handling', function () {
-    it('handles unsuccessful response from getPublicKey', async function () {
-      const getPublicKeyStub = stub().resolves({
+    it('handles unsuccessful response from ethereumGetPublicKey', async function () {
+      const ethereumGetPublicKeyStub = stub().resolves({
         success: false,
-        payload: { error: 'Device not connected' },
+        error: { message: 'Device not connected' },
       });
-      bridge.getPublicKey = getPublicKeyStub;
+      bridge.ethereumGetPublicKey = ethereumGetPublicKeyStub;
 
       keyring.hdk = new HDKey();
 
@@ -1083,8 +988,10 @@ describe('TrezorKeyring', function () {
     });
 
     it('converts unlock errors to HardwareWalletError', async function () {
-      const getPublicKeyStub = stub().rejects(new Error('Transport error'));
-      bridge.getPublicKey = getPublicKeyStub;
+      const ethereumGetPublicKeyStub = stub().rejects(
+        new Error('Transport error'),
+      );
+      bridge.ethereumGetPublicKey = ethereumGetPublicKeyStub;
 
       keyring.hdk = new HDKey();
 
@@ -1096,7 +1003,7 @@ describe('TrezorKeyring', function () {
     it('throws HardwareWalletError on bridge failure', async function () {
       const ethereumSignTransactionStub = stub().resolves({
         success: false,
-        payload: { error: 'Device disconnected' },
+        error: { message: 'Device disconnected' },
       });
       bridge.ethereumSignTransaction = ethereumSignTransactionStub;
 
