@@ -1,6 +1,6 @@
 import { Common, Mainnet, Hardfork } from '@ethereumjs/common';
 import { RLP } from '@ethereumjs/rlp';
-import { createTx, FeeMarket1559Tx, LegacyTx } from '@ethereumjs/tx';
+import { createTx } from '@ethereumjs/tx';
 import * as ethUtil from '@ethereumjs/util';
 import { TransportStatusError } from '@ledgerhq/hw-transport';
 import * as sigUtil from '@metamask/eth-sig-util';
@@ -657,10 +657,6 @@ describe('LedgerKeyring', function () {
           );
 
           jest
-            .spyOn(LegacyTx.prototype, 'verifySignature')
-            .mockImplementation(() => true);
-
-          jest
             .spyOn(keyring.bridge, 'deviceSignTransaction')
             .mockImplementation(async (params) => {
               expect(params).toStrictEqual({
@@ -699,10 +695,6 @@ describe('LedgerKeyring', function () {
             },
             { common: commonEIP1559, freeze: false },
           );
-          jest
-            .spyOn(FeeMarket1559Tx.prototype, 'verifySignature')
-            .mockReturnValue(true);
-
           jest.spyOn(fakeTypeTwoTx, 'verifySignature').mockReturnValue(true);
           jest
             .spyOn(keyring.bridge, 'deviceSignTransaction')
