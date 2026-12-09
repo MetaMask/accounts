@@ -67,3 +67,25 @@ export {
   type SpeculosBleConfig,
   type SpeculosBleRunnerOptions,
 } from './ble/speculos-ble-runner';
+
+export {
+  parseXfp,
+  pathToComponents,
+  createKeypath,
+  createCryptoHDKey,
+  createCryptoOutput,
+  createCryptoAccount,
+} from './qr/core/registry';
+export {
+  QR_EMULATOR_SEED,
+  QR_EMULATOR_ROOT_DERIVATION_PATH,
+  QR_EMULATOR_ACCOUNT_PATH,
+  QR_EMULATOR_CHILDREN_PATH,
+  QR_EMULATOR_ACCOUNT_DERIVATION_PATH,
+  QR_EMULATOR_DEFAULT_XFP,
+  QR_EMULATOR_ADDRESS,
+  QR_FRAGMENT_SIZE,
+  QR_REFRESH_MS,
+  QR_CODE_SIZE_PX,
+  QR_UPPERCASE,
+} from './qr/constants';

@@ -25,7 +25,9 @@ module.exports = {
         module: ts.ModuleKind.CommonJS,
         target: ts.ScriptTarget.ES2020,
       },
-      fileName: sourcePath,
+      // TypeScript forces ESM output for `.mjs` names, which would leave the
+      // module unconverted. Present it as `.js` so it emits CommonJS.
+      fileName: sourcePath.replace(/\.mjs$/u, '.js'),
     });
 
     return { code: result.outputText };

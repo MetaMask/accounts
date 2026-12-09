@@ -26,6 +26,8 @@ const { inspect } = require('util');
 const ALLOWED_INCONSISTENT_DEPENDENCIES = {
   // hw-emulator and speculos-up intentionally track latest ahead of the rest of
   // the monorepo. Reconcile when the other packages move to the same majors.
+  '@ethereumjs/util': ['^10.1.3'],
+  '@keystonehq/bc-ur-registry-eth': ['^0.23.2'],
   '@lavamoat/allow-scripts': ['^5.1.1'],
   '@lavamoat/preinstall-always-fail': ['^3.0.2'],
   '@metamask/auto-changelog': ['^7.1.0'],
@@ -34,6 +36,7 @@ const ALLOWED_INCONSISTENT_DEPENDENCIES = {
   '@types/node': ['^26.6.11'],
   '@types/ws': ['^8.18.2'],
   deepmerge: ['^4.3.1'],
+  'ethereum-cryptography': ['^3.2.0'],
   jest: ['^30.5.2'],
   'jest-it-up': ['^5.0.1'],
   rimraf: ['^6.1.4'],
