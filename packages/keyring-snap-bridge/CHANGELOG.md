@@ -7,14 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.2.0]
+
 ### Added
 
-- Support XRPL (`xrpl:account`) accounts in account assertions and v1 migrations ([#723](https://github.com/MetaMask/accounts/pull/723))
+- Support XRPL (`xrpl:account`) accounts in account assertions and v1 migrations ([#723](https://github.com/MetaMask/accounts/pull/723), [#763](https://github.com/MetaMask/accounts/pull/763))
 
 ### Changed
 
-- Bump `@metamask/keyring-sdk` from `^4.2.1` to `^4.3.0` ([#720](https://github.com/MetaMask/accounts/pull/720))
-- Bump `@metamask/eth-sig-util` from `^10.0.0` to `^11.0.0` ([#762](https://github.com/MetaMask/accounts/pull/762))
+- Bump `@metamask/keyring-sdk` from `^4.2.1` to `^4.3.1` ([#720](https://github.com/MetaMask/accounts/pull/720), [#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/eth-sig-util` from `^10.0.0` to `^11.0.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-internal-api` from `^12.1.2` to `^12.2.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-internal-snap-client` from `^11.1.1` to `^11.1.2` ([#763](https://github.com/MetaMask/accounts/pull/763))
 
 ## [24.1.2]
 
@@ -844,7 +848,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.2...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.2.0...HEAD
+[24.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.2...@metamask/eth-snap-keyring@24.2.0
 [24.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.1...@metamask/eth-snap-keyring@24.1.2
 [24.1.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.0...@metamask/eth-snap-keyring@24.1.1
 [24.1.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.0.0...@metamask/eth-snap-keyring@24.1.0
