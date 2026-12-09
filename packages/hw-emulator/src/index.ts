@@ -153,3 +153,9 @@ export {
   TrezorDeviceInteraction,
   type DeviceInteraction as TrezorDeviceInteractionType,
 } from './trezor/device-interaction';
+
+export {
+  createSidecarManager,
+  type TrezorSidecarManager,
+  type SidecarManagerOptions,
+} from './trezor/sidecar-manager';
