@@ -188,6 +188,199 @@ describe('ApduBridge', () => {
       );
     });
   });
+
+  describe('parseTxPayloadLength RLP prefix ranges', () => {
+    const bridge = new ApduBridge(new SpeculosClient(), 0);
+
+    /**
+     * Build a first sign-transaction chunk payload with one derivation path.
+     *
+     * @param rlp - The RLP-encoded transaction bytes.
+     * @returns The chunk payload (path count + path + RLP data).
+     */
+    const makeFirstChunk = (rlp: number[]): Buffer =>
+      Buffer.from([1, 0xde, 0xad, 0xbe, 0xef, ...rlp]);
+
+    it('treats a single-byte RLP value (0x00) as a 1-byte payload', () => {
+      expect(bridge.parseTxPayloadLength(makeFirstChunk([0x00]))).toBe(6);
+    });
+
+    it('treats a single-byte RLP value (0x7f) as a 1-byte payload', () => {
+      expect(bridge.parseTxPayloadLength(makeFirstChunk([0x7f]))).toBe(6);
+    });
+
+    it('does not skip into the next byte for single-byte values', () => {
+      // With the old bug, 0x7f skipped the prefix and decoded the following
+      // 0x01 as another single-byte value, overcounting by one.
+      expect(bridge.parseTxPayloadLength(makeFirstChunk([0x7f, 0x01]))).toBe(6);
+    });
+
+    it('parses short string prefixes (0x80–0xb7)', () => {
+      // Empty string: header 0x80, length 0 → 4 (path) + 1 + 1 + 0.
+      expect(bridge.parseTxPayloadLength(makeFirstChunk([0x80]))).toBe(6);
+      // 0xb7: header 1 byte, payload 55 bytes.
+      expect(
+        bridge.parseTxPayloadLength(makeFirstChunk([0xb7, ...filler(55)])),
+      ).toBe(61);
+    });
+
+    it('parses long string prefixes (0xb8+)', () => {
+      // 0xb8 with 1-byte length: header 2 bytes, payload 1 byte.
+      expect(
+        bridge.parseTxPayloadLength(makeFirstChunk([0xb8, 0x01, 0xaa])),
+      ).toBe(8);
+      // 0xb8 with 1-byte length 0xff: header 2 bytes, payload 255 bytes.
+      expect(
+        bridge.parseTxPayloadLength(
+          makeFirstChunk([0xb8, 0xff, ...filler(255)]),
+        ),
+      ).toBe(262);
+    });
+
+    it('parses short list prefixes (0xc0–0xf7)', () => {
+      // Empty list: header 0xc0, length 0.
+      expect(bridge.parseTxPayloadLength(makeFirstChunk([0xc0]))).toBe(6);
+      // 0xf7: header 1 byte, payload 55 bytes (0xf7 - 0xc0).
+      expect(
+        bridge.parseTxPayloadLength(makeFirstChunk([0xf7, ...filler(55)])),
+      ).toBe(61);
+    });
+
+    it('parses long list prefixes (0xf8+)', () => {
+      // 0xf8 with 1-byte length 0x64: header 2 bytes, payload 100 bytes.
+      expect(
+        bridge.parseTxPayloadLength(
+          makeFirstChunk([0xf8, 0x64, ...filler(100)]),
+        ),
+      ).toBe(107);
+    });
+
+    it('returns null for incomplete length-of-length data', () => {
+      // 0xf8 requires a length byte that is missing here.
+      expect(bridge.parseTxPayloadLength(makeFirstChunk([0xf8]))).toBeNull();
+    });
+  });
+
+  describe('handleHidSend per-connection sign-tx progress', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('tracks sign-transaction progress per WebSocket connection', async () => {
+      const { bridge, exchangeMock } = setupHandleHidSendTest(
+        [
+          // ws1: first chunk with a 103-byte payload total (0xf8 0x64), 50 sent.
+          makeSignTxChunk(0x00, 50, [0x00, 0xf8, 0x64]),
+          // ws2: first chunk with a 203-byte payload total (0xf8 0xc8), 60 sent.
+          makeSignTxChunk(0x00, 60, [0x00, 0xf8, 0xc8]),
+          // ws1: continuation of 30 bytes (sent becomes 80).
+          makeSignTxChunk(0x80, 30, []),
+          // ws1: continuation of 25 bytes (sent becomes 105 >= 103 → last chunk).
+          makeSignTxChunk(0x80, 25, []),
+        ],
+
+        Buffer.from([0x90, 0x00]),
+      );
+
+      const ws1 = createMockWebSocket();
+      const ws2 = createMockWebSocket();
+
+      await bridge.handleHidSend(ws1, { id: 1, data: [] });
+      await bridge.handleHidSend(ws2, { id: 2, data: [] });
+      await bridge.handleHidSend(ws1, { id: 3, data: [] });
+      await bridge.handleHidSend(ws1, { id: 4, data: [] });
+
+      // With per-connection state, ws1's last chunk completes its own 103-byte
+      // payload and triggers the final empty-chunk acknowledgement exchange.
+      expect(exchangeMock).toHaveBeenCalledTimes(5);
+
+      expect(exchangeMock).toHaveBeenLastCalledWith(
+        Buffer.from([0xe0, 0x04, 0x80, 0x00, 0x00]),
+      );
+    });
+  });
+
+  describe('handleHidSend signing-ready timer', () => {
+    const signTxContinuation = Buffer.from([
+      0xe0, 0x04, 0x80, 0x00, 0x01, 0x00,
+    ]);
+    const personalSignApdu = Buffer.from([0xe0, 0x08, 0x00, 0x00, 0x00]);
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      mockFramingSession();
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+
+    it('does not emit signing-ready from a fallback timer on queued signing APDUs', async () => {
+      const client = new SpeculosClient();
+      const bridge = new ApduBridge(client, 9879);
+      const ws = createMockWebSocket();
+
+      const blockedExchange = new Promise<Buffer>(() => undefined);
+      jest.spyOn(client, 'exchange').mockReturnValue(blockedExchange);
+
+      jest
+        .spyOn(ledgerHidFraming, 'pushLedgerHidFrame')
+        .mockReturnValueOnce(signTxContinuation)
+        .mockReturnValueOnce(personalSignApdu);
+
+      let readyResolved = false;
+      // eslint-disable-next-line no-void, promise/always-return
+      void bridge.waitForSigningReady(10_000).then(() => {
+        readyResolved = true;
+      });
+
+      // eslint-disable-next-line no-void
+      void bridge.handleHidSend(ws, { id: 1, data: [] });
+      // eslint-disable-next-line no-void
+      void bridge.handleHidSend(ws, { id: 2, data: [] });
+
+      await jest.advanceTimersByTimeAsync(500);
+      await Promise.resolve();
+
+      expect(readyResolved).toBe(false);
+    });
+
+    it('exchanges each queued signing APDU with Speculos individually', async () => {
+      const client = new SpeculosClient();
+      const bridge = new ApduBridge(client, 9880);
+      const ws = createMockWebSocket();
+
+      const firstResponse = Buffer.from([0x90, 0x00]);
+      const secondResponse = Buffer.from([0x41, 0x42, 0x90, 0x00]);
+
+      let resolveFirst!: (response: Buffer) => void;
+      const blockedFirst = new Promise<Buffer>((resolve) => {
+        resolveFirst = resolve;
+      });
+
+      const exchangeMock = jest
+        .spyOn(client, 'exchange')
+        .mockReturnValueOnce(blockedFirst)
+        .mockResolvedValueOnce(secondResponse);
+
+      jest
+        .spyOn(ledgerHidFraming, 'pushLedgerHidFrame')
+        .mockReturnValueOnce(signTxContinuation)
+        .mockReturnValueOnce(personalSignApdu);
+
+      const firstSend = bridge.handleHidSend(ws, { id: 1, data: [] });
+      const secondSend = bridge.handleHidSend(ws, { id: 2, data: [] });
+
+      resolveFirst(firstResponse);
+
+      await Promise.all([firstSend, secondSend]);
+
+      expect(exchangeMock).toHaveBeenCalledTimes(2);
+      expect(exchangeMock).toHaveBeenNthCalledWith(1, signTxContinuation);
+      expect(exchangeMock).toHaveBeenNthCalledWith(2, personalSignApdu);
+    });
+  });
 });
 
 /**
@@ -197,6 +390,46 @@ describe('ApduBridge', () => {
  */
 function getCapturedServers(): CapturedWsServer[] {
   return jest.requireMock('ws').__testInstances;
+}
+
+/**
+ * Produce a filler byte array.
+ *
+ * @param length - Number of bytes.
+ * @returns An array of filler bytes.
+ */
+function filler(length: number): number[] {
+  return Array.from({ length }, () => 0xab);
+}
+
+/**
+ * Build a sign-transaction APDU chunk.
+ *
+ * @param p2 - 0x00 for a first chunk, 0x80 for a continuation.
+ * @param dataLen - Payload length in bytes.
+ * @param prefix - Leading payload bytes (path count + RLP prefix).
+ * @returns The APDU buffer.
+ */
+function makeSignTxChunk(
+  p2: number,
+  dataLen: number,
+  prefix: number[],
+): Buffer {
+  const payload = Buffer.concat([
+    Buffer.from(prefix),
+    Buffer.from(filler(Math.max(0, dataLen - prefix.length))),
+  ]);
+  if (payload.length !== dataLen) {
+    throw new Error('invalid test chunk construction');
+  }
+  return Buffer.from([
+    0xe0,
+    0x04,
+    p2,
+    Math.floor(dataLen / 256),
+    dataLen % 256,
+    ...payload,
+  ]);
 }
 
 /**
