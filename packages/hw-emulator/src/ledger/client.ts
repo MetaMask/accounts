@@ -8,6 +8,22 @@ import { withRetry, isRetryableError } from './resilience';
 const DEFAULT_CONNECT_TIMEOUT_MS = 10_000;
 const DEFAULT_DISCONNECT_TIMEOUT_MS = 5_000;
 
+/** GET_APP_CONFIGURATION: CLA 0xe0, INS 0x06, no payload. */
+const GET_APP_CONFIGURATION_APDU = 'e006000000';
+
+/** Status word trailing every APDU response payload. */
+const STATUS_WORD_LENGTH = 2;
+
+const CLASSIC_APP_CONFIG_PAYLOAD_LENGTH = 4;
+const APP_CONFIG_FLAGS_OFFSET = 0;
+const APP_CONFIG_MAJOR_OFFSET = 1;
+const APP_CONFIG_MINOR_OFFSET = 2;
+const APP_CONFIG_PATCH_OFFSET = 3;
+const EXTENDED_APP_CONFIG_FLAGS_OFFSET = 7;
+
+/** Blind-signing bit of the app-configuration flags byte. */
+const BLIND_SIGNING_FLAG_MASK = 0x01;
+
 export type SpeculosClientOptions = {
   /** Hostname for the APDU TCP socket. */
   apduHost?: string;
@@ -23,9 +39,16 @@ export type SpeculosClientOptions = {
   connectTimeout?: number;
 };
 
+export type APDUResponse = {
+  /** Hex-encoded response data. */
+  data: string;
+};
+
 /** TCP and REST client for a Speculos emulator instance. */
 export class SpeculosClient {
   #apduSocket: net.Socket | null = null;
+
+  readonly #baseUrl: string;
 
   readonly #options: Required<SpeculosClientOptions>;
 
@@ -54,6 +77,8 @@ export class SpeculosClient {
       connectTimeout: DEFAULT_CONNECT_TIMEOUT_MS,
       ...options,
     };
+
+    this.#baseUrl = `http://${this.#options.apiHost}:${this.#options.apiPort}`;
   }
 
   /**
@@ -230,6 +255,142 @@ export class SpeculosClient {
       // eslint-disable-next-line no-restricted-globals
       this.#apduSocket.write(Buffer.concat([lengthHeader, apdu]));
     });
+  }
+
+  async fetchEndpoint(
+    urlPath: string,
+    init: RequestInit & { timeout?: number } = {},
+  ): Promise<Response> {
+    const { timeout: fetchTimeout = this.#options.timeout, ...requestInit } =
+      init;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), fetchTimeout);
+    try {
+      const response = await fetch(`${this.#baseUrl}${urlPath}`, {
+        ...requestInit,
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error(
+          `Speculos API ${urlPath} returned ${response.status}: ${await response.text().catch(() => '')}`,
+        );
+      }
+      return response;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // POST a JSON body; callers that need the response parse it themselves.
+  async #postJson(urlPath: string, body: unknown): Promise<Response> {
+    return this.fetchEndpoint(urlPath, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async pressButton(button: 'left' | 'right' | 'both'): Promise<void> {
+    await this.#postJson(`/button/${button}`, {
+      action: 'press-and-release',
+    });
+  }
+
+  async fingerTap(
+    tapX: number,
+    tapY: number,
+    durationSeconds = 0.1,
+  ): Promise<void> {
+    await this.#postJson('/finger', {
+      action: 'press-and-release',
+      x: tapX,
+      y: tapY,
+      delay: durationSeconds,
+    });
+  }
+
+  async fingerSwipe(
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    durationSeconds = 0.3,
+  ): Promise<void> {
+    await this.#postJson('/finger', {
+      action: 'press-and-release',
+      x: startX,
+      y: startY,
+      x2: endX,
+      y2: endY,
+      delay: durationSeconds,
+    });
+  }
+
+  async getScreenshot(): Promise<Buffer> {
+    const response = await this.fetchEndpoint('/screenshot');
+    const arrayBuffer = await response.arrayBuffer();
+    // eslint-disable-next-line no-restricted-globals
+    return Buffer.from(arrayBuffer);
+  }
+
+  async getEvents(): Promise<
+    { text?: string; x: number; y: number; w: number; h: number }[]
+  > {
+    const response = await this.fetchEndpoint('/events');
+    const data = (await response.json()) as {
+      events: { text?: string; x: number; y: number; w: number; h: number }[];
+    };
+    return data.events;
+  }
+
+  // Send raw JSON rules; deliberately no Content-Type header.
+  async setAutomation(rulesJson: string): Promise<void> {
+    await this.fetchEndpoint('/automation', {
+      method: 'POST',
+      body: rulesJson,
+    });
+  }
+
+  async clearAutomation(): Promise<void> {
+    await this.fetchEndpoint('/automation', {
+      method: 'POST',
+      body: JSON.stringify({ version: 1, rules: [] }),
+    });
+  }
+
+  // Query the Ethereum app version and blind-signing status via APDU.
+  async getAppConfiguration(): Promise<{
+    major: number;
+    minor: number;
+    patch: number;
+    blindSigningEnabled: boolean;
+  }> {
+    const resp = await this.sendAPDU(GET_APP_CONFIGURATION_APDU);
+    // eslint-disable-next-line no-restricted-globals
+    const bytes = Buffer.from(resp.data, 'hex');
+    const payloadLen = bytes.length - STATUS_WORD_LENGTH;
+    const flagsOffset =
+      payloadLen === CLASSIC_APP_CONFIG_PAYLOAD_LENGTH
+        ? APP_CONFIG_FLAGS_OFFSET
+        : EXTENDED_APP_CONFIG_FLAGS_OFFSET;
+    const versionByte = (offset: number): number =>
+      payloadLen > offset ? (bytes[offset] ?? 0) : 0;
+    const flags = versionByte(flagsOffset);
+    // eslint-disable-next-line no-bitwise
+    const blindSigningEnabled = (flags & BLIND_SIGNING_FLAG_MASK) !== 0;
+
+    return {
+      major: versionByte(APP_CONFIG_MAJOR_OFFSET),
+      minor: versionByte(APP_CONFIG_MINOR_OFFSET),
+      patch: versionByte(APP_CONFIG_PATCH_OFFSET),
+      blindSigningEnabled,
+    };
+  }
+
+  // Send a raw hex-encoded APDU via the REST API.
+  async sendAPDU(data: string): Promise<APDUResponse> {
+    const response = await this.#postJson('/apdu', { data });
+    return response.json();
   }
 
   /**
