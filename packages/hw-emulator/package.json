@@ -27,6 +27,9 @@
   ],
   "sideEffects": false,
   "main": "./dist/index.cjs",
+  "browser": {
+    "./dist/ledger/process-manager.cjs": false
+  },
   "types": "./dist/index.d.cts",
   "exports": {
     ".": {
