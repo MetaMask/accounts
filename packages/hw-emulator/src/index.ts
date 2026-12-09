@@ -22,3 +22,15 @@ export {
   type InteractionType,
   type RunMode,
 } from './ledger/constants';
+export { getWebHidMockScript } from './ledger/webhid-mock-script';
+export {
+  withRetry,
+  ExponentialBackoff,
+  isRetryableError,
+} from './ledger/resilience';
+export {
+  createLedgerHidFramingSession,
+  pushLedgerHidFrame,
+  encodeLedgerHidResponse,
+  type LedgerHidFramingSession,
+} from './ledger/ledger-hid-framing';
