@@ -61,3 +61,9 @@ export {
 
 export { createEmulator } from './factory';
 export { Speculos, type SpeculosOptions } from './ledger/speculos';
+
+export {
+  SpeculosBleRunner,
+  type SpeculosBleConfig,
+  type SpeculosBleRunnerOptions,
+} from './ble/speculos-ble-runner';

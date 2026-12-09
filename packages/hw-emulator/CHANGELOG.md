@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add `SpeculosBleRunner` TypeScript wrapper (supporting `SPECULOS_BLE_PACKAGE_DIR`, `SPECULOS_BLE_VENV_DIR`, and `onLog` callback), `scripts/start-android.sh`, and container cleanup script tests ([#750](https://github.com/MetaMask/accounts/pull/750))
 - Add Python `VirtualLedgerDevice` (idempotent `stop()`), `speculos-ble` CLI entry point, `Dockerfile`, and opt-in Android integration tests ([#749](https://github.com/MetaMask/accounts/pull/749))
 - Add Python BLE REST control API with input validation and 504 signing auto-approval timeout handling ([#748](https://github.com/MetaMask/accounts/pull/748))
 - Add Python Ledger BLE GATT server with MTU negotiation, framing dispatch, and in-flight reset cancellation ([#747](https://github.com/MetaMask/accounts/pull/747))
