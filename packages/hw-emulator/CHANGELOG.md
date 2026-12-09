@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Scaffold Python `speculos-ble` package (`pyproject.toml`, `scripts/setup-python.sh`) with BLE types, button validation, and Ledger BLE APDU fragmentation/reassembly ([#745](https://github.com/MetaMask/accounts/pull/745))
 - Add `Speculos` Ledger emulator orchestrator, `createEmulator` factory, optional `@metamask/speculos-up` peer dependency, and bundled Ethereum ELF/NVRAM binaries ([#744](https://github.com/MetaMask/accounts/pull/744))
 - Add Speculos `DockerManager` with per-instance container names, health-check teardown, and pinned `docker-compose.yml` ([#743](https://github.com/MetaMask/accounts/pull/743))
 - Add native Speculos `ProcessManager` with NVRAM `cwd` support and idempotent concurrent `stop()` ([#742](https://github.com/MetaMask/accounts/pull/742))

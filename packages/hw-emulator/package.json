@@ -26,7 +26,11 @@
     "dist/",
     "apps/",
     "nvram/",
-    "docker-compose.yml"
+    "docker-compose.yml",
+    "python/",
+    "tests/python/",
+    "scripts/",
+    "pyproject.toml"
   ],
   "sideEffects": false,
   "main": "./dist/index.cjs",
