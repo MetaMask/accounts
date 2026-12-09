@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add `SpeculosClient` TCP APDU socket transport with connect timeouts, serialized exchange mutex, stale-response recovery, and retry helpers ([#738](https://github.com/MetaMask/accounts/pull/738))
 - Add shared async utilities (`delay`, `getErrorMessage`, `createAsyncMutex`), Ledger retry/backoff resilience helpers, HID APDU framing, and browser WebHID mock script generator ([#737](https://github.com/MetaMask/accounts/pull/737))
 - Scaffold `@metamask/hw-emulator` package with shared emulator types, async utilities, and Ledger device constants ([#736](https://github.com/MetaMask/accounts/pull/736))
 

@@ -34,3 +34,5 @@ export {
   encodeLedgerHidResponse,
   type LedgerHidFramingSession,
 } from './ledger/ledger-hid-framing';
+
+export { SpeculosClient, type SpeculosClientOptions } from './ledger/client';
