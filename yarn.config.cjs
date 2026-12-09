@@ -19,13 +19,6 @@ const semver = require('semver');
 const { inspect } = require('util');
 
 /**
- * These packages and ranges are allowed to mismatch expected consistency checks
- * Only intended as temporary measures to faciliate upgrades and releases.
- * This should trend towards empty.
- */
-const ALLOWED_INCONSISTENT_DEPENDENCIES = {};
-
-/**
  * These packages are allowed to use a pinned (exact) version rather than a
  * `^`-prefixed range in `dependencies` or `devDependencies`. Add a package
  * here only when pinning is intentional and necessary; include a comment
@@ -682,11 +675,6 @@ function expectUpToDateWorkspaceDependenciesAndDevDependencies(
     if ((devDependency || prodDependency) && !peerDependency) {
       const dependency = devDependency ?? prodDependency;
 
-      const ignoredRanges = ALLOWED_INCONSISTENT_DEPENDENCIES[dependencyIdent];
-      if (ignoredRanges?.includes(dependency.range)) {
-        continue;
-      }
-
       dependency.update(`^${dependencyWorkspace.manifest.version}`);
     }
   }
@@ -806,28 +794,6 @@ function expectPeerDependenciesAlsoListedAsDevDependencies(
 }
 
 /**
- * Filter out dependency ranges which are not to be considered in `expectConsistentDependenciesAndDevDependencies`.
- *
- * @param {string} dependencyIdent - The dependency being filtered for.
- * @param {Map<string, Dependency>} dependenciesByRange - Dependencies by range.
- * @returns {Map<string, Dependency>} The resulting map.
- */
-function getInconsistentDependenciesAndDevDependencies(
-  dependencyIdent,
-  dependenciesByRange,
-) {
-  const ignoredRanges = ALLOWED_INCONSISTENT_DEPENDENCIES[dependencyIdent];
-  if (!ignoredRanges) {
-    return dependenciesByRange;
-  }
-  return new Map(
-    [...dependenciesByRange.entries()].filter(
-      ([range]) => !ignoredRanges.includes(range),
-    ),
-  );
-}
-
-/**
  * Expect that all non-workspace entries in `dependencies` and
  * `devDependencies` across the monorepo use a `^`-prefixed version range
  * rather than a pinned exact version. Packages listed in
@@ -889,19 +855,9 @@ function expectConsistentDependenciesAndDevDependencies(Yarn) {
       continue;
     }
 
-    const dependenciesToConsider =
-      getInconsistentDependenciesAndDevDependencies(
-        dependencyIdent,
-        dependenciesByRange,
-      );
+    const dependencyRanges = [...dependenciesByRange.keys()].sort();
 
-    if (dependenciesToConsider.size <= 1) {
-      continue;
-    }
-
-    const dependencyRanges = [...dependenciesToConsider.keys()].sort();
-
-    for (const dependencies of dependenciesToConsider.values()) {
+    for (const dependencies of dependenciesByRange.values()) {
       for (const dependency of dependencies) {
         dependency.error(
           `Expected version range for ${dependencyIdent} (in ${
