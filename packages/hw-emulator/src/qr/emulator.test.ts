@@ -1,5 +1,5 @@
-import { Common, Hardfork, Mainnet } from '@ethereumjs/common';
-import { createTx } from '@ethereumjs/tx';
+import { Chain, Common, Hardfork } from '@ethereumjs/common';
+import { TransactionFactory } from '@ethereumjs/tx';
 import type { TypedTransaction } from '@ethereumjs/tx';
 import type { AddressLike } from '@ethereumjs/util';
 import {
@@ -37,10 +37,13 @@ import { QrEmulator } from './emulator';
 import type { QrKeyringBridge } from './emulator';
 
 const common = new Common({
-  chain: Mainnet,
+  chain: Chain.Mainnet,
   hardfork: Hardfork.SpuriousDragon,
 });
-const londonCommon = new Common({ chain: Mainnet, hardfork: Hardfork.London });
+const londonCommon = new Common({
+  chain: Chain.Mainnet,
+  hardfork: Hardfork.London,
+});
 
 describe('QrEmulator', () => {
   describe('factory', () => {
@@ -236,7 +239,7 @@ describe('QrEmulator', () => {
 
     it('signs a legacy transaction through the keyring and recovers the emulator address', async () => {
       const [address] = await keyring.addAccounts(1);
-      const tx = createTx(
+      const tx = TransactionFactory.fromTxData(
         {
           nonce: 1,
           gasPrice: 10_000_000_000,
@@ -259,7 +262,7 @@ describe('QrEmulator', () => {
 
     it('signs an EIP-1559 transaction through the keyring', async () => {
       const [address] = await keyring.addAccounts(1);
-      const tx = createTx(
+      const tx = TransactionFactory.fromTxData(
         {
           type: 2,
           nonce: 5,

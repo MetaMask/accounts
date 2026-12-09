@@ -19,40 +19,6 @@ const semver = require('semver');
 const { inspect } = require('util');
 
 /**
- * These packages and ranges are allowed to mismatch expected consistency checks
- * Only intended as temporary measures to faciliate upgrades and releases.
- * This should trend towards empty.
- */
-const ALLOWED_INCONSISTENT_DEPENDENCIES = {
-  // hw-emulator and speculos-up intentionally track latest ahead of the rest of
-  // the monorepo. Reconcile when the other packages move to the same majors.
-  '@ethereumjs/common': ['^10.1.3'],
-  '@ethereumjs/rlp': ['^10.1.3'],
-  '@ethereumjs/tx': ['^10.1.3'],
-  '@ethereumjs/util': ['^10.1.3'],
-  '@keystonehq/bc-ur-registry-eth': ['^0.23.2'],
-  '@lavamoat/allow-scripts': ['^5.1.1'],
-  '@lavamoat/preinstall-always-fail': ['^3.0.2'],
-  '@metamask/auto-changelog': ['^7.1.0'],
-  '@metamask/eth-sig-util': ['^10.0.1'],
-  '@ts-bridge/cli': ['^0.6.4'],
-  '@types/jest': ['^30.0.0'],
-  '@types/node': ['^26.6.11'],
-  '@types/ws': ['^8.18.2'],
-  deepmerge: ['^4.3.1'],
-  'ethereum-cryptography': ['^3.2.0'],
-  jest: ['^30.5.2'],
-  'jest-it-up': ['^5.0.1'],
-  rimraf: ['^6.1.4'],
-  secp256k1: ['^5.0.2'],
-  'ts-jest': ['^29.4.15'],
-  tsd: ['^0.33.0'],
-  typedoc: ['^0.28.20'],
-  typescript: ['~5.9.3'],
-  uuid: ['^11.1.1'],
-};
-
-/**
  * These packages are allowed to use a pinned (exact) version rather than a
  * `^`-prefixed range in `dependencies` or `devDependencies`. Add a package
  * here only when pinning is intentional and necessary; include a comment
@@ -709,11 +675,6 @@ function expectUpToDateWorkspaceDependenciesAndDevDependencies(
     if ((devDependency || prodDependency) && !peerDependency) {
       const dependency = devDependency ?? prodDependency;
 
-      const ignoredRanges = ALLOWED_INCONSISTENT_DEPENDENCIES[dependencyIdent];
-      if (ignoredRanges?.includes(dependency.range)) {
-        continue;
-      }
-
       dependency.update(`^${dependencyWorkspace.manifest.version}`);
     }
   }
@@ -833,28 +794,6 @@ function expectPeerDependenciesAlsoListedAsDevDependencies(
 }
 
 /**
- * Filter out dependency ranges which are not to be considered in `expectConsistentDependenciesAndDevDependencies`.
- *
- * @param {string} dependencyIdent - The dependency being filtered for.
- * @param {Map<string, Dependency>} dependenciesByRange - Dependencies by range.
- * @returns {Map<string, Dependency>} The resulting map.
- */
-function getInconsistentDependenciesAndDevDependencies(
-  dependencyIdent,
-  dependenciesByRange,
-) {
-  const ignoredRanges = ALLOWED_INCONSISTENT_DEPENDENCIES[dependencyIdent];
-  if (!ignoredRanges) {
-    return dependenciesByRange;
-  }
-  return new Map(
-    [...dependenciesByRange.entries()].filter(
-      ([range]) => !ignoredRanges.includes(range),
-    ),
-  );
-}
-
-/**
  * Expect that all non-workspace entries in `dependencies` and
  * `devDependencies` across the monorepo use a `^`-prefixed version range
  * rather than a pinned exact version. Packages listed in
@@ -916,19 +855,9 @@ function expectConsistentDependenciesAndDevDependencies(Yarn) {
       continue;
     }
 
-    const dependenciesToConsider =
-      getInconsistentDependenciesAndDevDependencies(
-        dependencyIdent,
-        dependenciesByRange,
-      );
+    const dependencyRanges = [...dependenciesByRange.keys()].sort();
 
-    if (dependenciesToConsider.size <= 1) {
-      continue;
-    }
-
-    const dependencyRanges = [...dependenciesToConsider.keys()].sort();
-
-    for (const dependencies of dependenciesToConsider.values()) {
+    for (const dependencies of dependenciesByRange.values()) {
       for (const dependency of dependencies) {
         dependency.error(
           `Expected version range for ${dependencyIdent} (in ${

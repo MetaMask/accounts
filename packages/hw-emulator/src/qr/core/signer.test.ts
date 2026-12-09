@@ -1,7 +1,7 @@
-import { Common, Hardfork, Mainnet } from '@ethereumjs/common';
+import { Chain, Common, Hardfork } from '@ethereumjs/common';
 /* eslint-disable id-length -- r/s/v are the canonical ECDSA signature component names. */
 import { RLP } from '@ethereumjs/rlp';
-import { createTx } from '@ethereumjs/tx';
+import { TransactionFactory } from '@ethereumjs/tx';
 import type { TypedTransaction } from '@ethereumjs/tx';
 import type { AddressLike } from '@ethereumjs/util';
 import {
@@ -35,7 +35,7 @@ const OTHER_ADDRESS_PATH = `${QR_EMULATOR_ACCOUNT_DERIVATION_PATH}/0/1`;
 const OTHER_ADDRESS = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
 
 const common = new Common({
-  chain: Mainnet,
+  chain: Chain.Mainnet,
   hardfork: Hardfork.SpuriousDragon,
 });
 
@@ -88,7 +88,7 @@ describe('QR signer', () => {
 
   describe('transactions', () => {
     it('signs a legacy (type 0) transaction and recovers QR_EMULATOR_ADDRESS', () => {
-      const tx = createTx(
+      const tx = TransactionFactory.fromTxData(
         {
           nonce: 1,
           gasPrice: 10_000_000_000,
@@ -118,7 +118,7 @@ describe('QR signer', () => {
       } = extractSignatureParts(signature);
       expect(returnedId).toBe(requestId);
 
-      const signed = createTx(
+      const signed = TransactionFactory.fromTxData(
         { ...tx.toJSON(), r, s, v },
         { common },
       ) as TypedTransaction;
@@ -131,10 +131,10 @@ describe('QR signer', () => {
 
     it('signs an EIP-1559 (type 2) transaction and recovers QR_EMULATOR_ADDRESS', () => {
       const londonCommon = new Common({
-        chain: Mainnet,
+        chain: Chain.Mainnet,
         hardfork: Hardfork.London,
       });
-      const tx = createTx(
+      const tx = TransactionFactory.fromTxData(
         {
           type: 2,
           nonce: 5,
@@ -162,7 +162,7 @@ describe('QR signer', () => {
       const signature = signRequest(ur, { seed: QR_EMULATOR_SEED });
       const { r, s, v } = extractSignatureParts(signature);
 
-      const signed = createTx(
+      const signed = TransactionFactory.fromTxData(
         { ...tx.toJSON(), r, s, v },
         { common: londonCommon },
       ) as TypedTransaction;
