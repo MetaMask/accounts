@@ -107,3 +107,6 @@ export {
   decodeSignRequest,
   derivePrivateKey,
 } from './qr/core/signer';
+
+export { renderQrPng } from './qr/render/png';
+export { decodeQrImage, decodeQrScreenshots } from './qr/decode/screenshots';

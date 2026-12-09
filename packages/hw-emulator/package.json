@@ -82,8 +82,10 @@
     "@metamask/eth-sig-util": "^10.0.1",
     "@metamask/utils": "^11.11.0",
     "@qntx/ur": "^4.2.0",
+    "@zxing/library": "^0.23.0",
     "ethereum-cryptography": "^3.2.0",
     "hdkey": "^2.1.0",
+    "qrcode-generator": "^2.0.4",
     "secp256k1": "^5.0.2",
     "ws": "^8.23.1"
   },
