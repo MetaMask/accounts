@@ -18,6 +18,9 @@
     "type": "git",
     "url": "https://github.com/MetaMask/accounts.git"
   },
+  "bin": {
+    "mm-speculos-up": "./dist/cli.mjs"
+  },
   "files": [
     "dist/",
     "bundled/*.tar.gz",

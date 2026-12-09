@@ -1,10 +1,18 @@
 // eslint-disable-next-line import-x/no-nodejs-modules
 import type { Dir } from 'node:fs';
 // eslint-disable-next-line import-x/no-nodejs-modules
-import { copyFile, mkdir, opendir, symlink, unlink } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  opendir,
+  rm,
+  symlink,
+  unlink,
+} from 'node:fs/promises';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { basename, dirname, join, relative } from 'node:path';
 
+import { downloadToFile } from './download';
 import { extractFromLocal } from './extract';
 import type { SpeculosupOptions } from './types';
 import { Platform } from './types';
@@ -12,16 +20,38 @@ import {
   computeFileSha256,
   DEFAULT_REPO,
   DEFAULT_VERSION,
+  getBinaryArchiveUrl,
   getBinaryPath,
+  getBundledArchivePath,
   getDefaultCacheDir,
   getRequiredChecksum,
   getVersion,
   isCodedError,
   isInstalled,
+  isPathWithin,
   noop,
   normalizeSystemArchitecture,
+  RM_OPTIONS,
   say,
 } from './utils';
+
+let cachedPackageDir: string | undefined;
+
+// `../package.json` keeps the same name in both the CJS and ESM builds, so
+// this resolves in either artifact.
+function resolvePackageDir(): string | undefined {
+  if (cachedPackageDir) {
+    return cachedPackageDir;
+  }
+  try {
+    // eslint-disable-next-line no-restricted-globals
+    const manifestPath = require.resolve('../package.json');
+    cachedPackageDir = dirname(manifestPath);
+    return cachedPackageDir;
+  } catch {
+    return undefined;
+  }
+}
 
 // Shared by `verifyBundledChecksum` and `checkAndDownloadBinaries`.
 function getChecksumsPath(packageDir: string): string {
@@ -118,6 +148,50 @@ async function ensureCached(
 }
 
 /**
+ * Download the archive over HTTPS, verify its SHA-256 checksum against the
+ * package's `bundled/checksums.json`, and only then extract it. The cache only
+ * counts as valid when the binary file itself exists.
+ *
+ * @param url - The HTTPS URL of the tar.gz archive to download.
+ * @param cachePath - The cache directory.
+ * @param packageDir - The package root directory.
+ * @returns A directory handle for the cached binaries.
+ */
+export async function checkAndDownloadBinaries(
+  url: URL,
+  cachePath: string,
+  packageDir: string,
+): Promise<Dir> {
+  return ensureCached(cachePath, async () => {
+    say(`installing from ${url.toString()}`);
+
+    const archiveName = basename(url.pathname);
+    const expectedChecksum = await getRequiredChecksum(
+      getChecksumsPath(packageDir),
+      archiveName,
+    );
+
+    // Only create directories after the checksum lookup, so a bad checksum
+    // never leaves an empty cache behind.
+    await mkdir(dirname(cachePath), { recursive: true });
+    const archivePath = `${cachePath}.download.tar.gz`;
+    await downloadToFile(url, archivePath);
+    try {
+      const actualChecksum = await computeFileSha256(archivePath);
+      if (actualChecksum !== expectedChecksum) {
+        throw new Error(
+          `Checksum mismatch for downloaded archive "${archiveName}": expected ${expectedChecksum}, got ${actualChecksum}`,
+        );
+      }
+      say('downloaded archive checksum verified');
+      await extractFromLocal(archivePath, cachePath);
+    } finally {
+      await rm(archivePath, RM_OPTIONS).catch(noop);
+    }
+  });
+}
+
+/**
  * Extract from a local archive on a cache miss. The cache only counts as valid
  * when the binary file itself exists.
  *
@@ -174,4 +248,91 @@ export async function installBinaries(
     }
     say(`installed - ${getVersion(installPath)}`);
   }
+}
+
+/**
+ * Download and install the Speculos binary.
+ *
+ * A bundled archive with a verified checksum is used directly; otherwise the
+ * archive is downloaded over HTTPS and verified before extraction. Binaries
+ * land in the directory checked by `getSpeculosBinaryPath()` and are symlinked
+ * into `node_modules/.bin`.
+ *
+ * @param options - Installation options.
+ * @returns The path to the installed speculos binary.
+ */
+export async function downloadAndInstall(
+  options: SpeculosupOptions = {},
+): Promise<string> {
+  const { version, repo, platform, arch: targetArch } = resolveOptions(options);
+
+  say(`fetching speculos v${version} for ${String(platform)} ${targetArch}`);
+
+  const installDir = getInstallDir(options);
+  const binDir = join(
+    // eslint-disable-next-line no-restricted-globals
+    process.cwd(),
+    'node_modules',
+    '.bin',
+  );
+
+  const packageDir = resolvePackageDir();
+  if (!packageDir) {
+    throw new Error(
+      'Unable to resolve the speculos-up package directory; cannot verify checksums for remote downloads.',
+    );
+  }
+
+  let downloadedBinaries: Dir;
+  const bundledArchive = getBundledArchivePath(
+    version,
+    platform,
+    targetArch,
+    packageDir,
+  );
+  if (
+    bundledArchive &&
+    (await verifyBundledChecksum(bundledArchive, packageDir))
+  ) {
+    say('using bundled binary');
+    downloadedBinaries = await checkAndExtractLocalBinaries(
+      bundledArchive,
+      installDir,
+    );
+  } else {
+    const url = new URL(
+      getBinaryArchiveUrl(repo, version, platform, targetArch),
+    );
+    downloadedBinaries = await checkAndDownloadBinaries(
+      url,
+      installDir,
+      packageDir,
+    );
+  }
+
+  await installBinaries(downloadedBinaries, binDir, installDir);
+
+  say('done!');
+
+  return getBinaryPath(installDir);
+}
+
+/**
+ * Remove a cached speculos installation. Only the default cache directory or a
+ * path inside it is deletable; anything else throws.
+ *
+ * @param options - Installation options.
+ */
+export async function cleanCache(
+  options: SpeculosupOptions = {},
+): Promise<void> {
+  const cacheRoot = getDefaultCacheDir();
+  const cacheDir = options.cacheDir ?? cacheRoot;
+  if (!isPathWithin(cacheRoot, cacheDir)) {
+    throw new Error(
+      `Refusing to delete "${cacheDir}" because it is outside the speculos-up cache root "${cacheRoot}".`,
+    );
+  }
+  await rm(cacheDir, RM_OPTIONS);
+  say('cache cleaned');
 }
