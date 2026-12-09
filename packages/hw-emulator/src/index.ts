@@ -101,3 +101,9 @@ export {
 } from './qr/core/ur-synth';
 export { encodeToFragments, createEncoder } from './qr/codec/encoder';
 export { FragmentDecoder, decodeFragments } from './qr/codec/decoder';
+
+export {
+  signRequest,
+  decodeSignRequest,
+  derivePrivateKey,
+} from './qr/core/signer';
