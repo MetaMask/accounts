@@ -32,6 +32,7 @@ const ALLOWED_INCONSISTENT_DEPENDENCIES = {
   '@ts-bridge/cli': ['^0.6.4'],
   '@types/jest': ['^30.0.0'],
   '@types/node': ['^26.6.11'],
+  '@types/ws': ['^8.18.2'],
   deepmerge: ['^4.3.1'],
   jest: ['^30.5.2'],
   'jest-it-up': ['^5.0.1'],
