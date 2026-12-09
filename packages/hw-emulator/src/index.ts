@@ -143,3 +143,13 @@ export {
   TREZOR_EMULATOR_PORT,
   TREZOR_MSG,
 } from './trezor/constants';
+
+export {
+  TrezorControllerClient,
+  type ControllerClientOptions,
+  type SetupParams,
+} from './trezor/controller-client';
+export {
+  TrezorDeviceInteraction,
+  type DeviceInteraction as TrezorDeviceInteractionType,
+} from './trezor/device-interaction';
