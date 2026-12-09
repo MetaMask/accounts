@@ -9,6 +9,8 @@ import {
   TrxAccountType,
   XlmScope,
   XlmAccountType,
+  XrpScope,
+  XrpAccountType,
 } from '@metamask/keyring-api';
 import type { CaipChainId, KeyringAccount } from '@metamask/keyring-api';
 import { isBtcMainnetAddress } from '@metamask/keyring-utils';
@@ -76,6 +78,10 @@ export function getScopesForAccountV1(
     case XlmAccountType.Account: {
       // Stellar account supports mainnet and testnet.
       return [XlmScope.Pubnet, XlmScope.Testnet];
+    }
+    case XrpAccountType.Account: {
+      // XRPL account currently supports mainnet only.
+      return [XrpScope.Mainnet];
     }
     default:
       // We re-use EOA scopes if we don't know what to do for now.

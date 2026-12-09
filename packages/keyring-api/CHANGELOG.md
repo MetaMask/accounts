@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add XRPL account types and scopes (`XrpScope`, `XrpAccountType`, `XrpAccount`, etc.) ([#723](https://github.com/MetaMask/accounts/pull/723))
+
 ## [24.3.0]
 
 ### Added

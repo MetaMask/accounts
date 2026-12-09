@@ -17,6 +17,8 @@ import {
   TrxEoaAccountStruct,
   XlmAccountType,
   XlmAccountStruct,
+  XrpAccountType,
+  XrpAccountStruct,
 } from '@metamask/keyring-api';
 import type { Infer, Struct } from '@metamask/superstruct';
 import { exactOptional, object, string, number } from '@metamask/superstruct';
@@ -26,7 +28,8 @@ export type InternalAccountType =
   | BtcAccountType
   | SolAccountType
   | TrxAccountType
-  | XlmAccountType;
+  | XlmAccountType
+  | XrpAccountType;
 
 export const InternalAccountMetadataStruct = object({
   metadata: object({
@@ -90,6 +93,11 @@ export const InternalXlmAccountStruct = object({
   ...InternalAccountMetadataStruct.schema,
 });
 
+export const InternalXrpAccountStruct = object({
+  ...XrpAccountStruct.schema,
+  ...InternalAccountMetadataStruct.schema,
+});
+
 export type InternalEthEoaAccount = Infer<typeof InternalEthEoaAccountStruct>;
 
 export type InternalEthErc4337Account = Infer<
@@ -114,6 +122,8 @@ export type InternalTrxEoaAccount = Infer<typeof InternalTrxEoaAccountStruct>;
 
 export type InternalXlmAccount = Infer<typeof InternalXlmAccountStruct>;
 
+export type InternalXrpAccount = Infer<typeof InternalXrpAccountStruct>;
+
 export const InternalAccountStructs: Record<
   string,
   | Struct<InternalEthEoaAccount>
@@ -125,6 +135,7 @@ export const InternalAccountStructs: Record<
   | Struct<InternalSolDataAccount>
   | Struct<InternalTrxEoaAccount>
   | Struct<InternalXlmAccount>
+  | Struct<InternalXrpAccount>
 > = {
   [`${EthAccountType.Eoa}`]: InternalEthEoaAccountStruct,
   [`${EthAccountType.Erc4337}`]: InternalEthErc4337AccountStruct,
@@ -135,6 +146,7 @@ export const InternalAccountStructs: Record<
   [`${SolAccountType.DataAccount}`]: InternalSolDataAccountStruct,
   [`${TrxAccountType.Eoa}`]: InternalTrxEoaAccountStruct,
   [`${XlmAccountType.Account}`]: InternalXlmAccountStruct,
+  [`${XrpAccountType.Account}`]: InternalXrpAccountStruct,
 };
 
 export type InternalAccountTypes =
@@ -146,7 +158,8 @@ export type InternalAccountTypes =
   | InternalBtcP2trAccount
   | InternalSolDataAccount
   | InternalTrxEoaAccount
-  | InternalXlmAccount;
+  | InternalXlmAccount
+  | InternalXrpAccount;
 
 export const InternalAccountStruct = object({
   ...KeyringAccountStruct.schema,
