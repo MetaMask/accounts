@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 import { withTempFile } from '../tests/helpers';
-import { Architecture } from './types';
+import { Architecture, Platform } from './types';
 import {
   computeFileSha256,
+  getBundledArchivePath,
   getDefaultCacheDir,
   getRequiredChecksum,
   getVersion,
@@ -219,6 +220,31 @@ describe('speculos-up', () => {
       expect(
         isPathWithin('/tmp/cache-root', '/tmp/cache-root/../outside'),
       ).toBe(false);
+    });
+  });
+  describe('getBundledArchivePath', () => {
+    it('returns a path for a bundled archive that exists', () => {
+      const packageDir = join(__dirname, '..');
+      const result = getBundledArchivePath(
+        SPECULOS_VERSION,
+        Platform.Linux,
+        Architecture.Amd64,
+        packageDir,
+      );
+      expect(result).toMatch(
+        /bundled\/speculos-v0\.27\.8-linux-amd64\.tar\.gz$/u,
+      );
+    });
+
+    it('returns null when no bundled archive exists', () => {
+      const packageDir = join(__dirname, '..');
+      const result = getBundledArchivePath(
+        '99.99.99',
+        Platform.Linux,
+        Architecture.Amd64,
+        packageDir,
+      );
+      expect(result).toBeNull();
     });
   });
 });
