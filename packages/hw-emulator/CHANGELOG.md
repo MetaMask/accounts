@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add QR emulator constants (deterministic seed/derivation paths) and CBOR/UR registry builders (`parseXfp`, `createCryptoHDKey`, `createCryptoAccount`) ([#751](https://github.com/MetaMask/accounts/pull/751))
 - Add `SpeculosBleRunner` TypeScript wrapper (supporting `SPECULOS_BLE_PACKAGE_DIR`, `SPECULOS_BLE_VENV_DIR`, and `onLog` callback), `scripts/start-android.sh`, and container cleanup script tests ([#750](https://github.com/MetaMask/accounts/pull/750))
 - Add Python `VirtualLedgerDevice` (idempotent `stop()`), `speculos-ble` CLI entry point, `Dockerfile`, and opt-in Android integration tests ([#749](https://github.com/MetaMask/accounts/pull/749))
 - Add Python BLE REST control API with input validation and 504 signing auto-approval timeout handling ([#748](https://github.com/MetaMask/accounts/pull/748))
