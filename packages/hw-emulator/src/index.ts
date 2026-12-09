@@ -45,3 +45,10 @@ export {
 } from './ledger/device-interaction';
 
 export { ApduBridge } from './ledger/apdu-bridge';
+
+export {
+  createProcessManager,
+  type ProcessManager,
+  type ProcessManagerOptions,
+  type ProcessManagerStatus,
+} from './ledger/process-manager';
