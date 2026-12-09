@@ -2449,7 +2449,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@metamask/eth-qr-keyring@workspace:packages/keyring-eth-qr":
+"@metamask/eth-qr-keyring@npm:^3.0.2, @metamask/eth-qr-keyring@workspace:packages/keyring-eth-qr":
   version: 0.0.0-use.local
   resolution: "@metamask/eth-qr-keyring@workspace:packages/keyring-eth-qr"
   dependencies:
@@ -2660,6 +2660,7 @@ __metadata:
     "@lavamoat/allow-scripts": "npm:^5.1.1"
     "@lavamoat/preinstall-always-fail": "npm:^3.0.2"
     "@metamask/auto-changelog": "npm:^7.1.0"
+    "@metamask/eth-qr-keyring": "npm:^3.0.2"
     "@metamask/eth-sig-util": "npm:^10.0.1"
     "@metamask/utils": "npm:^11.11.0"
     "@ngraveio/bc-ur": "npm:^1.1.13"
