@@ -7,13 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.3]
+
 ### Changed
 
-- Bump `@metamask/keyring-sdk` from `^4.2.1` to `^4.3.0` ([#720](https://github.com/MetaMask/accounts/pull/720))
+- Bump `@metamask/keyring-sdk` from `^4.2.1` to `^4.3.1` ([#720](https://github.com/MetaMask/accounts/pull/720), [#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/eth-sig-util` from `^10.0.0` to `^11.0.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-api` from `^24.3.0` to `^24.4.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
 
 ### Fixed
 
-- Reject children paths that do not contain exactly one `*` wildcard, instead of partially substituting them ([#721](https://github.com/MetaMask/accounts/pull/721))
+- Reject children paths that do not contain exactly one `*` wildcard, instead of partially substituting them ([#721](https://github.com/MetaMask/accounts/pull/721), [#763](https://github.com/MetaMask/accounts/pull/763))
   - Pairing a device now fails early with an explicit error, and deriving an address or resolving its path from an already-restored invalid state throws the same error.
 
 ## [3.0.2]
@@ -118,7 +122,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release ([#60](https://github.com/MetaMask/accounts/pull/60))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-qr-keyring@3.0.2...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-qr-keyring@3.0.3...HEAD
+[3.0.3]: https://github.com/MetaMask/accounts/compare/@metamask/eth-qr-keyring@3.0.2...@metamask/eth-qr-keyring@3.0.3
 [3.0.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-qr-keyring@3.0.1...@metamask/eth-qr-keyring@3.0.2
 [3.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-qr-keyring@3.0.0...@metamask/eth-qr-keyring@3.0.1
 [3.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-qr-keyring@2.1.1...@metamask/eth-qr-keyring@3.0.0

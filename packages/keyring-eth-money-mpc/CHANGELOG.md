@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1]
+
+### Changed
+
+- Bump `@metamask/eth-sig-util` from `^10.0.0` to `^11.0.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-sdk` from `^4.3.0` to `^4.3.1` ([#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-api` from `^24.3.0` to `^24.4.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+
 ## [0.5.0]
 
 ### Added
@@ -111,7 +119,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bump `@metamask/keyring-api` from `^24.2.0` to `^24.3.0` ([#674](https://github.com/MetaMask/accounts/pull/674))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.5.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.5.1...HEAD
+[0.5.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.5.0...@metamask/eth-money-mpc-keyring@0.5.1
 [0.5.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.4.0...@metamask/eth-money-mpc-keyring@0.5.0
 [0.4.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.3.1...@metamask/eth-money-mpc-keyring@0.4.0
 [0.3.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.3.0...@metamask/eth-money-mpc-keyring@0.3.1
