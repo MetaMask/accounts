@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Bundle pre-built Speculos v0.27.8 Linux (`amd64` and `arm64`) archives and SHA-256 `bundled/checksums.json` ([#731](https://github.com/MetaMask/accounts/pull/731))
 - Scaffold `@metamask/speculos-up` package with shared types and HTTPS streaming downloader ([#730](https://github.com/MetaMask/accounts/pull/730))
 
 [Unreleased]: https://github.com/MetaMask/accounts/
