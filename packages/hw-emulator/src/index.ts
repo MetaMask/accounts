@@ -36,3 +36,10 @@ export {
 } from './ledger/ledger-hid-framing';
 
 export { SpeculosClient, type SpeculosClientOptions } from './ledger/client';
+
+export {
+  createDeviceInteraction,
+  NanoInteraction,
+  TouchInteraction,
+  type DeviceInteraction as LedgerDeviceInteraction,
+} from './ledger/device-interaction';
