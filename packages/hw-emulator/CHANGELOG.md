@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add Trezor emulator model profiles, constants, Docker Compose manager, and HTML Connect-src injection helper ([#757](https://github.com/MetaMask/accounts/pull/757))
 - Add `QrEmulator` orchestrator implementing `HardwareWalletEmulator` (`EmulatorType.Qr`) with targeted request-id rejection and `@metamask/eth-qr-keyring` integration tests ([#756](https://github.com/MetaMask/accounts/pull/756))
 - Add animated QR Y4M video renderer (`renderUrToY4m`) with EPIPE handling and partial-output cleanup ([#755](https://github.com/MetaMask/accounts/pull/755))
 - Add QR PNG renderer (`renderQrPng`) and CRC-validated PNG screenshot decoder (`decodeQrImage`, `decodeQrScreenshots`) ([#754](https://github.com/MetaMask/accounts/pull/754))
