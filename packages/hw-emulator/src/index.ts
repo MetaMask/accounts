@@ -159,3 +159,8 @@ export {
   type TrezorSidecarManager,
   type SidecarManagerOptions,
 } from './trezor/sidecar-manager';
+
+export {
+  TrezorEmulator,
+  type TrezorEmulatorOptions,
+} from './trezor/trezor-emulator';

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add `TrezorEmulator` orchestrator (`EmulatorType.Trezor`) and wire final `createEmulator` overloads and factory tests ([#760](https://github.com/MetaMask/accounts/pull/760))
 - Add Trezor `sidecar-manager` static Connect asset server and origin-form-validated CORS proxy with 10 MB body cap and path-traversal protection ([#759](https://github.com/MetaMask/accounts/pull/759))
 - Add `TrezorControllerClient` WebSocket client (with leak-free pending-request cleanup) and `TrezorDeviceInteraction` screen automation ([#758](https://github.com/MetaMask/accounts/pull/758))
 - Add Trezor emulator model profiles, constants, Docker Compose manager, and HTML Connect-src injection helper ([#757](https://github.com/MetaMask/accounts/pull/757))
