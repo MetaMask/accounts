@@ -68,7 +68,7 @@
   "dependencies": {
     "@ethereumjs/tx": "^5.4.0",
     "@ethereumjs/util": "^9.1.0",
-    "@metamask/eth-sig-util": "^10.0.0",
+    "@metamask/eth-sig-util": "^11.0.0",
     "@metamask/keyring-api": "^24.3.0",
     "@metamask/keyring-sdk": "^4.3.0",
     "@metamask/utils": "^11.11.0",
