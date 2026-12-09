@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
+import { getInstallDir, getSpeculosBinaryPath, isSpeculosInstalled } from '.';
 import { withTempFile } from '../tests/helpers';
 import { Architecture, Platform } from './types';
 import {
@@ -290,6 +291,35 @@ describe('speculos-up', () => {
         packageDir,
       );
       expect(result).toBeNull();
+    });
+  });
+
+  describe('getInstallDir', () => {
+    it('includes version, platform, and arch', () => {
+      const dir = getInstallDir();
+      expect(dir).toContain('speculos-0.27.8');
+      expect(dir).toContain('linux');
+    });
+
+    it('uses custom cache dir', () => {
+      const dir = getInstallDir({
+        cacheDir: '/tmp/test',
+        arch: Architecture.Amd64,
+      });
+      expect(dir).toBe('/tmp/test/speculos-0.27.8-linux-amd64');
+    });
+
+    it('uses custom version and arch', () => {
+      const dir = getInstallDir({ version: '1.0.0', arch: Architecture.Arm64 });
+      expect(dir).toContain('speculos-1.0.0-linux-arm64');
+    });
+  });
+
+  describe('getSpeculosBinaryPath', () => {
+    it('returns null when the managed binary is not installed', () => {
+      const options = { cacheDir: '/tmp/nonexistent-speculos-up-test' };
+      expect(isSpeculosInstalled(options)).toBe(false);
+      expect(getSpeculosBinaryPath(options)).toBeNull();
     });
   });
 });
