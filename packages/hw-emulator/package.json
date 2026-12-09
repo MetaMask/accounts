@@ -30,6 +30,7 @@
     "python/",
     "tests/python/",
     "scripts/",
+    "Dockerfile",
     "pyproject.toml"
   ],
   "sideEffects": false,
