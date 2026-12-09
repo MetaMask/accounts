@@ -1,7 +1,7 @@
 {
   "name": "@metamask/speculos-up",
   "version": "0.1.0",
-  "description": "Download and manage the Speculos Ledger emulator binary",
+  "description": "Install and manage the bundled Speculos Ledger emulator binary",
   "keywords": [
     "emulator",
     "hardware-wallet",

@@ -1,6 +1,4 @@
 // eslint-disable-next-line import-x/no-nodejs-modules
-import { execFileSync } from 'node:child_process';
-// eslint-disable-next-line import-x/no-nodejs-modules
 import { createHash } from 'node:crypto';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { existsSync } from 'node:fs';
@@ -15,12 +13,11 @@ import { Architecture } from './types';
 import type { Platform } from './types';
 
 export const BINARY_NAME = 'speculos';
-export const DEFAULT_VERSION = '0.27.8';
-export const DEFAULT_REPO = 'MetaMask/accounts';
+export const SPECULOS_VERSION = '0.27.8';
 
 const CLEANUP_MAX_RETRIES = 3;
 
-// Best-effort removal of temp and download artifacts.
+// Best-effort removal of temp and cache artifacts.
 export const RM_OPTIONS = {
   recursive: true,
   force: true,
@@ -33,7 +30,7 @@ const ARM64_ARCHITECTURES = new Set(['arm64', 'aarch64']);
 // No-op, for cleanup failures that must not mask the real error.
 export const noop = (): undefined => undefined;
 
-// Only 64-bit x64/amd64 and arm64/aarch64 have published Speculos binaries.
+// Only 64-bit x64/amd64 and arm64/aarch64 have bundled Speculos binaries.
 export function normalizeSystemArchitecture(
   architecture: string = arch(),
 ): Architecture {
@@ -63,23 +60,6 @@ export function say(message: string): void {
   console.log(`[speculos-up] ${message}`);
 }
 
-// Read `--version` from a speculos binary, with a single trailing newline stripped.
-export function getVersion(binPath: string): string {
-  try {
-    const output = execFileSync(binPath, ['--version'], {
-      encoding: 'utf8',
-    });
-    return output.endsWith('\n') ? output.slice(0, -1) : output;
-  } catch (error: unknown) {
-    const versionError = `Failed to get version for ${binPath}`;
-    if (error instanceof Error) {
-      error.message = `${versionError}\n\n${error.message}`;
-      throw error;
-    }
-    throw new Error(`${versionError}: ${String(error)}`);
-  }
-}
-
 export function isCodedError(
   error: unknown,
 ): error is Error & { code: string } {
@@ -92,22 +72,13 @@ export function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// Release archive filename for a version/platform/arch.
+// Bundled archive filename for a version/platform/arch.
 export function getArchiveName(
   version: string,
   platform: Platform,
   targetArch: string,
 ): string {
   return `speculos-v${version}-${String(platform)}-${targetArch}.tar.gz`;
-}
-
-export function getBinaryArchiveUrl(
-  repo: string,
-  version: string,
-  platform: Platform,
-  targetArch: string,
-): string {
-  return `https://github.com/${repo}/releases/download/speculos-v${version}/${getArchiveName(version, platform, targetArch)}`;
 }
 
 export function getBinaryPath(installDir: string): string {

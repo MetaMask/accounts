@@ -12,20 +12,15 @@ import {
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { basename, dirname, join, relative } from 'node:path';
 
-import { downloadToFile } from './download';
 import { extractFromLocal } from './extract';
 import type { SpeculosupOptions } from './types';
 import { Platform } from './types';
 import {
   computeFileSha256,
-  DEFAULT_REPO,
-  DEFAULT_VERSION,
-  getBinaryArchiveUrl,
   getBinaryPath,
   getBundledArchivePath,
   getDefaultCacheDir,
   getRequiredChecksum,
-  getVersion,
   isCodedError,
   isInstalled,
   isPathWithin,
@@ -33,7 +28,11 @@ import {
   normalizeSystemArchitecture,
   RM_OPTIONS,
   say,
+  SPECULOS_VERSION,
 } from './utils';
+
+export { Architecture, Platform, type SpeculosupOptions } from './types';
+export { SPECULOS_VERSION } from './utils';
 
 let cachedPackageDir: string | undefined;
 
@@ -53,7 +52,6 @@ function resolvePackageDir(): string | undefined {
   }
 }
 
-// Shared by `verifyBundledChecksum` and `checkAndDownloadBinaries`.
 function getChecksumsPath(packageDir: string): string {
   return join(packageDir, 'bundled', 'checksums.json');
 }
@@ -63,8 +61,6 @@ function resolveOptions(
 ): Required<SpeculosupOptions> {
   return {
     cacheDir: options.cacheDir ?? getDefaultCacheDir(),
-    version: options.version ?? DEFAULT_VERSION,
-    repo: options.repo ?? DEFAULT_REPO,
     platform: options.platform ?? Platform.Linux,
     arch: options.arch ?? normalizeSystemArchitecture(),
   };
@@ -95,14 +91,18 @@ export async function verifyBundledChecksum(
 }
 
 /**
- * Resolve the installation directory for a given version and architecture.
+ * Resolve the installation directory for the bundled Speculos version and
+ * target architecture.
  *
  * @param options - Installation options.
  * @returns The cache path for this version+arch.
  */
 export function getInstallDir(options: SpeculosupOptions = {}): string {
-  const { cacheDir, version, platform, arch } = resolveOptions(options);
-  return join(cacheDir, `speculos-${version}-${String(platform)}-${arch}`);
+  const { cacheDir, platform, arch } = resolveOptions(options);
+  return join(
+    cacheDir,
+    `speculos-${SPECULOS_VERSION}-${String(platform)}-${arch}`,
+  );
 }
 
 /**
@@ -148,50 +148,6 @@ async function ensureCached(
 }
 
 /**
- * Download the archive over HTTPS, verify its SHA-256 checksum against the
- * package's `bundled/checksums.json`, and only then extract it. The cache only
- * counts as valid when the binary file itself exists.
- *
- * @param url - The HTTPS URL of the tar.gz archive to download.
- * @param cachePath - The cache directory.
- * @param packageDir - The package root directory.
- * @returns A directory handle for the cached binaries.
- */
-export async function checkAndDownloadBinaries(
-  url: URL,
-  cachePath: string,
-  packageDir: string,
-): Promise<Dir> {
-  return ensureCached(cachePath, async () => {
-    say(`installing from ${url.toString()}`);
-
-    const archiveName = basename(url.pathname);
-    const expectedChecksum = await getRequiredChecksum(
-      getChecksumsPath(packageDir),
-      archiveName,
-    );
-
-    // Only create directories after the checksum lookup, so a bad checksum
-    // never leaves an empty cache behind.
-    await mkdir(dirname(cachePath), { recursive: true });
-    const archivePath = `${cachePath}.download.tar.gz`;
-    await downloadToFile(url, archivePath);
-    try {
-      const actualChecksum = await computeFileSha256(archivePath);
-      if (actualChecksum !== expectedChecksum) {
-        throw new Error(
-          `Checksum mismatch for downloaded archive "${archiveName}": expected ${expectedChecksum}, got ${actualChecksum}`,
-        );
-      }
-      say('downloaded archive checksum verified');
-      await extractFromLocal(archivePath, cachePath);
-    } finally {
-      await rm(archivePath, RM_OPTIONS).catch(noop);
-    }
-  });
-}
-
-/**
  * Extract from a local archive on a cache miss. The cache only counts as valid
  * when the binary file itself exists.
  *
@@ -210,22 +166,22 @@ export async function checkAndExtractLocalBinaries(
 }
 
 /**
- * Install the downloaded binaries by symlinking them (or copying when symlinks
+ * Install the extracted binaries by symlinking them (or copying when symlinks
  * are unavailable) into `binDir`.
  *
- * @param downloadedBinaries - The directory containing the binaries.
+ * @param extractedBinaries - The directory containing the binaries.
  * @param binDir - The target directory for installation.
  * @param sourceDir - The directory the binaries were extracted into.
  */
 export async function installBinaries(
-  downloadedBinaries: Dir,
+  extractedBinaries: Dir,
   binDir: string,
   sourceDir: string,
 ): Promise<void> {
   // Entries are resolved against `sourceDir`, not `Dirent.parentPath`, which is
   // only populated on newer runtimes.
   await mkdir(binDir, { recursive: true });
-  for await (const file of downloadedBinaries) {
+  for await (const file of extractedBinaries) {
     if (!file.isFile()) {
       continue;
     }
@@ -246,27 +202,30 @@ export async function installBinaries(
       }
       await copyFile(sourcePath, installPath);
     }
-    say(`installed - ${getVersion(installPath)}`);
+    // Speculos has no `--version` flag (it exits 2 without app.elf), so the
+    // binary is never executed here.
+    say(`installed - ${installPath} (v${SPECULOS_VERSION})`);
   }
 }
 
 /**
- * Download and install the Speculos binary.
+ * Verify and install the bundled Speculos binary (hardcoded version).
  *
- * A bundled archive with a verified checksum is used directly; otherwise the
- * archive is downloaded over HTTPS and verified before extraction. Binaries
- * land in the directory checked by `getSpeculosBinaryPath()` and are symlinked
- * into `node_modules/.bin`.
+ * Binaries land in the directory checked by `getSpeculosBinaryPath()` and are
+ * symlinked into `node_modules/.bin`. Fails closed if the bundled archive is
+ * missing or does not match `bundled/checksums.json`.
  *
  * @param options - Installation options.
  * @returns The path to the installed speculos binary.
  */
-export async function downloadAndInstall(
+export async function install(
   options: SpeculosupOptions = {},
 ): Promise<string> {
-  const { version, repo, platform, arch: targetArch } = resolveOptions(options);
+  const { platform, arch: targetArch } = resolveOptions(options);
 
-  say(`fetching speculos v${version} for ${String(platform)} ${targetArch}`);
+  say(
+    `installing bundled speculos v${SPECULOS_VERSION} for ${String(platform)} ${targetArch}`,
+  );
 
   const installDir = getInstallDir(options);
   const binDir = join(
@@ -279,38 +238,35 @@ export async function downloadAndInstall(
   const packageDir = resolvePackageDir();
   if (!packageDir) {
     throw new Error(
-      'Unable to resolve the speculos-up package directory; cannot verify checksums for remote downloads.',
+      'Unable to resolve the speculos-up package directory; cannot locate bundled archive or checksums.',
     );
   }
 
-  let downloadedBinaries: Dir;
   const bundledArchive = getBundledArchivePath(
-    version,
+    SPECULOS_VERSION,
     platform,
     targetArch,
     packageDir,
   );
-  if (
-    bundledArchive &&
-    (await verifyBundledChecksum(bundledArchive, packageDir))
-  ) {
-    say('using bundled binary');
-    downloadedBinaries = await checkAndExtractLocalBinaries(
-      bundledArchive,
-      installDir,
-    );
-  } else {
-    const url = new URL(
-      getBinaryArchiveUrl(repo, version, platform, targetArch),
-    );
-    downloadedBinaries = await checkAndDownloadBinaries(
-      url,
-      installDir,
-      packageDir,
+  if (!bundledArchive) {
+    throw new Error(
+      `No bundled Speculos archive found for v${SPECULOS_VERSION} (${String(platform)} ${targetArch}).`,
     );
   }
 
-  await installBinaries(downloadedBinaries, binDir, installDir);
+  const checksumValid = await verifyBundledChecksum(bundledArchive, packageDir);
+  if (!checksumValid) {
+    throw new Error(
+      `Checksum verification failed for bundled archive "${basename(bundledArchive)}".`,
+    );
+  }
+
+  const extractedBinaries = await checkAndExtractLocalBinaries(
+    bundledArchive,
+    installDir,
+  );
+
+  await installBinaries(extractedBinaries, binDir, installDir);
 
   say('done!');
 

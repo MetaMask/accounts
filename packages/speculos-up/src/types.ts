@@ -7,15 +7,7 @@ export enum Platform {
   Linux = 'linux',
 }
 
-export type DownloadOptions = {
-  maxRedirects?: number;
-};
-
 export type SpeculosupOptions = {
-  /** Speculos version to install. */
-  version?: string;
-  /** GitHub repository hosting releases. */
-  repo?: string;
   /** Custom cache directory. */
   cacheDir?: string;
   /** Target platform. */

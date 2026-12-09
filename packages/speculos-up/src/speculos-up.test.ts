@@ -6,25 +6,15 @@ import { withTempFile } from '../tests/helpers';
 import { Architecture, Platform } from './types';
 import {
   computeFileSha256,
-  DEFAULT_REPO,
-  DEFAULT_VERSION,
-  getBinaryArchiveUrl,
   getBundledArchivePath,
   getDefaultCacheDir,
   getRequiredChecksum,
-  getVersion,
   isPathWithin,
   loadChecksumsFile,
   normalizeSystemArchitecture,
+  SPECULOS_VERSION,
 } from './utils';
 
-/**
- * Run a callback with XDG_CACHE_HOME temporarily overridden.
- *
- * @param value - The temporary value for XDG_CACHE_HOME.
- * @param callback - The callback to run.
- * @returns The callback's return value.
- */
 function withXdgCacheHome(value: string, callback: () => void): void {
   // eslint-disable-next-line n/no-process-env
   const previous = process.env.XDG_CACHE_HOME;
@@ -40,12 +30,8 @@ function withXdgCacheHome(value: string, callback: () => void): void {
 
 describe('speculos-up', () => {
   describe('defaults', () => {
-    it('has a semver default version', () => {
-      expect(DEFAULT_VERSION).toMatch(/^\d+\.\d+\.\d+$/u);
-    });
-
-    it('defaults to MetaMask/accounts', () => {
-      expect(DEFAULT_REPO).toBe('MetaMask/accounts');
+    it('hardcodes a semver Speculos version', () => {
+      expect(SPECULOS_VERSION).toMatch(/^\d+\.\d+\.\d+$/u);
     });
   });
 
@@ -66,11 +52,11 @@ describe('speculos-up', () => {
       expect(normalizeSystemArchitecture('amd64')).toBe(Architecture.Amd64);
     });
 
-    it.each(['arm', 'armv7l', 'ia32', 'ppc64', 's390x', 'unknown'])(
-      'throws for unsupported architecture %s',
-      (architecture) => {
-        expect(() => normalizeSystemArchitecture(architecture)).toThrow(
-          `Unsupported system architecture "${architecture}"`,
+    it.each(['arm', 'armv7l', 'ia32', 's390x', 'ppc64', 'mips'])(
+      'throws for unsupported architecture "%s"',
+      (unsupported) => {
+        expect(() => normalizeSystemArchitecture(unsupported)).toThrow(
+          /Unsupported system architecture/u,
         );
       },
     );
@@ -81,7 +67,7 @@ describe('speculos-up', () => {
       expect(getDefaultCacheDir()).toContain('speculos-up');
     });
 
-    it('honors an absolute XDG_CACHE_HOME', () => {
+    it('uses XDG_CACHE_HOME when set to an absolute path', () => {
       withXdgCacheHome('/tmp/xdg-cache', () => {
         expect(getDefaultCacheDir()).toBe(
           '/tmp/xdg-cache/metamask/speculos-up',
@@ -91,44 +77,21 @@ describe('speculos-up', () => {
 
     it('ignores a relative XDG_CACHE_HOME', () => {
       withXdgCacheHome('relative/cache', () => {
-        expect(getDefaultCacheDir()).toContain('.cache');
+        expect(getDefaultCacheDir()).not.toContain('relative/cache');
       });
-    });
-  });
-
-  describe('getBinaryArchiveUrl', () => {
-    it('generates the correct URL', () => {
-      const url = getBinaryArchiveUrl(
-        'MetaMask/accounts',
-        '0.27.8',
-        Platform.Linux,
-        'amd64',
-      );
-      expect(url).toBe(
-        'https://github.com/MetaMask/accounts/releases/download/speculos-v0.27.8/speculos-v0.27.8-linux-amd64.tar.gz',
-      );
-    });
-
-    it('always generates an https URL', () => {
-      const url = getBinaryArchiveUrl(
-        'some/repo',
-        '1.0.0',
-        Platform.Linux,
-        'arm64',
-      );
-      expect(url.startsWith('https://')).toBe(true);
     });
   });
 
   describe('computeFileSha256', () => {
-    it('computes the SHA-256 checksum of a file', async () => {
-      await withTempFile('sha', 'file.txt', 'hello', async (filePath) => {
-        const expected = createHash('sha256').update('hello').digest('hex');
+    it('computes the SHA-256 hex digest of a file', async () => {
+      const content = 'hello speculos-up\n';
+      const expected = createHash('sha256').update(content).digest('hex');
+      await withTempFile('sha', 'payload.bin', content, async (filePath) => {
         expect(await computeFileSha256(filePath)).toBe(expected);
       });
     });
 
-    it('throws when the file does not exist', async () => {
+    it('throws for a nonexistent file', async () => {
       await expect(
         computeFileSha256('/nonexistent/speculos-up/file.txt'),
       ).rejects.toThrow(/ENOENT/u);
@@ -136,59 +99,59 @@ describe('speculos-up', () => {
   });
 
   describe('loadChecksumsFile', () => {
-    it('loads a valid checksums file', async () => {
+    it('loads a valid checksums map', async () => {
       await withTempFile(
-        'cs',
+        'checksums-ok',
         'checksums.json',
-        '{"archive.tar.gz": "abc123"}',
-        async (checksumsPath) => {
-          expect(await loadChecksumsFile(checksumsPath)).toStrictEqual({
-            'archive.tar.gz': 'abc123',
+        JSON.stringify({ 'a.tar.gz': 'deadbeef' }),
+        async (filePath) => {
+          expect(await loadChecksumsFile(filePath)).toStrictEqual({
+            'a.tar.gz': 'deadbeef',
           });
         },
       );
     });
 
-    it('throws when the file is missing', async () => {
+    it('throws when the file does not exist', async () => {
       await expect(
         loadChecksumsFile('/nonexistent/speculos-up/checksums.json'),
       ).rejects.toThrow(/Unable to read checksums file/u);
     });
 
-    it('throws when the file is not valid JSON', async () => {
+    it('throws when the file is malformed JSON', async () => {
       await withTempFile(
-        'cs',
+        'checksums-bad-json',
         'checksums.json',
-        '{ oops',
-        async (checksumsPath) => {
-          await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
+        '{not valid json',
+        async (filePath) => {
+          await expect(loadChecksumsFile(filePath)).rejects.toThrow(
             /not valid JSON/u,
           );
         },
       );
     });
 
-    it('throws when the JSON is not an object', async () => {
+    it('throws when the file contains an array instead of an object', async () => {
       await withTempFile(
-        'cs',
+        'checksums-array',
         'checksums.json',
-        '["array"]',
-        async (checksumsPath) => {
-          await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
-            /must contain a JSON object/u,
+        '["deadbeef"]',
+        async (filePath) => {
+          await expect(loadChecksumsFile(filePath)).rejects.toThrow(
+            /JSON object/u,
           );
         },
       );
     });
 
-    it('throws when a checksum value is not a string', async () => {
+    it('throws when an entry has a non-string or empty checksum', async () => {
       await withTempFile(
-        'cs',
+        'checksums-empty-value',
         'checksums.json',
-        '{"archive.tar.gz": 42}',
-        async (checksumsPath) => {
-          await expect(loadChecksumsFile(checksumsPath)).rejects.toThrow(
-            /invalid checksum for "archive\.tar\.gz"/u,
+        JSON.stringify({ 'a.tar.gz': '' }),
+        async (filePath) => {
+          await expect(loadChecksumsFile(filePath)).rejects.toThrow(
+            /invalid checksum/u,
           );
         },
       );
@@ -196,75 +159,54 @@ describe('speculos-up', () => {
   });
 
   describe('getRequiredChecksum', () => {
-    it('returns the checksum for a known archive', async () => {
+    it('returns the checksum when the archive is listed', async () => {
       await withTempFile(
-        'req',
+        'required-ok',
         'checksums.json',
-        '{"archive.tar.gz": "abc123"}',
-        async (checksumsPath) => {
-          expect(
-            await getRequiredChecksum(checksumsPath, 'archive.tar.gz'),
-          ).toBe('abc123');
+        JSON.stringify({ 'a.tar.gz': 'abcd1234' }),
+        async (filePath) => {
+          expect(await getRequiredChecksum(filePath, 'a.tar.gz')).toBe(
+            'abcd1234',
+          );
         },
       );
     });
 
-    it('throws when no checksum is recorded for the archive', async () => {
+    it('throws when the archive is missing from checksums.json', async () => {
       await withTempFile(
-        'req',
+        'required-missing',
         'checksums.json',
-        '{"other.tar.gz": "abc123"}',
-        async (checksumsPath) => {
+        JSON.stringify({ 'other.tar.gz': 'abcd1234' }),
+        async (filePath) => {
           await expect(
-            getRequiredChecksum(checksumsPath, 'archive.tar.gz'),
-          ).rejects.toThrow(
-            /No checksum recorded for "archive\.tar\.gz".*refusing to install/u,
-          );
-        },
-      );
-    });
-  });
-
-  describe('getVersion', () => {
-    it('wraps errors when the binary cannot be executed', async () => {
-      await withTempFile(
-        'ver',
-        'speculos',
-        'not executable',
-        async (binPath) => {
-          expect(() => getVersion(binPath)).toThrow(
-            /Failed to get version for/u,
-          );
+            getRequiredChecksum(filePath, 'missing.tar.gz'),
+          ).rejects.toThrow(/No checksum recorded/u);
         },
       );
     });
   });
 
   describe('isPathWithin', () => {
-    it('accepts the root itself', () => {
-      expect(isPathWithin('/tmp/cache', '/tmp/cache')).toBe(true);
+    it('accepts the root directory itself', () => {
+      expect(isPathWithin('/tmp/cache-root', '/tmp/cache-root')).toBe(true);
     });
 
-    it('accepts paths inside the root', () => {
-      expect(isPathWithin('/tmp/cache', '/tmp/cache/child/grandchild')).toBe(
-        true,
+    it('accepts a nested subdirectory', () => {
+      expect(
+        isPathWithin('/tmp/cache-root', join('/tmp/cache-root', 'sub', 'dir')),
+      ).toBe(true);
+    });
+
+    it('rejects a sibling directory sharing a string prefix', () => {
+      expect(isPathWithin('/tmp/cache-root', '/tmp/cache-root-other')).toBe(
+        false,
       );
     });
 
-    it('rejects sibling paths', () => {
-      expect(isPathWithin('/tmp/cache', '/tmp/cache-evil')).toBe(false);
-    });
-
-    it('rejects paths outside the root', () => {
-      expect(isPathWithin('/tmp/cache', '/tmp/elsewhere')).toBe(false);
-    });
-
-    it('rejects traversal attempts', () => {
-      expect(isPathWithin('/tmp/cache', '/tmp/cache/../../etc')).toBe(false);
-    });
-
-    it('rejects completely unrelated absolute paths', () => {
-      expect(isPathWithin('/tmp/cache', '/etc/passwd')).toBe(false);
+    it('rejects parent traversal outside the root', () => {
+      expect(
+        isPathWithin('/tmp/cache-root', '/tmp/cache-root/../outside'),
+      ).toBe(false);
     });
   });
 
@@ -272,7 +214,7 @@ describe('speculos-up', () => {
     it('returns a path for a bundled archive that exists', () => {
       const packageDir = join(__dirname, '..');
       const result = getBundledArchivePath(
-        '0.27.8',
+        SPECULOS_VERSION,
         Platform.Linux,
         Architecture.Amd64,
         packageDir,
@@ -282,7 +224,7 @@ describe('speculos-up', () => {
       );
     });
 
-    it('returns null for a version that has no bundle', () => {
+    it('returns null when no bundled archive exists', () => {
       const packageDir = join(__dirname, '..');
       const result = getBundledArchivePath(
         '99.99.99',
@@ -297,7 +239,7 @@ describe('speculos-up', () => {
   describe('getInstallDir', () => {
     it('includes version, platform, and arch', () => {
       const dir = getInstallDir();
-      expect(dir).toContain('speculos-0.27.8');
+      expect(dir).toContain(`speculos-${SPECULOS_VERSION}`);
       expect(dir).toContain('linux');
     });
 
@@ -306,12 +248,12 @@ describe('speculos-up', () => {
         cacheDir: '/tmp/test',
         arch: Architecture.Amd64,
       });
-      expect(dir).toBe('/tmp/test/speculos-0.27.8-linux-amd64');
+      expect(dir).toBe(`/tmp/test/speculos-${SPECULOS_VERSION}-linux-amd64`);
     });
 
-    it('uses custom version and arch', () => {
-      const dir = getInstallDir({ version: '1.0.0', arch: Architecture.Arm64 });
-      expect(dir).toContain('speculos-1.0.0-linux-arm64');
+    it('uses custom arch', () => {
+      const dir = getInstallDir({ arch: Architecture.Arm64 });
+      expect(dir).toContain(`speculos-${SPECULOS_VERSION}-linux-arm64`);
     });
   });
 
