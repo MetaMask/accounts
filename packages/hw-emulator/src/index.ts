@@ -126,3 +126,20 @@ export {
   type QrSignatureRequest,
   QrScanRequestType,
 } from './qr/emulator';
+
+export { getTrezorConnectSrcInjectionScript } from './trezor/html-injector';
+export { TrezorDockerManager } from './trezor/docker-manager';
+export {
+  MODEL_PROFILES,
+  type TrezorModel,
+  type ModelProfile,
+} from './trezor/model-profiles';
+export {
+  TREZOR_EMULATOR_SEED,
+  TREZOR_DEFAULT_MODEL,
+  TREZOR_CONNECT_SRC,
+  TREZOR_TRANSPORT_BRIDGE_PORT,
+  TREZOR_CONTROLLER_PORT,
+  TREZOR_EMULATOR_PORT,
+  TREZOR_MSG,
+} from './trezor/constants';
