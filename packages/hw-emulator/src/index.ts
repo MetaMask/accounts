@@ -52,3 +52,9 @@ export {
   type ProcessManagerOptions,
   type ProcessManagerStatus,
 } from './ledger/process-manager';
+
+export {
+  DockerManager,
+  type DockerManagerOptions,
+  type DockerManagerStatus,
+} from './ledger/docker-manager';
