@@ -2645,6 +2645,11 @@ __metadata:
     typedoc: "npm:^0.28.20"
     typescript: "npm:~5.9.3"
     ws: "npm:^8.23.1"
+  peerDependencies:
+    "@metamask/speculos-up": ^0.1.0
+  peerDependenciesMeta:
+    "@metamask/speculos-up":
+      optional: true
   languageName: unknown
   linkType: soft
 

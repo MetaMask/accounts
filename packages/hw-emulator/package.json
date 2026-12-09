@@ -24,6 +24,8 @@
   },
   "files": [
     "dist/",
+    "apps/",
+    "nvram/",
     "docker-compose.yml"
   ],
   "sideEffects": false,
@@ -88,6 +90,14 @@
     "tsd": "^0.33.0",
     "typedoc": "^0.28.20",
     "typescript": "~5.9.3"
+  },
+  "peerDependencies": {
+    "@metamask/speculos-up": "^0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@metamask/speculos-up": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22"

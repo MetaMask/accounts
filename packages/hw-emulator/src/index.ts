@@ -58,3 +58,6 @@ export {
   type DockerManagerOptions,
   type DockerManagerStatus,
 } from './ledger/docker-manager';
+
+export { createEmulator } from './factory';
+export { Speculos, type SpeculosOptions } from './ledger/speculos';
