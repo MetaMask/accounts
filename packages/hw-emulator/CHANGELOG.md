@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add Speculos `DockerManager` with per-instance container names, health-check teardown, and pinned `docker-compose.yml` ([#743](https://github.com/MetaMask/accounts/pull/743))
 - Add native Speculos `ProcessManager` with NVRAM `cwd` support and idempotent concurrent `stop()` ([#742](https://github.com/MetaMask/accounts/pull/742))
 - Add `ApduBridge` RLP transaction payload length parsing, per-connection multi-chunk signing progress tracking, signing mutex serialization, and signing-approval waiter helpers ([#741](https://github.com/MetaMask/accounts/pull/741))
 - Add `ApduBridge` WebSocket server, HID APDU relay, error-response injection, and blind-signing flag patching ([#740](https://github.com/MetaMask/accounts/pull/740))

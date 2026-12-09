@@ -23,11 +23,13 @@
     "url": "https://github.com/MetaMask/accounts.git"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "docker-compose.yml"
   ],
   "sideEffects": false,
   "main": "./dist/index.cjs",
   "browser": {
+    "./dist/ledger/docker-manager.cjs": false,
     "./dist/ledger/process-manager.cjs": false
   },
   "types": "./dist/index.d.cts",
