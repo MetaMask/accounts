@@ -2,6 +2,8 @@
 ignore-patterns:
   - '.yarn'
   - 'dist/'
+  # Python virtualenv created by scripts/setup-python.sh
+  - '.venv/'
 ignores:
   # Ignore depcheck itself (seems to be required for monorepos)
   - 'depcheck'
