@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.1]
+
 ### Changed
 
-- Bump `@metamask/keyring-sdk` from `^4.2.1` to `^4.3.0` ([#720](https://github.com/MetaMask/accounts/pull/720))
+- Bump `@metamask/eth-sig-util` from `^10.0.0` to `^11.0.0` ([#762](https://github.com/MetaMask/accounts/pull/762))
+- Bump `@metamask/keyring-sdk` from `^4.2.1` to `^4.3.1` ([#720](https://github.com/MetaMask/accounts/pull/720))
+- Bump `@metamask/eth-hd-keyring` from `^16.0.0` to `^16.0.1`
 
 ## [5.0.0]
 
@@ -128,7 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Uses derivation path `"m/44'/4392018'/0'/0"`.
   - Enforces that at most one Money account can exist.
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-keyring@5.0.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-keyring@5.0.1...HEAD
+[5.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-keyring@5.0.0...@metamask/eth-money-keyring@5.0.1
 [5.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-keyring@4.0.2...@metamask/eth-money-keyring@5.0.0
 [4.0.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-keyring@4.0.1...@metamask/eth-money-keyring@4.0.2
 [4.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-keyring@4.0.0...@metamask/eth-money-keyring@4.0.1
