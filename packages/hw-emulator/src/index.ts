@@ -43,3 +43,5 @@ export {
   TouchInteraction,
   type DeviceInteraction as LedgerDeviceInteraction,
 } from './ledger/device-interaction';
+
+export { ApduBridge } from './ledger/apdu-bridge';
