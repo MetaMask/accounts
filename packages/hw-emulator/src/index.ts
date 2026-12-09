@@ -89,3 +89,15 @@ export {
   QR_CODE_SIZE_PX,
   QR_UPPERCASE,
 } from './qr/constants';
+
+export {
+  type QrPairMode,
+  type SerializedUR,
+  synthesizeAccountUR,
+  buildCryptoAccountUR,
+  buildCryptoHDKeyUR,
+  deriveAccountAddress,
+  deriveKey,
+} from './qr/core/ur-synth';
+export { encodeToFragments, createEncoder } from './qr/codec/encoder';
+export { FragmentDecoder, decodeFragments } from './qr/codec/decoder';

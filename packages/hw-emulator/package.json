@@ -78,6 +78,7 @@
     "@ethereumjs/util": "^10.1.3",
     "@keystonehq/bc-ur-registry-eth": "^0.23.2",
     "@metamask/utils": "^11.11.0",
+    "@qntx/ur": "^4.2.0",
     "ethereum-cryptography": "^3.2.0",
     "hdkey": "^2.1.0",
     "ws": "^8.23.1"
@@ -86,6 +87,7 @@
     "@lavamoat/allow-scripts": "^5.1.1",
     "@lavamoat/preinstall-always-fail": "^3.0.2",
     "@metamask/auto-changelog": "^7.1.0",
+    "@ngraveio/bc-ur": "^1.1.13",
     "@ts-bridge/cli": "^0.6.4",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
