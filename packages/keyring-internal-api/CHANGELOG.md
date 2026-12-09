@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add internal XRPL account struct (`InternalXrpAccount`) ([#723](https://github.com/MetaMask/accounts/pull/723))
 
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.3.0` to `^24.4.0` ([#763](https://github.com/MetaMask/accounts/pull/763))
+
 ## [12.1.2]
 
 ### Changed
