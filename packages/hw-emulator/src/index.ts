@@ -4,6 +4,33 @@ export {
   type DeviceInteraction,
 } from './types';
 
+export { createEmulator } from './factory';
+
+export { Speculos, type SpeculosOptions } from './ledger/speculos';
+export {
+  SpeculosClient,
+  type SpeculosClientOptions,
+  type APDUResponse,
+} from './ledger/client';
+export { ApduBridge } from './ledger/apdu-bridge';
+export {
+  createDeviceInteraction,
+  NanoInteraction,
+  TouchInteraction,
+  type DeviceInteraction as LedgerDeviceInteraction,
+} from './ledger/device-interaction';
+export {
+  createProcessManager,
+  type ProcessManager,
+  type ProcessManagerOptions,
+  type ProcessManagerStatus,
+} from './ledger/process-manager';
+export {
+  DockerManager,
+  type DockerManagerOptions,
+  type DockerManagerStatus,
+} from './ledger/docker-manager';
+export { getWebHidMockScript } from './ledger/webhid-mock-script';
 export {
   DEVICE_MODELS,
   DEFAULT_DEVICE_MODEL,
@@ -22,7 +49,6 @@ export {
   type InteractionType,
   type RunMode,
 } from './ledger/constants';
-export { getWebHidMockScript } from './ledger/webhid-mock-script';
 export {
   withRetry,
   ExponentialBackoff,
@@ -35,39 +61,34 @@ export {
   type LedgerHidFramingSession,
 } from './ledger/ledger-hid-framing';
 
-export { SpeculosClient, type SpeculosClientOptions } from './ledger/client';
-
-export {
-  createDeviceInteraction,
-  NanoInteraction,
-  TouchInteraction,
-  type DeviceInteraction as LedgerDeviceInteraction,
-} from './ledger/device-interaction';
-
-export { ApduBridge } from './ledger/apdu-bridge';
-
-export {
-  createProcessManager,
-  type ProcessManager,
-  type ProcessManagerOptions,
-  type ProcessManagerStatus,
-} from './ledger/process-manager';
-
-export {
-  DockerManager,
-  type DockerManagerOptions,
-  type DockerManagerStatus,
-} from './ledger/docker-manager';
-
-export { createEmulator } from './factory';
-export { Speculos, type SpeculosOptions } from './ledger/speculos';
-
 export {
   SpeculosBleRunner,
   type SpeculosBleConfig,
   type SpeculosBleRunnerOptions,
 } from './ble/speculos-ble-runner';
 
+export {
+  QrEmulator,
+  type QrEmulatorOptions,
+  type QrKeyringBridge,
+  type QrScanRequest,
+  type QrSignatureRequest,
+  QrScanRequestType,
+} from './qr/emulator';
+export {
+  type QrPairMode,
+  type SerializedUR,
+  synthesizeAccountUR,
+  buildCryptoAccountUR,
+  buildCryptoHDKeyUR,
+  deriveAccountAddress,
+  deriveKey,
+} from './qr/core/ur-synth';
+export {
+  signRequest,
+  decodeSignRequest,
+  derivePrivateKey,
+} from './qr/core/signer';
 export {
   parseXfp,
   pathToComponents,
@@ -76,6 +97,16 @@ export {
   createCryptoOutput,
   createCryptoAccount,
 } from './qr/core/registry';
+export { encodeToFragments, createEncoder } from './qr/codec/encoder';
+export { FragmentDecoder, decodeFragments } from './qr/codec/decoder';
+export { renderQrPng } from './qr/render/png';
+export {
+  renderUrToY4m,
+  ensureFfmpegAvailable,
+  isFfmpegAvailable,
+  FfmpegUnavailableError,
+} from './qr/render/y4m';
+export { decodeQrImage, decodeQrScreenshots } from './qr/decode/screenshots';
 export {
   QR_EMULATOR_SEED,
   QR_EMULATOR_ROOT_DERIVATION_PATH,
@@ -91,44 +122,25 @@ export {
 } from './qr/constants';
 
 export {
-  type QrPairMode,
-  type SerializedUR,
-  synthesizeAccountUR,
-  buildCryptoAccountUR,
-  buildCryptoHDKeyUR,
-  deriveAccountAddress,
-  deriveKey,
-} from './qr/core/ur-synth';
-export { encodeToFragments, createEncoder } from './qr/codec/encoder';
-export { FragmentDecoder, decodeFragments } from './qr/codec/decoder';
-
+  TrezorEmulator,
+  type TrezorEmulatorOptions,
+} from './trezor/trezor-emulator';
 export {
-  signRequest,
-  decodeSignRequest,
-  derivePrivateKey,
-} from './qr/core/signer';
-
-export { renderQrPng } from './qr/render/png';
-export { decodeQrImage, decodeQrScreenshots } from './qr/decode/screenshots';
-
+  TrezorControllerClient,
+  type ControllerClientOptions,
+  type SetupParams,
+} from './trezor/controller-client';
 export {
-  renderUrToY4m,
-  ensureFfmpegAvailable,
-  isFfmpegAvailable,
-  FfmpegUnavailableError,
-} from './qr/render/y4m';
-
-export {
-  QrEmulator,
-  type QrEmulatorOptions,
-  type QrKeyringBridge,
-  type QrScanRequest,
-  type QrSignatureRequest,
-  QrScanRequestType,
-} from './qr/emulator';
-
+  createSidecarManager,
+  type TrezorSidecarManager,
+  type SidecarManagerOptions,
+} from './trezor/sidecar-manager';
 export { getTrezorConnectSrcInjectionScript } from './trezor/html-injector';
 export { TrezorDockerManager } from './trezor/docker-manager';
+export {
+  TrezorDeviceInteraction,
+  type DeviceInteraction as TrezorDeviceInteractionType,
+} from './trezor/device-interaction';
 export {
   MODEL_PROFILES,
   type TrezorModel,
@@ -143,24 +155,3 @@ export {
   TREZOR_EMULATOR_PORT,
   TREZOR_MSG,
 } from './trezor/constants';
-
-export {
-  TrezorControllerClient,
-  type ControllerClientOptions,
-  type SetupParams,
-} from './trezor/controller-client';
-export {
-  TrezorDeviceInteraction,
-  type DeviceInteraction as TrezorDeviceInteractionType,
-} from './trezor/device-interaction';
-
-export {
-  createSidecarManager,
-  type TrezorSidecarManager,
-  type SidecarManagerOptions,
-} from './trezor/sidecar-manager';
-
-export {
-  TrezorEmulator,
-  type TrezorEmulatorOptions,
-} from './trezor/trezor-emulator';
