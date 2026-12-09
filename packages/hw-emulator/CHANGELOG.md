@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add QR PNG renderer (`renderQrPng`) and CRC-validated PNG screenshot decoder (`decodeQrImage`, `decodeQrScreenshots`) ([#754](https://github.com/MetaMask/accounts/pull/754))
 - Add QR ECDSA signer (`signRequest`, `decodeSignRequest`, `derivePrivateKey`) supporting legacy/typed transactions, personal messages, and EIP-712 typed data ([#753](https://github.com/MetaMask/accounts/pull/753))
 - Add QR account UR synthesis (`synthesizeAccountUR`, `buildCryptoAccountUR`, `buildCryptoHDKeyUR`) and `@qntx/ur` BC-UR fountain encoder/decoder ([#752](https://github.com/MetaMask/accounts/pull/752))
 - Add QR emulator constants (deterministic seed/derivation paths) and CBOR/UR registry builders (`parseXfp`, `createCryptoHDKey`, `createCryptoAccount`) ([#751](https://github.com/MetaMask/accounts/pull/751))
