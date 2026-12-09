@@ -1,8 +1,11 @@
+// eslint-disable-next-line import-x/no-nodejs-modules
+import { EventEmitter } from 'node:events';
 import { WebSocketServer } from 'ws';
 import type { WebSocket as WsWebSocket } from 'ws';
 
-import { getErrorMessage } from '../utils';
+import { createAsyncMutex, delay, getErrorMessage } from '../utils';
 import { SpeculosClient } from './client';
+import type { DeviceInteraction } from './device-interaction';
 import {
   createLedgerHidFramingSession,
   encodeLedgerHidResponse,
@@ -12,21 +15,66 @@ import type { LedgerHidFramingSession } from './ledger-hid-framing';
 
 const LEDGER_CLA = 0xe0;
 const INS_GET_APP_CONFIGURATION = 0x06;
+const INS_SIGN_TRANSACTION = 0x04;
+const INS_SIGN_PERSONAL_MESSAGE = 0x08;
+const INS_SIGN_MESSAGE_V2 = 0x1a;
+const INS_SIGN_TYPED_DATA = 0x20;
+const INS_SIGN_TYPED_DATA_V2 = 0x22;
+
+/** Instruction bytes that start a signing flow. */
+const SIGNING_INS = new Set([
+  INS_SIGN_TRANSACTION,
+  INS_SIGN_PERSONAL_MESSAGE,
+  INS_SIGN_MESSAGE_V2,
+  INS_SIGN_TYPED_DATA,
+  INS_SIGN_TYPED_DATA_V2,
+]);
+
+/** P1 byte marking the first chunk of a multi-chunk signing APDU. */
+const P1_FIRST_CHUNK = 0x00;
+const P1_CONTINUATION_CHUNK = 0x80;
+
+/** CLA, INS, P1, P2 and the payload length. */
+const APDU_HEADER_LENGTH = 5;
 
 const STATUS_WORD_OK_SW1 = 0x90;
 const STATUS_WORD_OK_SW2 = 0x00;
 
+/** Empty continuation APDU used to collect the final signing acknowledgement. */
+// eslint-disable-next-line no-restricted-globals
+const EMPTY_SIGN_TX_CONTINUATION_APDU = Buffer.from([
+  LEDGER_CLA,
+  INS_SIGN_TRANSACTION,
+  P1_CONTINUATION_CHUNK,
+  0x00,
+  0x00,
+]);
+
 /** App-configuration flags byte with the blind-signing bit set. */
 const BLIND_SIGNING_FLAGS_ENABLED = 0x01;
 
+const SIGNING_READY_DELAY_MS = 500;
+const SIGNING_APPROVAL_DELAY_MS = 1500;
 const FORCE_CLOSE_TIMEOUT_MS = 1000;
 
+/** Path-count byte + one 4-byte path component + at least one RLP byte. */
+const MIN_SIGN_TX_FIRST_CHUNK_DATA_LENGTH = 6;
+
 /**
- * Per-connection framing state. Kept off the bridge so concurrent connections
- * can't corrupt each other's framing sessions.
+ * Per-connection framing and sign-transaction progress. Kept off the bridge so
+ * concurrent connections can't corrupt each other's counters.
  */
 type WsConnectionState = {
   framingSession: LedgerHidFramingSession | null;
+  signTxTotalDataLen: number | null;
+  signTxDataSent: number;
+};
+
+type RlpDecodeResult = {
+  /** Number of bytes in the RLP header. */
+  headerSize: number;
+  /** Decoded payload length. */
+  length: number;
 };
 
 /** A parsed bridge protocol message; malformed messages arrive partially filled. */
@@ -70,7 +118,13 @@ export class ApduBridge {
 
   readonly #port: number;
 
+  readonly #emitter = new EventEmitter();
+
+  readonly #signingReadyEmitter = new EventEmitter();
+
   readonly #connectionState = new WeakMap<WsWebSocket, WsConnectionState>();
+
+  readonly #signingMutex = createAsyncMutex();
 
   #injectedErrorStatusCode: number | null = null;
 
@@ -79,6 +133,54 @@ export class ApduBridge {
   constructor(client: SpeculosClient, port: number) {
     this.#client = client;
     this.#port = port;
+    this.#emitter.setMaxListeners(20);
+  }
+
+  async waitForSigningApdu(timeout = 30000): Promise<Buffer> {
+    return this.#waitForEvent<Buffer>(
+      this.#emitter,
+      'signing-apdu',
+      timeout,
+      'signing APDU',
+    );
+  }
+
+  async waitForSigningApduAndApprove(
+    interaction: DeviceInteraction,
+    timeout = 30000,
+  ): Promise<Buffer> {
+    return this.#waitAndApprove(timeout, async () =>
+      interaction.approveTransaction(),
+    );
+  }
+
+  async waitForSigningApduAndApproveSigning(
+    interaction: DeviceInteraction,
+    timeout = 30000,
+  ): Promise<Buffer> {
+    return this.#waitAndApprove(timeout, async () =>
+      interaction.approveSigning(),
+    );
+  }
+
+  async waitForSigningApduAndApproveBlindSigning(
+    interaction: DeviceInteraction,
+    timeout = 30000,
+    scrollCount?: number,
+  ): Promise<Buffer> {
+    const apdu = await this.waitForSigningApdu(timeout);
+    await this.waitForSigningReady(timeout);
+    await interaction.approveBlindSigning(scrollCount);
+    return apdu;
+  }
+
+  async waitForSigningReady(timeout = 30000): Promise<void> {
+    return this.#waitForEvent<void>(
+      this.#signingReadyEmitter,
+      'signing-ready',
+      timeout,
+      'signing ready',
+    );
   }
 
   getClient(): SpeculosClient {
@@ -99,6 +201,8 @@ export class ApduBridge {
   #createConnectionState(): WsConnectionState {
     return {
       framingSession: null,
+      signTxTotalDataLen: null,
+      signTxDataSent: 0,
     };
   }
 
@@ -109,6 +213,36 @@ export class ApduBridge {
       this.#connectionState.set(ws, state);
     }
     return state;
+  }
+
+  async #waitForEvent<TResult>(
+    emitter: EventEmitter,
+    event: string,
+    timeout: number,
+    label: string,
+  ): Promise<TResult> {
+    let timer: ReturnType<typeof setTimeout>;
+    return new Promise((resolve, reject) => {
+      const handler = (value: TResult): void => {
+        clearTimeout(timer);
+        resolve(value);
+      };
+      timer = setTimeout(() => {
+        emitter.removeListener(event, handler);
+        reject(new Error(`Timeout waiting for ${label}`));
+      }, timeout);
+      emitter.once(event, handler);
+    });
+  }
+
+  async #waitAndApprove(
+    timeout: number,
+    approve: () => Promise<void>,
+  ): Promise<Buffer> {
+    const apdu = await this.waitForSigningApdu(timeout);
+    await delay(SIGNING_APPROVAL_DELAY_MS);
+    await approve();
+    return apdu;
   }
 
   #send(ws: WsWebSocket, payload: Record<string, unknown>): void {
@@ -222,26 +356,135 @@ export class ApduBridge {
       return;
     }
 
-    let response = await this.#client.exchange(apdu);
-    response = this.#applyInjectedError(apdu, response);
-    response = this.#forceBlindSigningFlag(apdu, response);
+    const isSignTx = apdu[0] === LEDGER_CLA && apdu[1] === INS_SIGN_TRANSACTION;
+    const isSigningIns =
+      apdu[0] === LEDGER_CLA && SIGNING_INS.has(apdu[1] ?? -1);
+    const isSignTxFirst = isSignTx && apdu[2] === P1_FIRST_CHUNK;
+    const isSignTxContinuation = isSignTx && apdu[2] === P1_CONTINUATION_CHUNK;
+    const dataLen =
+      apdu.length > APDU_HEADER_LENGTH ? apdu.length - APDU_HEADER_LENGTH : 0;
 
-    const responseFrames = encodeLedgerHidResponse(
-      state.framingSession,
-      response,
-    );
+    this.#updateSignTxProgress(state, apdu, {
+      isSignTxFirst,
+      isSignTxContinuation,
+      dataLen,
+    });
 
-    for (const responseFrame of responseFrames) {
-      this.#send(ws, {
-        type: 'HID_RECV',
-        id: message.id,
-        data: Array.from(responseFrame),
-      });
+    const isSigningFirstChunk = isSigningIns && apdu[2] === P1_FIRST_CHUNK;
+    const isOtherSigning = isSigningIns && apdu[1] !== INS_SIGN_TRANSACTION;
+
+    // Emitted before taking the mutex so waiters see queued APDUs too.
+    if (isSigningFirstChunk || isOtherSigning) {
+      this.#emitter.emit('signing-apdu', apdu);
     }
 
-    this.#send(ws, { type: 'HID_EXCHANGE_COMPLETE', id: message.id });
+    const isLastSignTxChunk =
+      isSignTxContinuation &&
+      state.signTxTotalDataLen !== null &&
+      state.signTxDataSent >= state.signTxTotalDataLen;
+    const isSingleChunkSignTx =
+      isSignTxFirst &&
+      state.signTxTotalDataLen !== null &&
+      state.signTxDataSent >= state.signTxTotalDataLen;
+    const shouldStartSigningTimer =
+      isSigningIns && (!isSignTx || isLastSignTxChunk || isSingleChunkSignTx);
 
-    state.framingSession = null;
+    const signingLock = isSigningIns
+      ? await this.#signingMutex.acquire()
+      : null;
+    const wasQueuedSigning = signingLock?.wasQueued ?? false;
+
+    let signingReadyFired = false;
+    const signingReadyTimer =
+      shouldStartSigningTimer && !wasQueuedSigning
+        ? setTimeout(() => {
+            signingReadyFired = true;
+            this.#signingReadyEmitter.emit('signing-ready');
+          }, SIGNING_READY_DELAY_MS)
+        : null;
+    const shouldEmitSigningReadyOnLastChunk =
+      (isLastSignTxChunk || isSingleChunkSignTx) && !signingReadyFired;
+
+    let response: Buffer;
+
+    try {
+      response = await this.#client.exchange(apdu);
+
+      if (signingReadyTimer) {
+        clearTimeout(signingReadyTimer);
+      }
+
+      if (shouldEmitSigningReadyOnLastChunk && !signingReadyFired) {
+        signingReadyFired = true;
+        this.#signingReadyEmitter.emit('signing-ready');
+      }
+
+      const isLastChunkWithAck =
+        (isSignTxContinuation || isSingleChunkSignTx) &&
+        state.signTxTotalDataLen !== null &&
+        state.signTxDataSent >= state.signTxTotalDataLen &&
+        response.length === 2 &&
+        response[0] === STATUS_WORD_OK_SW1 &&
+        response[1] === STATUS_WORD_OK_SW2;
+
+      if (isLastChunkWithAck) {
+        const readyTimer = setTimeout(() => {
+          signingReadyFired = true;
+          this.#signingReadyEmitter.emit('signing-ready');
+        }, SIGNING_READY_DELAY_MS);
+        response = await this.#client.exchange(EMPTY_SIGN_TX_CONTINUATION_APDU);
+        clearTimeout(readyTimer);
+        state.signTxTotalDataLen = null;
+        state.signTxDataSent = 0;
+      } else if (!isSignTx || (isSingleChunkSignTx && response.length > 2)) {
+        state.signTxTotalDataLen = null;
+        state.signTxDataSent = 0;
+      }
+
+      response = this.#applyInjectedError(apdu, response);
+      response = this.#forceBlindSigningFlag(apdu, response);
+
+      const responseFrames = encodeLedgerHidResponse(
+        state.framingSession,
+        response,
+      );
+
+      for (const responseFrame of responseFrames) {
+        this.#send(ws, {
+          type: 'HID_RECV',
+          id: message.id,
+          data: Array.from(responseFrame),
+        });
+      }
+
+      this.#send(ws, { type: 'HID_EXCHANGE_COMPLETE', id: message.id });
+
+      state.framingSession = null;
+    } finally {
+      signingLock?.release();
+    }
+  }
+
+  #updateSignTxProgress(
+    state: WsConnectionState,
+    apdu: Buffer,
+    flags: {
+      isSignTxFirst: boolean;
+      isSignTxContinuation: boolean;
+      dataLen: number;
+    },
+  ): void {
+    if (flags.isSignTxFirst && apdu.length > APDU_HEADER_LENGTH) {
+      const totalPayloadLen = this.parseTxPayloadLength(
+        apdu.subarray(APDU_HEADER_LENGTH),
+      );
+      if (totalPayloadLen !== null) {
+        state.signTxTotalDataLen = totalPayloadLen;
+        state.signTxDataSent = flags.dataLen;
+      }
+    } else if (flags.isSignTxContinuation) {
+      state.signTxDataSent += flags.dataLen;
+    }
   }
 
   #applyInjectedError(apdu: Buffer, response: Buffer): Buffer {
@@ -301,5 +544,69 @@ export class ApduBridge {
 
   getPort(): number {
     return this.#port;
+  }
+
+  /**
+   * Parse the total payload length from the first sign-transaction chunk.
+   * The RLP starts right after the derivation path.
+   *
+   * @param firstChunkData - Payload bytes from the first chunk.
+   * @returns The total payload length, or null if parsing fails.
+   */
+  parseTxPayloadLength(firstChunkData: Buffer): number | null {
+    if (firstChunkData.length < MIN_SIGN_TX_FIRST_CHUNK_DATA_LENGTH) {
+      return null;
+    }
+    try {
+      const pathCount = firstChunkData[0] ?? 0;
+      const pathBytes = pathCount * 4;
+      const txStart = 1 + pathBytes;
+      if (txStart >= firstChunkData.length) {
+        return null;
+      }
+      const txData = firstChunkData.subarray(txStart);
+      if (txData.length === 0) {
+        return null;
+      }
+      const rlpResult = this.decodeRlpLength(txData, 0);
+      if (!rlpResult) {
+        return null;
+      }
+      return pathBytes + 1 + rlpResult.headerSize + rlpResult.length;
+    } catch {
+      return null;
+    }
+  }
+
+  decodeRlpLength(data: Buffer, offset: number): RlpDecodeResult | null {
+    if (offset >= data.length) {
+      return null;
+    }
+    const prefix = data[offset];
+    if (prefix === undefined) {
+      return null;
+    }
+    if (prefix <= 0x7f) {
+      return { headerSize: 0, length: 1 };
+    }
+    if (prefix <= 0xb7) {
+      return { headerSize: 1, length: prefix - 0x80 };
+    }
+    if (prefix > 0xbf && prefix <= 0xf7) {
+      return { headerSize: 1, length: prefix - 0xc0 };
+    }
+
+    // Long string (0xb8–0xbf) or long list (0xf8+): the low bits give the
+    // length-of-length byte count.
+    const lenOfLen = prefix - (prefix <= 0xbf ? 0xb7 : 0xf7);
+    if (offset + 1 + lenOfLen > data.length) {
+      return null;
+    }
+    let length = 0;
+    for (let byteIdx = 0; byteIdx < lenOfLen; byteIdx++) {
+      // eslint-disable-next-line no-bitwise
+      length = (length << 8) | (data[offset + 1 + byteIdx] ?? 0);
+    }
+    return { headerSize: 1 + lenOfLen, length };
   }
 }

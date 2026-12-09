@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add `ApduBridge` RLP transaction payload length parsing, per-connection multi-chunk signing progress tracking, signing mutex serialization, and signing-approval waiter helpers ([#741](https://github.com/MetaMask/accounts/pull/741))
 - Add `ApduBridge` WebSocket server, HID APDU relay, error-response injection, and blind-signing flag patching ([#740](https://github.com/MetaMask/accounts/pull/740))
 - Add `SpeculosClient` HTTP REST endpoints (buttons, touch gestures, screenshots, events, automation, app config) and `NanoInteraction` / `TouchInteraction` device automation ([#739](https://github.com/MetaMask/accounts/pull/739))
 - Add `SpeculosClient` TCP APDU socket transport with connect timeouts, serialized exchange mutex, stale-response recovery, and retry helpers ([#738](https://github.com/MetaMask/accounts/pull/738))
