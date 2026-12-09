@@ -117,3 +117,12 @@ export {
   isFfmpegAvailable,
   FfmpegUnavailableError,
 } from './qr/render/y4m';
+
+export {
+  QrEmulator,
+  type QrEmulatorOptions,
+  type QrKeyringBridge,
+  type QrScanRequest,
+  type QrSignatureRequest,
+  QrScanRequestType,
+} from './qr/emulator';
