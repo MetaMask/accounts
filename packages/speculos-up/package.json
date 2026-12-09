@@ -19,7 +19,9 @@
     "url": "https://github.com/MetaMask/accounts.git"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "bundled/*.tar.gz",
+    "bundled/checksums.json"
   ],
   "sideEffects": false,
   "main": "./dist/index.cjs",
