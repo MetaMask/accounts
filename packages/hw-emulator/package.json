@@ -1,0 +1,91 @@
+{
+  "name": "@metamask/hw-emulator",
+  "version": "0.2.0",
+  "description": "Hardware wallet emulator lifecycle, transport, BLE bridge, and device interaction for E2E testing",
+  "keywords": [
+    "ble",
+    "bluetooth",
+    "e2e",
+    "emulator",
+    "hardware-wallet",
+    "ledger",
+    "metamask",
+    "testing",
+    "trezor"
+  ],
+  "homepage": "https://github.com/MetaMask/accounts/tree/main/packages/hw-emulator#readme",
+  "bugs": {
+    "url": "https://github.com/MetaMask/accounts/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MetaMask/accounts.git"
+  },
+  "files": [
+    "dist/"
+  ],
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "ts-bridge --project tsconfig.build.json --verbose --clean --no-references",
+    "build:all": "ts-bridge --project tsconfig.build.json --verbose --clean",
+    "build:clean": "yarn build --clean",
+    "build:docs": "typedoc",
+    "changelog:update": "../../scripts/update-changelog.sh @metamask/hw-emulator",
+    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/hw-emulator",
+    "publish:preview": "yarn npm publish --tag preview",
+    "since-latest-release": "../../scripts/since-latest-release.sh",
+    "test": "yarn test:source && yarn test:types",
+    "test:clean": "jest --clearCache",
+    "test:source": "jest --reporters=jest-silent-reporter",
+    "test:types": "../../scripts/tsd-test.sh ./src",
+    "test:verbose": "jest --verbose",
+    "test:watch": "jest --watch",
+    "test:python": "cd tests/python && python -m pytest -v"
+  },
+  "devDependencies": {
+    "@lavamoat/allow-scripts": "^5.1.1",
+    "@lavamoat/preinstall-always-fail": "^3.0.2",
+    "@metamask/auto-changelog": "^7.1.0",
+    "@ts-bridge/cli": "^0.6.4",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.11",
+    "deepmerge": "^4.3.1",
+    "depcheck": "^1.4.7",
+    "jest": "^30.5.2",
+    "jest-it-up": "^5.0.1",
+    "rimraf": "^6.1.4",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "tsd": "^0.33.0",
+    "typedoc": "^0.28.20",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "lavamoat": {
+    "allowScripts": {
+      "@lavamoat/preinstall-always-fail": false
+    }
+  }
+}

@@ -27,6 +27,7 @@ This repository contains the following packages [^fn1]:
 - [`@metamask/eth-simple-keyring`](packages/keyring-eth-simple)
 - [`@metamask/eth-snap-keyring`](packages/keyring-snap-bridge)
 - [`@metamask/eth-trezor-keyring`](packages/keyring-eth-trezor)
+- [`@metamask/hw-emulator`](packages/hw-emulator)
 - [`@metamask/hw-wallet-sdk`](packages/hw-wallet-sdk)
 - [`@metamask/key-derivation-purposes`](packages/key-derivation-purposes)
 - [`@metamask/keyring-api`](packages/keyring-api)
@@ -50,6 +51,7 @@ Or, in graph form [^fn1]:
 graph LR;
 linkStyle default opacity:0.5
   account_api(["@metamask/account-api"]);
+  hw_emulator(["@metamask/hw-emulator"]);
   hw_wallet_sdk(["@metamask/hw-wallet-sdk"]);
   key_derivation_purposes(["@metamask/key-derivation-purposes"]);
   keyring_api(["@metamask/keyring-api"]);
