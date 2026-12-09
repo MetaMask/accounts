@@ -2,6 +2,8 @@ import type { SpeculosOptions } from './ledger/speculos';
 import { Speculos } from './ledger/speculos';
 import type { QrEmulatorOptions } from './qr/emulator';
 import { QrEmulator } from './qr/emulator';
+import type { TrezorEmulatorOptions } from './trezor/trezor-emulator';
+import { TrezorEmulator } from './trezor/trezor-emulator';
 import { EmulatorType } from './types';
 import type {
   EmulatorType as EmulatorTypeValue,
@@ -25,6 +27,10 @@ export function createEmulator(
   options?: QrEmulatorOptions,
 ): HardwareWalletEmulator;
 export function createEmulator(
+  type: typeof EmulatorType.Trezor,
+  options?: TrezorEmulatorOptions,
+): HardwareWalletEmulator;
+export function createEmulator(
   type: EmulatorTypeValue,
   options?: Record<string, unknown>,
 ): HardwareWalletEmulator;
@@ -37,6 +43,8 @@ export function createEmulator(
       return new Speculos(options as SpeculosOptions);
     case EmulatorType.Qr:
       return new QrEmulator(options as QrEmulatorOptions);
+    case EmulatorType.Trezor:
+      return new TrezorEmulator(options as TrezorEmulatorOptions);
     default:
       throw new Error(`Unknown emulator type: ${String(type)}`);
   }
