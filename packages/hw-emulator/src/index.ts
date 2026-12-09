@@ -110,3 +110,10 @@ export {
 
 export { renderQrPng } from './qr/render/png';
 export { decodeQrImage, decodeQrScreenshots } from './qr/decode/screenshots';
+
+export {
+  renderUrToY4m,
+  ensureFfmpegAvailable,
+  isFfmpegAvailable,
+  FfmpegUnavailableError,
+} from './qr/render/y4m';
