@@ -1,7 +1,14 @@
 // eslint-disable-next-line import-x/no-nodejs-modules
 import type { Dir } from 'node:fs';
 // eslint-disable-next-line import-x/no-nodejs-modules
-import { copyFile, mkdir, opendir, symlink, unlink } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  opendir,
+  rm,
+  symlink,
+  unlink,
+} from 'node:fs/promises';
 // eslint-disable-next-line import-x/no-nodejs-modules
 import { basename, dirname, join, relative } from 'node:path';
 
@@ -11,19 +18,40 @@ import { Platform } from './types';
 import {
   computeFileSha256,
   getBinaryPath,
+  getBundledArchivePath,
   getDefaultCacheDir,
   getRequiredChecksum,
   getVersion,
   isCodedError,
   isInstalled,
+  isPathWithin,
   noop,
   normalizeSystemArchitecture,
+  RM_OPTIONS,
   say,
   SPECULOS_VERSION,
 } from './utils';
 
 export { Architecture, Platform, type SpeculosupOptions } from './types';
 export { SPECULOS_VERSION } from './utils';
+
+let cachedPackageDir: string | undefined;
+
+// `../package.json` keeps the same name in both the CJS and ESM builds, so
+// this resolves in either artifact.
+function resolvePackageDir(): string | undefined {
+  if (cachedPackageDir) {
+    return cachedPackageDir;
+  }
+  try {
+    // eslint-disable-next-line no-restricted-globals
+    const manifestPath = require.resolve('../package.json');
+    cachedPackageDir = dirname(manifestPath);
+    return cachedPackageDir;
+  } catch {
+    return undefined;
+  }
+}
 
 function getChecksumsPath(packageDir: string): string {
   return join(packageDir, 'bundled', 'checksums.json');
@@ -177,4 +205,89 @@ export async function installBinaries(
     }
     say(`installed - ${getVersion(installPath)}`);
   }
+}
+
+/**
+ * Verify and install the bundled Speculos binary (hardcoded version).
+ *
+ * Binaries land in the directory checked by `getSpeculosBinaryPath()` and are
+ * symlinked into `node_modules/.bin`. Fails closed if the bundled archive is
+ * missing or does not match `bundled/checksums.json`.
+ *
+ * @param options - Installation options.
+ * @returns The path to the installed speculos binary.
+ */
+export async function install(
+  options: SpeculosupOptions = {},
+): Promise<string> {
+  const { platform, arch: targetArch } = resolveOptions(options);
+
+  say(
+    `installing bundled speculos v${SPECULOS_VERSION} for ${String(platform)} ${targetArch}`,
+  );
+
+  const installDir = getInstallDir(options);
+  const binDir = join(
+    // eslint-disable-next-line no-restricted-globals
+    process.cwd(),
+    'node_modules',
+    '.bin',
+  );
+
+  const packageDir = resolvePackageDir();
+  if (!packageDir) {
+    throw new Error(
+      'Unable to resolve the speculos-up package directory; cannot locate bundled archive or checksums.',
+    );
+  }
+
+  const bundledArchive = getBundledArchivePath(
+    SPECULOS_VERSION,
+    platform,
+    targetArch,
+    packageDir,
+  );
+  if (!bundledArchive) {
+    throw new Error(
+      `No bundled Speculos archive found for v${SPECULOS_VERSION} (${String(platform)} ${targetArch}).`,
+    );
+  }
+
+  const checksumValid = await verifyBundledChecksum(bundledArchive, packageDir);
+  if (!checksumValid) {
+    throw new Error(
+      `Checksum verification failed for bundled archive "${basename(bundledArchive)}".`,
+    );
+  }
+
+  const extractedBinaries = await checkAndExtractLocalBinaries(
+    bundledArchive,
+    installDir,
+  );
+
+  await installBinaries(extractedBinaries, binDir, installDir);
+
+  say('done!');
+
+  return getBinaryPath(installDir);
+}
+
+/**
+ * Remove a cached speculos installation. Only the default cache directory or a
+ * path inside it is deletable; anything else throws.
+ *
+ * @param options - Installation options.
+ */
+export async function cleanCache(
+  options: SpeculosupOptions = {},
+): Promise<void> {
+  const cacheRoot = getDefaultCacheDir();
+  const cacheDir = options.cacheDir ?? cacheRoot;
+  if (!isPathWithin(cacheRoot, cacheDir)) {
+    throw new Error(
+      `Refusing to delete "${cacheDir}" because it is outside the speculos-up cache root "${cacheRoot}".`,
+    );
+  }
+  await rm(cacheDir, RM_OPTIONS);
+  say('cache cleaned');
 }

@@ -3,19 +3,27 @@ import {
   mkdir,
   opendir,
   readFile,
+  readdir,
   rm,
   stat,
   writeFile,
 } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 import {
   checkAndExtractLocalBinaries,
+  cleanCache,
+  getInstallDir,
+  getSpeculosBinaryPath,
+  install,
   installBinaries,
   verifyBundledChecksum,
 } from '.';
 import { createArchiveFixture, makeTempDir } from '../tests/helpers';
+import type { Platform } from './types';
 import { BINARY_NAME } from './utils';
+import * as utils from './utils';
 
 const ARCHIVE_NAME = 'speculos-v0.27.8-linux-amd64.tar.gz';
 
@@ -211,6 +219,155 @@ describe('index security paths', () => {
       );
       // The installed entry must point at the file in `sourceDir`.
       expect(await readFile(installedPath, 'utf8')).toBe(payload);
+    });
+  });
+
+  describe('install', () => {
+    it('installs from a warm cache after verifying the bundled archive checksum', async () => {
+      const cacheDir = await makeTempDir('install-cache-dir');
+      const cwdDir = await makeTempDir('install-cwd');
+      const installDir = getInstallDir({ cacheDir });
+      await mkdir(installDir, { recursive: true });
+      await writeFile(
+        join(installDir, BINARY_NAME),
+        '#!/bin/sh\necho "speculos 0.27.8"\n',
+        { mode: 0o755 },
+      );
+
+      const cwdSpy = jest.spyOn(process, 'cwd').mockReturnValue(cwdDir);
+      try {
+        const binaryPath = await install({ cacheDir });
+        expect(binaryPath).toBe(join(installDir, BINARY_NAME));
+        expect(getSpeculosBinaryPath({ cacheDir })).toBe(
+          join(installDir, BINARY_NAME),
+        );
+
+        const installed = await readdir(join(cwdDir, 'node_modules', '.bin'));
+        expect(installed).toContain(BINARY_NAME);
+      } finally {
+        cwdSpy.mockRestore();
+        await rm(cacheDir, { recursive: true, force: true });
+        await rm(cwdDir, { recursive: true, force: true });
+      }
+    }, 15000);
+
+    it('throws when no bundled archive exists for the requested platform', async () => {
+      await expect(
+        install({
+          platform: 'darwin' as Platform,
+          cacheDir: join(tempDir, 'missing-bundled-cache'),
+        }),
+      ).rejects.toThrow(/No bundled Speculos archive found/u);
+    });
+  });
+
+  describe('built artifact package directory resolution', () => {
+    const builtCjsPath = join(__dirname, '..', 'dist', 'index.cjs');
+
+    function isBuiltArtifactAvailable(): boolean {
+      try {
+        createRequire(__filename).resolve(builtCjsPath);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    const describeWhenBuilt = isBuiltArtifactAvailable()
+      ? describe
+      : describe.skip;
+
+    describeWhenBuilt('published CJS build', () => {
+      it('resolves the package directory from the CJS build', async () => {
+        const builtRequire = createRequire(__filename);
+        const artifact: typeof import('.') = builtRequire(builtCjsPath);
+
+        // Reaching the missing-archive error proves resolvePackageDir()
+        // succeeded from dist/index.cjs instead of failing on package lookup.
+        await expect(
+          artifact.install({
+            platform: 'darwin' as Platform,
+            cacheDir: join(tempDir, 'built-cjs-cache'),
+          }),
+        ).rejects.toThrow(/No bundled Speculos archive found/u);
+      }, 15000);
+    });
+  });
+
+  describe('cleanCache', () => {
+    it('deletes the default cache directory', async () => {
+      const cacheRoot = await makeTempDir('clean-root');
+      const speculosRoot = join(cacheRoot, 'metamask', 'speculos-up');
+      await mkdir(speculosRoot, { recursive: true });
+      const utilsSpy = jest
+        .spyOn(utils, 'getDefaultCacheDir')
+        .mockReturnValue(speculosRoot);
+
+      try {
+        await cleanCache();
+        await expect(stat(speculosRoot)).rejects.toThrow(/ENOENT/u);
+      } finally {
+        utilsSpy.mockRestore();
+        await rm(cacheRoot, { recursive: true, force: true });
+      }
+    });
+
+    it('deletes a cache directory inside the cache root', async () => {
+      const cacheRoot = await makeTempDir('clean-inside-root');
+      const speculosRoot = join(cacheRoot, 'metamask', 'speculos-up');
+      const target = join(speculosRoot, 'some-hash');
+      await mkdir(target, { recursive: true });
+      await writeFile(join(target, 'speculos'), 'payload');
+      const utilsSpy = jest
+        .spyOn(utils, 'getDefaultCacheDir')
+        .mockReturnValue(speculosRoot);
+
+      try {
+        await cleanCache({ cacheDir: target });
+        await expect(stat(target)).rejects.toThrow(/ENOENT/u);
+      } finally {
+        utilsSpy.mockRestore();
+        await rm(cacheRoot, { recursive: true, force: true });
+      }
+    });
+
+    it('refuses to delete a directory outside the cache root', async () => {
+      const cacheRoot = await makeTempDir('clean-outside-root');
+      const speculosRoot = join(cacheRoot, 'metamask', 'speculos-up');
+      const victim = join(cacheRoot, 'important-data');
+      await mkdir(victim, { recursive: true });
+      await writeFile(join(victim, 'do-not-delete.txt'), 'important');
+      const utilsSpy = jest
+        .spyOn(utils, 'getDefaultCacheDir')
+        .mockReturnValue(speculosRoot);
+
+      try {
+        await expect(cleanCache({ cacheDir: victim })).rejects.toThrow(
+          /outside the speculos-up cache root/u,
+        );
+        // The directory must still exist.
+        expect(await stat(join(victim, 'do-not-delete.txt'))).toBeDefined();
+      } finally {
+        utilsSpy.mockRestore();
+        await rm(cacheRoot, { recursive: true, force: true });
+      }
+    });
+
+    it('refuses to delete a directory reached via traversal outside the cache root', async () => {
+      const cacheRoot = await makeTempDir('clean-traversal-root');
+      const speculosRoot = join(cacheRoot, 'metamask', 'speculos-up');
+      const utilsSpy = jest
+        .spyOn(utils, 'getDefaultCacheDir')
+        .mockReturnValue(speculosRoot);
+
+      try {
+        await expect(
+          cleanCache({ cacheDir: join(speculosRoot, '..', '..', 'elsewhere') }),
+        ).rejects.toThrow(/outside the speculos-up cache root/u);
+      } finally {
+        utilsSpy.mockRestore();
+        await rm(cacheRoot, { recursive: true, force: true });
+      }
     });
   });
 });
