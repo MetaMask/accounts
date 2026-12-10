@@ -16,6 +16,8 @@ import {
   TrxEoaAccountStruct,
   XlmAccountType,
   XlmAccountStruct,
+  XrpAccountType,
+  XrpAccountStruct,
   isEvmAccountType,
 } from '@metamask/keyring-api';
 import { assert, omit } from '@metamask/superstruct';
@@ -77,6 +79,10 @@ export function assertKeyringAccount<
     }
     case XlmAccountType.Account: {
       assert(account, XlmAccountStruct);
+      return account;
+    }
+    case XrpAccountType.Account: {
+      assert(account, XrpAccountStruct);
       return account;
     }
     case AnyAccountType.Account: {

@@ -3,6 +3,17 @@
  * https://jestjs.io/docs/configuration
  */
 
+const ESM_DEPENDENCIES_TO_TRANSPILE = [
+  '@metamask/byte-utils',
+  '@metamask/cryptography',
+  '@metamask/error-utils',
+  '@metamask/eth-sig-util',
+  '@metamask/key-tree',
+  '@metamask/node-utils',
+  '@metamask/type-utils',
+  '@metamask/utils',
+];
+
 /** @type {import('@jest/types').Config.InitialOptions} */
 module.exports = {
   transform: {
@@ -24,6 +35,9 @@ module.exports = {
         },
       },
     ],
+    // Transpile the ESM-only `@metamask/*` dependencies so Jest's CommonJS
+    // runtime can load them.
+    '^.+\\.js$': require.resolve('./jest.esm-transform.cjs'),
   },
   // All imported modules in your tests should be mocked automatically
   // automock: false,
@@ -109,10 +123,10 @@ module.exports = {
   moduleNameMapper: {
     // Resolve .js imports to their source .ts counterparts for Jest module resolution
     '^(\\.{1,2}/.*)\\.js$': '$1',
-    // Listed before the `@metamask/*` wildcard so the AES-GCM subpath is not
-    // rewritten to a workspace source directory.
-    '^@metamask/cryptography/aes-gcm$':
-      '<rootDir>/../../node_modules/@metamask/cryptography/dist/aes-gcm.js',
+    // Listed before the `@metamask/*` wildcard so the cryptography subpaths are
+    // not rewritten to a workspace source directory.
+    '^@metamask/cryptography/(.+)$':
+      '<rootDir>/../../node_modules/@metamask/cryptography/dist/$1.js',
     '^@metamask/(.+)/v2$': [
       '<rootDir>/../$1/src/v2',
       // Workspace packages whose dir name differs from the package name are
@@ -232,11 +246,10 @@ module.exports = {
   // Setting this value to "fake" allows the use of fake timers for functions such as "setTimeout"
   // timers: "real",
 
-  // A map from regular expressions to paths to transformers
-  // transform: undefined,
-
   // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation
-  // transformIgnorePatterns: undefined
+  transformIgnorePatterns: [
+    `/node_modules/(?!(${ESM_DEPENDENCIES_TO_TRANSPILE.join('|')})/)`,
+  ],
 
   // An array of regexp pattern strings that are matched against all modules before the module loader will automatically return a mock for them
   // unmockedModulePathPatterns: undefined,

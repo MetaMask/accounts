@@ -4,6 +4,7 @@ export * from './ledger-iframe-bridge.js';
 export * from './ledger-mobile-bridge.js';
 export * from './dmk/ledger-dmk-bridge.js';
 export * from './dmk/ledger-dmk-transport-middleware.js';
+export * from './dmk/default-context-module.js';
 export type * from './ledger-bridge.js';
 export * from './ledger-transport-middleware.js';
 export type * from './type.js';

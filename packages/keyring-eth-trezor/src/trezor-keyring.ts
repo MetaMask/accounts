@@ -14,7 +14,6 @@ import {
   Hex,
   remove0x,
 } from '@metamask/utils';
-import { transformTypedData } from '@trezor/connect-plugin-ethereum';
 import type {
   EthereumTransactionEIP1559,
   EthereumSignedTx,
@@ -23,6 +22,7 @@ import type {
 import type OldEthJsTransaction from 'ethereumjs-tx';
 import HDKey from 'hdkey';
 
+import { transformTypedData } from './transform-typed-data.js';
 import { createErrorFromTrezorResponse } from './trezor-bridge-error.js';
 import { TrezorBridge } from './trezor-bridge.js';
 import { handleTrezorTransportError } from './trezor-error-handler.js';
@@ -478,10 +478,13 @@ export class TrezorKeyring implements Keyring {
   ): Promise<string> {
     const { version } = options ?? { version: SignTypedDataVersion.V4 };
 
-    const dataWithHashes = transformTypedData(
-      data,
-      version === SignTypedDataVersion.V4,
-    );
+    if (version !== SignTypedDataVersion.V4) {
+      throw new Error(
+        'Trezor: Only version 4 of typed data signing is supported',
+      );
+    }
+
+    const dataWithHashes = transformTypedData(data);
 
     try {
       // set default values for signTypedData
@@ -506,7 +509,10 @@ export class TrezorKeyring implements Keyring {
         data: {
           types: { ...types, EIP712Domain: types.EIP712Domain ?? [] },
           message,
-          domain,
+          // eth-sig-util types `domain.salt` as a `Uint8Array` view, while
+          // Trezor expects a raw `ArrayBuffer`; the value passes through
+          // unchanged.
+          domain: domain as { salt?: string | ArrayBuffer },
           primaryType,
         },
         metamask_v4_compat: true,

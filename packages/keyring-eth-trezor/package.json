@@ -1,6 +1,6 @@
 {
   "name": "@metamask/eth-trezor-keyring",
-  "version": "11.0.1",
+  "version": "11.0.2",
   "description": "A MetaMask compatible keyring, for trezor hardware wallets",
   "keywords": [
     "ethereum",
@@ -56,21 +56,20 @@
   "dependencies": {
     "@ethereumjs/tx": "^5.4.0",
     "@ethereumjs/util": "^9.1.0",
-    "@metamask/eth-sig-util": "^9.0.0",
+    "@metamask/eth-sig-util": "^10.0.0",
     "@metamask/hw-wallet-sdk": "^1.0.0",
     "@metamask/keyring-api": "^24.3.0",
-    "@metamask/keyring-sdk": "^4.2.0",
+    "@metamask/keyring-sdk": "^4.3.0",
     "@metamask/keyring-utils": "^5.0.0",
     "@metamask/utils": "^11.11.0",
-    "@trezor/connect-plugin-ethereum": "^9.0.5",
     "@trezor/connect-web": "^9.6.0",
     "hdkey": "^2.1.0",
     "tslib": "^2.6.2"
   },
   "devDependencies": {
     "@ethereumjs/common": "^4.4.0",
-    "@lavamoat/allow-scripts": "^3.2.1",
-    "@lavamoat/preinstall-always-fail": "^2.1.0",
+    "@lavamoat/allow-scripts": "^5.1.0",
+    "@lavamoat/preinstall-always-fail": "^3.0.1",
     "@metamask/account-api": "^2.2.0",
     "@metamask/auto-changelog": "^6.1.0",
     "@types/ethereumjs-tx": "^1.0.1",

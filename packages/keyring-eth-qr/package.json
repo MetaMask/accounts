@@ -1,6 +1,6 @@
 {
   "name": "@metamask/eth-qr-keyring",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "A simple standard interface for a series of Ethereum private keys",
   "keywords": [
     "ethereum",
@@ -60,9 +60,9 @@
     "@ethereumjs/tx": "^5.4.0",
     "@ethereumjs/util": "^9.1.0",
     "@keystonehq/bc-ur-registry-eth": "^0.19.1",
-    "@metamask/eth-sig-util": "^9.0.0",
+    "@metamask/eth-sig-util": "^10.0.0",
     "@metamask/keyring-api": "^24.3.0",
-    "@metamask/keyring-sdk": "^4.2.0",
+    "@metamask/keyring-sdk": "^4.3.0",
     "@metamask/keyring-utils": "^5.0.0",
     "@metamask/utils": "^11.11.0",
     "async-mutex": "^0.5.0",
@@ -72,8 +72,8 @@
   "devDependencies": {
     "@ethereumjs/common": "^4.4.0",
     "@keystonehq/metamask-airgapped-keyring": "^0.15.2",
-    "@lavamoat/allow-scripts": "^3.2.1",
-    "@lavamoat/preinstall-always-fail": "^2.1.0",
+    "@lavamoat/allow-scripts": "^5.1.0",
+    "@lavamoat/preinstall-always-fail": "^3.0.1",
     "@metamask/account-api": "^2.2.0",
     "@metamask/auto-changelog": "^6.1.0",
     "@types/hdkey": "^2.0.1",
