@@ -1,6 +1,6 @@
 {
   "name": "@metamask/keyring-sdk",
-  "version": "4.3.0",
+  "version": "4.3.1",
   "description": "MetaMask Keyring SDK",
   "keywords": [
     "keyring",
@@ -67,9 +67,9 @@
   "dependencies": {
     "@ethereumjs/common": "^10.1.3",
     "@ethereumjs/tx": "^10.1.3",
-    "@metamask/eth-sig-util": "^10.0.0",
+    "@metamask/eth-sig-util": "^11.0.0",
     "@metamask/key-derivation-purposes": "^0.1.0",
-    "@metamask/keyring-api": "^24.3.0",
+    "@metamask/keyring-api": "^24.4.0",
     "@metamask/keyring-utils": "^5.0.0",
     "@metamask/scure-bip39": "^2.1.1",
     "@metamask/superstruct": "^3.4.1",

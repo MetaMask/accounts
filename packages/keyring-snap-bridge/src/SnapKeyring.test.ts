@@ -35,6 +35,9 @@ import {
   XlmScope,
   XlmMethod,
   XlmAccountType,
+  XrpScope,
+  XrpMethod,
+  XrpAccountType,
   AccountCreationType,
 } from '@metamask/keyring-api';
 import { SnapManageAccountsMethod } from '@metamask/keyring-snap-sdk';
@@ -234,7 +237,17 @@ describe('SnapKeyring', () => {
     type: XlmAccountType.Account,
   };
 
+  const xrpAccount = {
+    id: '890ee179-5ab5-449d-9c25-34e12c1ada69',
+    address: 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh',
+    options: {},
+    methods: [...Object.values(XrpMethod)],
+    scopes: [XrpScope.Mainnet],
+    type: XrpAccountType.Account,
+  };
+
   // This is an example generic chain, its scope and address are bogus.
+
   const anyGenericAccount: KeyringAccount = {
     id: '6131c205-26b5-40a8-9626-4761423bb1d5',
     address: 'test-address-1234',
@@ -281,6 +294,7 @@ describe('SnapKeyring', () => {
     solDataAccount,
     trxEoaAccount,
     xlmAccount,
+    xrpAccount,
     anyGenericAccount,
   ] as const;
 
@@ -1246,6 +1260,7 @@ describe('SnapKeyring', () => {
           solDataAccount.address,
           trxEoaAccount.address,
           xlmAccount.address,
+          xrpAccount.address,
           anyGenericAccount.address,
         ]);
       });
@@ -1271,6 +1286,7 @@ describe('SnapKeyring', () => {
           solDataAccount.address,
           trxEoaAccount.address,
           xlmAccount.address,
+          xrpAccount.address,
           anyGenericAccount.address,
         ]);
       });
@@ -1488,6 +1504,7 @@ describe('SnapKeyring', () => {
         solDataAccount.address,
         trxEoaAccount.address,
         xlmAccount.address,
+        xrpAccount.address,
         anyGenericAccount.address,
       ]);
     });
@@ -1535,6 +1552,7 @@ describe('SnapKeyring', () => {
           [solDataAccount.id]: { account: solDataAccount, snapId },
           [trxEoaAccount.id]: { account: trxEoaAccount, snapId },
           [xlmAccount.id]: { account: xlmAccount, snapId },
+          [xrpAccount.id]: { account: xrpAccount, snapId },
           [anyGenericAccount.id]: { account: anyGenericAccount, snapId },
         },
       };
@@ -1615,6 +1633,7 @@ describe('SnapKeyring', () => {
       solDataAccount,
       trxEoaAccount,
       xlmAccount,
+      xrpAccount,
     ])('migrates accounts v1: %s', async (expectedAccount: KeyringAccount) => {
       // A v1 account has no scopes, so remove it.
       const state = {
@@ -1639,6 +1658,7 @@ describe('SnapKeyring', () => {
       solDataAccount,
       trxEoaAccount,
       xlmAccount,
+      xrpAccount,
       anyGenericAccount,
     ])(
       'migrates v2 accounts to v1 accounts is noop: %s',
@@ -2341,6 +2361,7 @@ describe('SnapKeyring', () => {
         accounts[9].address,
         accounts[10].address,
         accounts[11].address,
+        accounts[12].address,
       ]);
     });
 
@@ -2411,11 +2432,13 @@ describe('SnapKeyring', () => {
         accounts[9].address,
         accounts[10].address,
         accounts[11].address,
+        accounts[12].address,
       ]);
       expect(console.error).toHaveBeenCalledWith(
         `Account '${ethEoaAccount1.id}' may not have been removed from snap '${snapId}':`,
         'some error',
       );
+
       spy.mockRestore();
     });
   });

@@ -16,6 +16,9 @@ const ESM_DEPENDENCIES_TO_TRANSPILE = [
   '@metamask/node-utils',
   '@metamask/type-utils',
   '@metamask/utils',
+  '@noble/curves',
+  '@noble/hashes',
+  '@ethereumjs/util',
 ];
 
 module.exports = {
