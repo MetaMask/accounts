@@ -80,7 +80,7 @@
   "devDependencies": {
     "@lavamoat/allow-scripts": "^5.1.0",
     "@lavamoat/preinstall-always-fail": "^3.0.1",
-    "@metamask/account-api": "^2.2.0",
+    "@metamask/account-api": "^2.2.1",
     "@metamask/auto-changelog": "^6.1.0",
     "@metamask/bip39": "^4.0.0",
     "@metamask/old-hd-keyring": "npm:@metamask/eth-hd-keyring@^4.0.1",
