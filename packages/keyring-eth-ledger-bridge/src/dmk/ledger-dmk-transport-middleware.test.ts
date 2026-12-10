@@ -3,8 +3,8 @@ import type { DeviceManagementKit } from '@ledgerhq/device-management-kit';
 import { SignerEthBuilder } from '@ledgerhq/device-signer-kit-ethereum';
 import { of } from 'rxjs';
 
-import { createDefaultContextModule } from './default-context-module';
-import { LedgerDmkTransportMiddleware } from './ledger-dmk-transport-middleware';
+import { createDefaultContextModule } from './default-context-module.js';
+import { LedgerDmkTransportMiddleware } from './ledger-dmk-transport-middleware.js';
 
 jest.mock('./default-context-module');
 

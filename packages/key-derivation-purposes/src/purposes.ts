@@ -1,4 +1,4 @@
-import type { KeyDerivationPurpose } from './types';
+import type { KeyDerivationPurpose } from './types.js';
 
 /**
  * Registered purposes for domain-separated secret derivation.

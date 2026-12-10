@@ -1,4 +1,4 @@
-import { XrpAddressStruct } from './types';
+import { XrpAddressStruct } from './types.js';
 
 describe('types', () => {
   describe('XrpAddressStruct', () => {

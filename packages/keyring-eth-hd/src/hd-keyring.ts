@@ -20,7 +20,7 @@ import type {
 import { mnemonicToSeed } from '@metamask/key-tree';
 import type { Keyring } from '@metamask/keyring-utils';
 import { generateMnemonic, validateMnemonic } from '@metamask/scure-bip39';
-import { wordlist } from '@metamask/scure-bip39/dist/wordlists/english';
+import { wordlist } from '@metamask/scure-bip39/dist/wordlists/english.js';
 import {
   add0x,
   assert,
@@ -603,7 +603,9 @@ export class HdKeyring implements Keyring {
     this.mnemonic = mnemonicAsUint8Array;
 
     this.seed = await mnemonicToSeed(
-      this.mnemonic,
+      // The mnemonic is always a fresh ArrayBuffer-backed array produced by
+      // `#mnemonicToUint8Array`, but its type is the wider `Uint8Array`.
+      this.mnemonic as Uint8Array<ArrayBuffer>,
       '', // No passphrase
     );
     this.hdWallet = HDKey.fromMasterSeed(this.seed);

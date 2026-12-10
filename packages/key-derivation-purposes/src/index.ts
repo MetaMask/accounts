@@ -1,2 +1,2 @@
-export * from './purposes';
-export type { KeyDerivationPurpose } from './types';
+export * from './purposes.js';
+export type { KeyDerivationPurpose } from './types.js';

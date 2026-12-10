@@ -2,7 +2,7 @@ import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
 import { SignTypedDataVersion, TypedDataUtils } from '@metamask/eth-sig-util';
 import { bytesToHex, remove0x } from '@metamask/utils';
 
-import { withDerivedEip712Domain } from './eip712';
+import { withDerivedEip712Domain } from './eip712.js';
 
 type TestTypedMessage = TypedMessage<MessageTypes>;
 

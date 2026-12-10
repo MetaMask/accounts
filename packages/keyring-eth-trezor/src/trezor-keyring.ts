@@ -22,10 +22,10 @@ import type {
 import type OldEthJsTransaction from 'ethereumjs-tx';
 import HDKey from 'hdkey';
 
-import { transformTypedData } from './transform-typed-data';
-import { TrezorBridge } from './trezor-bridge';
-import { createErrorFromTrezorResponse } from './trezor-bridge-error';
-import { handleTrezorTransportError } from './trezor-error-handler';
+import { transformTypedData } from './transform-typed-data.js';
+import { createErrorFromTrezorResponse } from './trezor-bridge-error.js';
+import { TrezorBridge } from './trezor-bridge.js';
+import { handleTrezorTransportError } from './trezor-error-handler.js';
 
 const hdPathString = `m/44'/60'/0'/0`;
 const SLIP0044TestnetPath = `m/44'/1'/0'/0`;
@@ -509,7 +509,10 @@ export class TrezorKeyring implements Keyring {
         data: {
           types: { ...types, EIP712Domain: types.EIP712Domain ?? [] },
           message,
-          domain,
+          // eth-sig-util types `domain.salt` as a `Uint8Array` view, while
+          // Trezor expects a raw `ArrayBuffer`; the value passes through
+          // unchanged.
+          domain: domain as { salt?: string | ArrayBuffer },
           primaryType,
         },
         metamask_v4_compat: true,

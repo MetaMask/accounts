@@ -6,7 +6,7 @@ import {
   CaipChainIdStruct,
   KeyringAccountStruct,
   XrpAccountType,
-} from '../api';
+} from '../api/index.js';
 
 /**
  * XRPL classic account addresses are Base58Check-encoded strings that start
