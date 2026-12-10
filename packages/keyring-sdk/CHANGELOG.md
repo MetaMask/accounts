@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.1]
+
+### Changed
+
+- Bump `@metamask/eth-sig-util` from `^10.0.0` to `^11.0.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-api` from `^24.3.0` to `^24.4.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+
 ## [4.3.0]
 
 ### Added
@@ -168,7 +175,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release, extracted from `@metamask/keyring-api` ([#478](https://github.com/MetaMask/accounts/pull/478), [#482](https://github.com/MetaMask/accounts/pull/482))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.3.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.3.1...HEAD
+[4.3.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.3.0...@metamask/keyring-sdk@4.3.1
 [4.3.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.2.1...@metamask/keyring-sdk@4.3.0
 [4.2.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.2.0...@metamask/keyring-sdk@4.2.1
 [4.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.1.0...@metamask/keyring-sdk@4.2.0
