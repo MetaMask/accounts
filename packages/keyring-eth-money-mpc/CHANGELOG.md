@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Require `getProfileToken` to return an operation-bound MFA approval when called with `operation` ([#TODO](https://github.com/MetaMask/accounts/pull/TODO))
+- **BREAKING:** Require `getProfileToken` to return an operation-bound MFA approval when called with `operation` ([#765](https://github.com/MetaMask/accounts/pull/765))
 - Bump `@metamask/account-api` from `^2.2.0` to `^2.2.1` ([#764](https://github.com/MetaMask/accounts/pull/764))
 
 ## [0.5.1]
