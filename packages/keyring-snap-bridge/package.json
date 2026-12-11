@@ -71,7 +71,7 @@
     "@metamask/keyring-internal-api": "^12.2.1",
     "@metamask/keyring-internal-snap-client": "^11.1.3",
     "@metamask/keyring-sdk": "^5.0.0",
-    "@metamask/keyring-snap-sdk": "^10.0.1",
+    "@metamask/keyring-snap-sdk": "^10.0.2",
     "@metamask/keyring-utils": "^6.0.0",
     "@metamask/messenger": "^2.0.0",
     "@metamask/snaps-controllers": "^19.0.1",
