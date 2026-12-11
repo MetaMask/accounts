@@ -1,5 +1,6 @@
-import { TransactionFactory } from '@ethereumjs/tx';
-import type { TypedTxData } from '@ethereumjs/tx';
+import { createCustomCommon, Mainnet } from '@ethereumjs/common';
+import { createTx } from '@ethereumjs/tx';
+import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import type {
   KeyringAccount,
@@ -1172,7 +1173,7 @@ describe('SnapKeyring', () => {
           chainId: '0x1',
           type: '0x00',
         };
-        const tx = TransactionFactory.fromTxData(mockTx);
+        const tx = createTx(mockTx);
         await expect(
           keyring.signTransaction(ethEoaAccount1.address, tx),
         ).rejects.toThrow(
@@ -1816,10 +1817,10 @@ describe('SnapKeyring', () => {
         ...mockTx,
         r: '0x0',
         s: '0x0',
-        v: '0x27',
+        v: '0x25',
       };
-      const tx = TransactionFactory.fromTxData(mockTx);
-      const expectedSignedTx = TransactionFactory.fromTxData(mockSignedTx);
+      const tx = createTx(mockTx);
+      const expectedSignedTx = createTx(mockSignedTx, { common: tx.common });
       const expectedScope = EthScope.Mainnet;
 
       mockMessenger.handleRequest.mockResolvedValue({
@@ -1857,6 +1858,47 @@ describe('SnapKeyring', () => {
         },
       });
       expect(signature).toStrictEqual(expectedSignedTx);
+    });
+
+    it('keeps the chain of a non-Mainnet transaction when signing', async () => {
+      const common = createCustomCommon(
+        { chainId: 11155111, name: 'sepolia' },
+        Mainnet,
+      );
+      const mockTx: TypedTxData = {
+        data: '0x00',
+        gasLimit: '0x26259fe',
+        gasPrice: '0x1',
+        nonce: '0xfffffffe',
+        to: '0xccccccccccccd000000000000000000000000000',
+        value: '0x1869e',
+        chainId: '0xaa36a7',
+        type: '0x0',
+      };
+      const mockSignedTx: TypedTxData = {
+        ...mockTx,
+        r: '0x0',
+        s: '0x0',
+        v: '0x1546d71',
+      };
+      const tx = createTx(mockTx, { common });
+
+      mockMessenger.handleRequest.mockResolvedValue({
+        pending: false,
+        result: mockSignedTx,
+      });
+
+      const signedTx = await keyring.signTransaction(
+        ethEoaAccount1.address,
+        tx,
+      );
+
+      expect((signedTx as TypedTransaction).common.chainId()).toBe(
+        BigInt(11155111),
+      );
+      expect((signedTx as TypedTransaction).toJSON()).toStrictEqual(
+        createTx(mockSignedTx, { common }).toJSON(),
+      );
     });
   });
 
@@ -4019,7 +4061,7 @@ describe('SnapKeyring', () => {
       await expect(
         v2Keyring.signTransaction(
           ethEoaAccount1.address,
-          TransactionFactory.fromTxData({ type: '0x0' }),
+          createTx({ type: '0x0' }),
         ),
       ).rejects.toThrow(`Snap '${v2SnapId}' does not support v1 signing`);
     });

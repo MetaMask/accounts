@@ -1,4 +1,4 @@
-import { TransactionFactory, LegacyTransaction } from '@ethereumjs/tx';
+import { createLegacyTx, createTx } from '@ethereumjs/tx';
 import type { TypedTxData } from '@ethereumjs/tx';
 import { isValidAddress, ecrecover, pubToAddress } from '@ethereumjs/util';
 import * as oldMMForkBIP39 from '@metamask/bip39';
@@ -1107,7 +1107,7 @@ describe('hd-keyring', () => {
     };
 
     it('returns a signed legacy tx object', async function () {
-      const tx = LegacyTransaction.fromTxData(txParams);
+      const tx = createLegacyTx(txParams);
       expect(tx.isSigned()).toBe(false);
 
       const signed = await keyring.signTransaction(firstAcct, tx);
@@ -1115,7 +1115,7 @@ describe('hd-keyring', () => {
     });
 
     it('returns a signed tx object', async function () {
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
       expect(tx.isSigned()).toBe(false);
 
       const signed = await keyring.signTransaction(firstAcct, tx);
@@ -1123,7 +1123,7 @@ describe('hd-keyring', () => {
     });
 
     it('returns rejected promise if empty address is passed', async function () {
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
       // @ts-expect-error testing invalid input
       await expect(keyring.signTransaction('', tx)).rejects.toThrow(
         'Must specify address.',
@@ -1131,7 +1131,7 @@ describe('hd-keyring', () => {
     });
 
     it('throw error if wrong address is passed', async function () {
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
       await expect(
         keyring.signTransaction(notKeyringAddress, tx),
       ).rejects.toThrow('HD Keyring - Unable to find matching address.');

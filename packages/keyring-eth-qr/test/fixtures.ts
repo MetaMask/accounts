@@ -9,8 +9,8 @@
  * `abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about`
  */
 
-import { Common } from '@ethereumjs/common';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { Common, Sepolia } from '@ethereumjs/common';
+import { createTx } from '@ethereumjs/tx';
 import {
   CryptoAccount,
   CryptoHDKey,
@@ -121,7 +121,7 @@ export const ACCOUNT_SERIALIZED_KEYRING_WITH_ACCOUNTS = {
   },
 };
 
-export const TRANSACTION = TransactionFactory.fromTxData({
+export const TRANSACTION = createTx({
   accessList: [],
   chainId: '0x1',
   data: '0x',
@@ -134,7 +134,7 @@ export const TRANSACTION = TransactionFactory.fromTxData({
   type: 2,
 });
 
-export const LEGACY_TRANSACTION = TransactionFactory.fromTxData(
+export const LEGACY_TRANSACTION = createTx(
   {
     chainId: '0xaa36a7',
     data: '0x',
@@ -145,7 +145,7 @@ export const LEGACY_TRANSACTION = TransactionFactory.fromTxData(
     value: '0x0',
   },
   {
-    common: new Common({ chain: 'sepolia' }),
+    common: new Common({ chain: Sepolia }),
   },
 );
 

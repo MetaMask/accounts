@@ -1,5 +1,5 @@
 import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { createTx } from '@ethereumjs/tx';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import { EthAccountType, EthMethod, EthScope } from '@metamask/keyring-api';
 import type {
@@ -141,7 +141,7 @@ function buildAccount(overrides: Partial<KeyringAccount> = {}): KeyringAccount {
 }
 
 function createTransaction(transactionData: TypedTxData): TypedTransaction {
-  return TransactionFactory.fromTxData(transactionData);
+  return createTx(transactionData);
 }
 
 function createUserOperation(): EthUserOperation {
@@ -404,7 +404,7 @@ describe('EthKeyringV1Adapter', () => {
     const signature = {
       r: '0x0' as Hex,
       s: '0x0' as Hex,
-      v: '0x27' as Hex,
+      v: '0x25' as Hex,
     };
     const keyringResponse = {
       ...signature,
@@ -418,10 +418,13 @@ describe('EthKeyringV1Adapter', () => {
       type: '0x0' as Hex,
       chainId: '0x1' as Hex,
     };
-    const expectedSignedTransaction = TransactionFactory.fromTxData({
-      ...submittedTransaction,
-      ...signature,
-    });
+    const expectedSignedTransaction = createTx(
+      {
+        ...submittedTransaction,
+        ...signature,
+      },
+      { common: transaction.common },
+    );
     const { accounts, adapter, mocks } = setup({
       submitRequestResult: keyringResponse,
     });

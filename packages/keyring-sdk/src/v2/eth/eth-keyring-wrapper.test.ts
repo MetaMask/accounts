@@ -207,6 +207,24 @@ describe('EthKeyringWrapper', () => {
         expect(result).toStrictEqual({ gasLimit: '0x0' });
       });
 
+      it('builds the transaction for the requested chain ID', async () => {
+        const mockSignTransaction = jest
+          .fn()
+          .mockResolvedValue({ gasLimit: '0x0' } as TypedTxData);
+        const wrapper = new TestEthKeyringWrapper(
+          createMockKeyring({ signTransaction: mockSignTransaction }),
+        );
+
+        await wrapper.submitRequest(
+          createMockRequest(EthMethod.SignTransaction, [
+            { to: MOCK_ADDRESS, chainId: '0x89' },
+          ]),
+        );
+
+        const [, transaction] = mockSignTransaction.mock.calls[0];
+        expect(transaction.common.chainId()).toBe(BigInt(137));
+      });
+
       it('throws when keyring does not support signTransaction', async () => {
         const wrapper = new TestEthKeyringWrapper(createMockKeyring());
 
