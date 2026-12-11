@@ -52,7 +52,7 @@
   },
   "dependencies": {
     "@ethereumjs/util": "^9.1.0",
-    "@metamask/account-api": "^2.2.0",
+    "@metamask/account-api": "^2.2.1",
     "@metamask/cryptography": "^1.1.2",
     "@metamask/eth-sig-util": "^11.0.0",
     "@metamask/key-derivation-purposes": "^0.1.0",
