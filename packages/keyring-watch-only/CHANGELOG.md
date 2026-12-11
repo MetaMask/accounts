@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2]
+
 ### Changed
 
-- Bump `@metamask/keyring-api` from `^24.2.0` to `^24.4.0` ([#674](https://github.com/MetaMask/accounts/pull/674), [#763](https://github.com/MetaMask/accounts/pull/763))
-- Bump `@metamask/keyring-sdk` from `^4.0.0` to `^4.3.1` ([#686](https://github.com/MetaMask/accounts/pull/686), [#694](https://github.com/MetaMask/accounts/pull/694), [#700](https://github.com/MetaMask/accounts/pull/700), [#720](https://github.com/MetaMask/accounts/pull/720), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-api` from `^24.2.0` to `^24.4.1` ([#674](https://github.com/MetaMask/accounts/pull/674), [#763](https://github.com/MetaMask/accounts/pull/763), [#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-sdk` from `^4.0.0` to `^5.0.0` ([#686](https://github.com/MetaMask/accounts/pull/686), [#694](https://github.com/MetaMask/accounts/pull/694), [#700](https://github.com/MetaMask/accounts/pull/700), [#720](https://github.com/MetaMask/accounts/pull/720), [#763](https://github.com/MetaMask/accounts/pull/763), [#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-utils` from `^5.0.0` to `^6.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
 
 ## [0.1.1]
 
@@ -32,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bump `@metamask/keyring-api` from `^24.1.0` to `^24.2.0` ([#660](https://github.com/MetaMask/accounts/pull/660))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/watch-only-keyring@0.1.1...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/watch-only-keyring@0.1.2...HEAD
+[0.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/watch-only-keyring@0.1.1...@metamask/watch-only-keyring@0.1.2
 [0.1.1]: https://github.com/MetaMask/accounts/compare/@metamask/watch-only-keyring@0.1.0...@metamask/watch-only-keyring@0.1.1
 [0.1.0]: https://github.com/MetaMask/accounts/releases/tag/@metamask/watch-only-keyring@0.1.0

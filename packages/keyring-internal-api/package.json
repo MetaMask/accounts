@@ -1,6 +1,6 @@
 {
   "name": "@metamask/keyring-internal-api",
-  "version": "12.2.0",
+  "version": "12.2.1",
   "description": "MetaMask Keyring Internal API",
   "keywords": [
     "keyring",
@@ -54,8 +54,8 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@metamask/keyring-api": "^24.4.0",
-    "@metamask/keyring-utils": "^5.0.0",
+    "@metamask/keyring-api": "^24.4.1",
+    "@metamask/keyring-utils": "^6.0.0",
     "@metamask/superstruct": "^3.4.1"
   },
   "devDependencies": {
