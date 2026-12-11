@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [25.0.0]
+
 ### Changed
 
 - **BREAKING:** Bump `@ethereumjs/tx` from `^5.4.0` to `^10.1.3` ([#727](https://github.com/MetaMask/accounts/pull/727))
@@ -853,7 +855,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.2.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@25.0.0...HEAD
+[25.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.2.0...@metamask/eth-snap-keyring@25.0.0
 [24.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.2...@metamask/eth-snap-keyring@24.2.0
 [24.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.1...@metamask/eth-snap-keyring@24.1.2
 [24.1.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.0...@metamask/eth-snap-keyring@24.1.1

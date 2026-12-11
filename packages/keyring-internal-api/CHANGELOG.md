@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [12.2.1]
+
 ## [12.2.0]
 
 ### Added
@@ -253,7 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - This new version fixes a bug with CJS re-exports.
 - Initial release ([#24](https://github.com/MetaMask/accounts/pull/24))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.2.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.2.1...HEAD
+[12.2.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.2.0...@metamask/keyring-internal-api@12.2.1
 [12.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.1.2...@metamask/keyring-internal-api@12.2.0
 [12.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.1.1...@metamask/keyring-internal-api@12.1.2
 [12.1.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.1.0...@metamask/keyring-internal-api@12.1.1
