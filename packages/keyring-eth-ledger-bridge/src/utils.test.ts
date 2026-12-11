@@ -1,4 +1,5 @@
-import { Common, Mainnet, Hardfork } from '@ethereumjs/common';
+import { Common, Mainnet, Hardfork, createCustomCommon } from '@ethereumjs/common';
+import { RLP } from '@ethereumjs/rlp';
 import { createTx } from '@ethereumjs/tx';
 import { bytesToHex } from '@ethereumjs/util';
 import { remove0x } from '@metamask/utils';
@@ -135,5 +136,39 @@ describe('getTransactionSelector', () => {
       { common: commonLegacy },
     );
     expect(getTransactionSelector(bytesToHex(tx.serialize()))).toBeUndefined();
+  });
+
+  it.each([1, 56, 137])(
+    'returns the selector for a legacy EIP-155 signing payload on chain %s',
+    (chainId) => {
+      const common = createCustomCommon({ chainId }, Mainnet);
+      const tx = createTx(
+        {
+          nonce: '0x00',
+          gasPrice: '0x01',
+          gasLimit: '0x5208',
+          to: '0x0000000000000000000000000000000000000000',
+          value: '0x00',
+          data: `${TRANSFER_SELECTOR}00`,
+        },
+        { common },
+      );
+      const payload = bytesToHex(
+        RLP.encode(tx.getMessageToSign() as Uint8Array[]),
+      );
+      expect(getTransactionSelector(payload)).toBe(TRANSFER_SELECTOR);
+    },
+  );
+
+  it('returns undefined for empty input', () => {
+    expect(getTransactionSelector('0x')).toBeUndefined();
+  });
+
+  it('returns undefined when the calldata field is missing', () => {
+    expect(getTransactionSelector('0xc0')).toBeUndefined();
+  });
+
+  it('returns undefined for an unknown transaction type', () => {
+    expect(getTransactionSelector('0x7fc0')).toBeUndefined();
   });
 });

@@ -126,7 +126,7 @@ export abstract class EthKeyringWrapper<
             ? undefined
             : {
                 common: createCustomCommon(
-                  { chainId: Number(BigInt(chainId)) },
+                  { chainId: BigInt(chainId).toString() },
                   Mainnet,
                 ),
               },
