@@ -9,13 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0]
 
-### Uncategorized
-
-- chore: bump `eth-sig-util` to `^10.0.0` ([#696](https://github.com/MetaMask/accounts/pull/696))
-- chore: bump TypeScript to 5.8 ([#697](https://github.com/MetaMask/accounts/pull/697))
-- chore: bump `allow-scripts` ([#698](https://github.com/MetaMask/accounts/pull/698))
-- ci: re-align preview-builds with core monorepo ([#665](https://github.com/MetaMask/accounts/pull/665))
-
 ### Changed
 
 - Bump `@metamask/keyring-api` from `^24.2.0` to `^24.4.0` ([#674](https://github.com/MetaMask/accounts/pull/674), [#763](https://github.com/MetaMask/accounts/pull/763))
@@ -23,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump `@metamask/keyring-api` from `^24.4.0` to `^24.4.1` ([#766](https://github.com/MetaMask/accounts/pull/766))
 - Bump `@metamask/keyring-sdk` from `^4.3.1` to `^5.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
 - Bump `@metamask/keyring-utils` from `^5.0.0` to `^6.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `eth-sig-util` to `^10.0.0` ([#696](https://github.com/MetaMask/accounts/pull/696))
+- Bump TypeScript to 5.8 ([#697](https://github.com/MetaMask/accounts/pull/697))
+- Bump `allow-scripts` ([#698](https://github.com/MetaMask/accounts/pull/698))
+- Re-align preview-builds with core monorepo ([#665](https://github.com/MetaMask/accounts/pull/665))
 
 ## [0.1.1]
 
