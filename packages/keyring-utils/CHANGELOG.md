@@ -13,8 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING:** Bump `@ethereumjs/tx` from `^5.4.0` to `^10.1.3` ([#727](https://github.com/MetaMask/accounts/pull/727))
   - Transaction types (`TypedTransaction`, `TypedTxData`) now come from `@ethereumjs/tx` v10. Consumers must upgrade `@ethereumjs/tx` (and `@ethereumjs/common`) to v10 and migrate to its renamed API (e.g. `createTx` in place of `TransactionFactory.fromTxData`).
-- Bump `eth-sig-util` to `^10.0.0` ([#696](https://github.com/MetaMask/accounts/pull/696))
-- Re-align preview-builds with core monorepo ([#665](https://github.com/MetaMask/accounts/pull/665))
 
 ## [5.0.0]
 
