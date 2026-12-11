@@ -7,6 +7,13 @@ import type { Hex, Json } from '@metamask/utils';
 export type ProfileTokenOpts = {
   twoFactor?: boolean;
   challenge?: Uint8Array;
+  /** When set, request a key-management approval, not a signing approval. */
+  operation?:
+    | 'register-client'
+    | 'rotate-key-shares'
+    | 'store-key-share-backup'
+    | 'set-active-epoch'
+    | 'load-key-share-backup';
 };
 
 /**

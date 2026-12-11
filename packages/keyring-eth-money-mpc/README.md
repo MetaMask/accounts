@@ -10,7 +10,9 @@ The backend decides which signature requests require MFA, using [`getMfaRequirem
 
 The keyring first calls `/sign` with a profile token without 2FA, and sends the original request with the hash. When the request requires MFA, `/sign` responds with `{ "code": "mfa_required" }`. The keyring then requests a 2FA profile token for the hash and calls `/sign` once more.
 
-Key generation, import, share rotation, share sync, and transaction signing always use a 2FA token.
+Import, share rotation, and share sync request a separate approval for each key-management call. When `getProfileToken` receives `operation`, request an MFA approval for `challenge` with both the MPC service hostname and `mpc-key-management` as audiences. Signing approvals use only the service hostname. Initial key setup uses a profile token.
+
+Before upgrading to `0.6.0`, update the `getProfileToken` callback and confirm the MPC service and approval issuer support key-management approvals.
 
 ## Read-only mode
 

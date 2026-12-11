@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { hashPersonalMessage } from '@ethereumjs/util';
 import { KeyRoot } from '@metamask/keyring-sdk';
-import { bytesToHex } from '@metamask/utils';
+import { bytesToHex, hexToBytes } from '@metamask/utils';
 import type { Hex, Json } from '@metamask/utils';
 
 import { MpcMoneyKeyring } from './mpc-money-keyring.js';
@@ -776,7 +776,25 @@ describe('MpcMoneyKeyring', () => {
 
     await keyring.rotateKeyShares();
 
-    expect(getProfileToken).toHaveBeenCalledWith({ twoFactor: true });
+    expect(getProfileToken).toHaveBeenCalledTimes(4);
+    expect(getProfileToken).toHaveBeenNthCalledWith(1, {
+      twoFactor: true,
+      operation: 'rotate-key-shares',
+      challenge: expect.any(Uint8Array),
+    });
+    expect(getProfileToken).toHaveBeenNthCalledWith(2, {
+      twoFactor: true,
+      operation: 'store-key-share-backup',
+      challenge: expect.any(Uint8Array),
+    });
+    expect(getProfileToken).toHaveBeenNthCalledWith(3);
+    expect(getProfileToken).toHaveBeenNthCalledWith(4, {
+      twoFactor: true,
+      operation: 'set-active-epoch',
+      challenge: hexToBytes(
+        '0xc5afe2bdef0160165e883655f0bdff102005aaaefc45a0a1bed5ca05bf7828b5',
+      ),
+    });
     expect(mockStartRotateKeyShares).toHaveBeenCalledWith({
       baseURL: 'https://cloud.example',
       token: 'token',
@@ -810,6 +828,7 @@ describe('MpcMoneyKeyring', () => {
       baseURL: 'https://cloud.example',
       token: 'token',
       epoch: 2,
+      attemptNonce: mockSessionNonce,
     });
     expect(await keyring.serialize()).toStrictEqual({
       netCreds: { partyId: 'local-user' },
@@ -857,7 +876,13 @@ describe('MpcMoneyKeyring', () => {
 
     await keyring.syncKeyShare();
 
-    expect(getProfileToken).toHaveBeenCalledWith({ twoFactor: true });
+    expect(getProfileToken).toHaveBeenCalledWith({
+      twoFactor: true,
+      operation: 'load-key-share-backup',
+      challenge: hexToBytes(
+        '0x85c9763b49b8b65f8f6985e08a34134ba75d1076e0c24a5bb28fdafd5c82cc88',
+      ),
+    });
     expect(await keyring.serialize()).toStrictEqual({
       netCreds: { partyId: 'local-user' },
       keyShare: syncedKey,
@@ -1373,7 +1398,19 @@ describe('MpcMoneyKeyring', () => {
 
       await keyring.setup();
 
-      expect(getProfileToken).toHaveBeenCalledWith({ twoFactor: true });
+      expect(getProfileToken).toHaveBeenNthCalledWith(1);
+      expect(getProfileToken).toHaveBeenNthCalledWith(2, {
+        twoFactor: true,
+        operation: 'load-key-share-backup',
+        challenge: expect.any(Uint8Array),
+      });
+      expect(getProfileToken).toHaveBeenNthCalledWith(3, {
+        twoFactor: true,
+        operation: 'register-client',
+        challenge: hexToBytes(
+          '0x1cb2997910211215342ca95d341d0f24045356d5dd0441905843fc594613bea7',
+        ),
+      });
       expect(mockCheckKeyShare).not.toHaveBeenCalled();
       expect(mockStartCreateKey).not.toHaveBeenCalled();
       expect(mockRegisterClient).toHaveBeenCalledWith({

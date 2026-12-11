@@ -1,4 +1,5 @@
 import { hashPersonalMessage, isHexString } from '@ethereumjs/util';
+import { sha256 } from '@metamask/cryptography/sha';
 import type {
   TypedDataV1,
   TypedMessage,
@@ -33,6 +34,7 @@ import {
   type,
 } from '@metamask/superstruct';
 import {
+  bytesToBase64,
   bytesToHex,
   HexAddressStruct,
   hexToBytes,
@@ -400,11 +402,15 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       let { keyShare } = state;
       const nextEpoch = shareEpoch + 1;
 
-      const token = await this.#getProfileToken({ twoFactor: true });
       const nonce = generateSessionNonce();
       await startRotateKeyShares({
         baseURL: this.#cloudURL,
-        token,
+        token: await this.#getKeyManagementApproval(
+          'rotate-key-shares',
+          netCreds.partyId,
+          nonce,
+          shareEpoch,
+        ),
         clientNetId: netCreds.partyId,
         nonce,
         expectedActiveEpoch: shareEpoch,
@@ -431,26 +437,37 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
         await netSession.disconnect();
       }
 
+      const encryptedKeyShare = await this.#encryptKeyShare(keyShare);
       await storeKeyShareBackup({
         baseURL: this.#cloudURL,
-        token,
+        token: await this.#getKeyManagementApproval(
+          'store-key-share-backup',
+          nextEpoch,
+          nonce,
+          bytesToBase64(encryptedKeyShare),
+        ),
         epoch: nextEpoch,
         attemptNonce: nonce,
-        encryptedKeyShare: await this.#encryptKeyShare(keyShare),
+        encryptedKeyShare,
       });
 
       assertEpochReady(
         await checkKeyShareRemote({
           baseURL: this.#cloudURL,
-          token,
+          token: await this.#getProfileToken(),
         }),
         nextEpoch,
       );
 
       await setActiveEpoch({
         baseURL: this.#cloudURL,
-        token,
+        token: await this.#getKeyManagementApproval(
+          'set-active-epoch',
+          nextEpoch,
+          nonce,
+        ),
         epoch: nextEpoch,
+        attemptNonce: nonce,
       });
 
       this.#applyKeyState({
@@ -491,10 +508,9 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
   async syncKeyShare(): Promise<void> {
     return this.#serializeOp(async () => {
       const state = this.#assertState();
-      const token = await this.#getProfileToken({ twoFactor: true });
       const { encryptedKeyShare, epoch } = await loadKeyShareBackup({
         baseURL: this.#cloudURL,
-        token,
+        token: await this.#getKeyManagementApproval('load-key-share-backup'),
       });
       const keyShare = await this.#decryptKeyShare(encryptedKeyShare);
       this.#applyKeyState({
@@ -724,16 +740,15 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * keyring already exposes an account.
    */
   async #setupImport(expectedAddress?: Hex): Promise<void> {
-    const token = await this.#getProfileToken({ twoFactor: true });
     const netCreds = await this.#networkManager.createIdentity();
     const serverNetId = await getNetId({
       baseURL: this.#cloudURL,
-      token,
+      token: await this.#getProfileToken(),
     });
 
     const loaded = await loadKeyShareBackup({
       baseURL: this.#cloudURL,
-      token,
+      token: await this.#getKeyManagementApproval('load-key-share-backup'),
     });
     const keyShare = await this.#decryptKeyShare(loaded.encryptedKeyShare);
 
@@ -748,7 +763,10 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
 
     await registerClient({
       baseURL: this.#cloudURL,
-      token,
+      token: await this.#getKeyManagementApproval(
+        'register-client',
+        netCreds.partyId,
+      ),
       clientNetId: netCreds.partyId,
     });
 
@@ -758,6 +776,19 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       serverNetId,
       shareEpoch: loaded.epoch,
       tssSetup: null,
+    });
+  }
+
+  async #getKeyManagementApproval(
+    operation: NonNullable<ProfileTokenOpts['operation']>,
+    ...args: (string | number)[]
+  ): Promise<string> {
+    return this.#getProfileToken({
+      twoFactor: true,
+      operation,
+      challenge: await sha256(
+        stringToBytes(JSON.stringify(['mpc/v1', operation, ...args])),
+      ),
     });
   }
 

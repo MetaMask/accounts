@@ -435,17 +435,20 @@ export async function checkKeyShare(opts: {
  * @param opts.baseURL - MPC backend base URL.
  * @param opts.token - Profile token with 2FA.
  * @param opts.epoch - Epoch to activate.
+ * @param opts.attemptNonce - Pending ceremony nonce, required for rotations.
  */
 export async function setActiveEpoch(opts: {
   baseURL: string;
   token: string;
   epoch: number;
+  attemptNonce?: string;
 }): Promise<void> {
   await postJson(
     `${opts.baseURL}/set-active-epoch`,
     opts.token,
     {
       epoch: opts.epoch,
+      attemptNonce: opts.attemptNonce,
     },
     'Failed to set active epoch',
   );
