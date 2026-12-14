@@ -1,5 +1,5 @@
 import { RLP } from '@ethereumjs/rlp';
-import { TransactionType, TransactionFactory } from '@ethereumjs/tx';
+import { TransactionType, createTx } from '@ethereumjs/tx';
 import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
 import { publicToAddress } from '@ethereumjs/util';
 import {
@@ -385,7 +385,7 @@ export class Device {
         'After your device has signed this message, click on "Scan" to receive the signature',
     });
 
-    return TransactionFactory.fromTxData(
+    return createTx(
       {
         ...transaction.toJSON(),
         r,

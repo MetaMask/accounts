@@ -4,6 +4,10 @@
  */
 
 const ESM_DEPENDENCIES_TO_TRANSPILE = [
+  '@ethereumjs/common',
+  '@ethereumjs/tx',
+  '@noble/curves',
+  '@noble/hashes',
   '@metamask/byte-utils',
   '@metamask/cryptography',
   '@metamask/error-utils',
