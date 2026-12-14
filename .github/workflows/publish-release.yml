@@ -8,6 +8,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: publish-release
+  queue: max
+
 jobs:
   publish-npm:
     name: Publish to npm
