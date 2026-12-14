@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Bind MPC approvals to specific operations. Requires deploying the MPC server update before updating the keyring. ([#767](https://github.com/MetaMask/accounts/pull/767))
 - Bump `@metamask/account-api` from `^2.2.0` to `^2.2.1` ([#764](https://github.com/MetaMask/accounts/pull/764))
 
 ## [0.5.1]
