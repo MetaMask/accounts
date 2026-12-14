@@ -457,18 +457,21 @@ export async function setActiveEpoch(opts: {
  * @param opts - Request options.
  * @param opts.baseURL - MPC backend base URL.
  * @param opts.token - Profile token with 2FA.
+ * @param opts.clientNetId - Destination client for an import approval.
  * @returns The ciphertext and share epoch.
  */
 export async function loadKeyShareBackup(opts: {
   baseURL: string;
   token: string;
+  clientNetId?: PartyId;
 }): Promise<LoadKeyShareBackupResult> {
+  let url = `${opts.baseURL}/load-key-share-backup`;
+  if (opts.clientNetId !== undefined) {
+    const query = new URLSearchParams({ clientNetId: opts.clientNetId });
+    url = `${url}?${query.toString()}`;
+  }
   const data = readStruct(
-    await getJson(
-      `${opts.baseURL}/load-key-share-backup`,
-      opts.token,
-      'Failed to load key share backup',
-    ),
+    await getJson(url, opts.token, 'Failed to load key share backup'),
     LoadKeyShareBackupResponseStruct,
     'Failed to load key share backup',
   );

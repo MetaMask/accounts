@@ -61,6 +61,19 @@ describe('cloud helpers', () => {
     );
   });
 
+  it('sends the import destination on backup download', async () => {
+    okJson({ encryptedKeyShare: 'AQ==', epoch: 1 });
+    await loadKeyShareBackup({
+      baseURL: 'https://cloud.example',
+      token: 'import-token',
+      clientNetId: 'new-client',
+    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://cloud.example/load-key-share-backup?clientNetId=new-client',
+      expect.objectContaining({ method: 'GET' }),
+    );
+  });
+
   it('rejects cloud requests that time out', async () => {
     jest.useFakeTimers();
     try {

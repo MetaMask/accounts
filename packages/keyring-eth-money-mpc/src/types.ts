@@ -7,6 +7,12 @@ import type { Hex, Json } from '@metamask/utils';
 export type ProfileTokenOpts = {
   twoFactor?: boolean;
   challenge?: Uint8Array;
+  /** Operation being approved. */
+  operation?:
+    | 'sign'
+    | 'rotate-key-shares'
+    | 'import-key-share'
+    | 'sync-key-share';
 };
 
 /**
