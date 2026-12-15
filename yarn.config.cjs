@@ -23,7 +23,24 @@ const { inspect } = require('util');
  * Only intended as temporary measures to faciliate upgrades and releases.
  * This should trend towards empty.
  */
-const ALLOWED_INCONSISTENT_DEPENDENCIES = {};
+const ALLOWED_INCONSISTENT_DEPENDENCIES = {
+  // hw-emulator and speculos-up intentionally track latest ahead of the rest of
+  // the monorepo. Reconcile when the other packages move to the same majors.
+  '@lavamoat/allow-scripts': ['^5.1.1'],
+  '@lavamoat/preinstall-always-fail': ['^3.0.2'],
+  '@metamask/auto-changelog': ['^7.1.0'],
+  '@ts-bridge/cli': ['^0.6.4'],
+  '@types/jest': ['^30.0.0'],
+  '@types/node': ['^26.6.11'],
+  deepmerge: ['^4.3.1'],
+  jest: ['^30.5.2'],
+  'jest-it-up': ['^5.0.1'],
+  rimraf: ['^6.1.4'],
+  'ts-jest': ['^29.4.15'],
+  tsd: ['^0.33.0'],
+  typedoc: ['^0.28.20'],
+  typescript: ['~5.9.3'],
+};
 
 /**
  * These packages are allowed to use a pinned (exact) version rather than a

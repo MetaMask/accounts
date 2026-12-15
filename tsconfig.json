@@ -16,6 +16,7 @@
     { "path": "./packages/keyring-sdk" },
     { "path": "./packages/keyring-snap-sdk" },
     { "path": "./packages/keyring-utils" },
+    { "path": "./packages/speculos-up" },
     { "path": "./packages/keyring-watch-only" }
   ],
   "files": [],
