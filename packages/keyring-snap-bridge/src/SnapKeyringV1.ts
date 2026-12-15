@@ -1,5 +1,5 @@
 import type { TypedTransaction } from '@ethereumjs/tx';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { createTx } from '@ethereumjs/tx';
 import type { TypedDataV1, TypedMessage } from '@metamask/eth-sig-util';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import type {
@@ -586,12 +586,15 @@ export class SnapKeyringV1 {
       }),
     );
 
-    return TransactionFactory.fromTxData({
-      ...(tx as Record<string, Json>),
-      r: signature.r as Hex,
-      s: signature.s as Hex,
-      v: signature.v as Hex,
-    });
+    return createTx(
+      {
+        ...(tx as Record<string, Json>),
+        r: signature.r as Hex,
+        s: signature.s as Hex,
+        v: signature.v as Hex,
+      },
+      { common: transaction.common },
+    );
   }
 
   /**

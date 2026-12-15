@@ -1,8 +1,4 @@
-import {
-  LegacyTransaction,
-  TransactionFactory,
-  TypedTxData,
-} from '@ethereumjs/tx';
+import { createLegacyTx, TypedTxData, createTx } from '@ethereumjs/tx';
 import {
   ecrecover,
   isValidAddress,
@@ -111,7 +107,7 @@ describe('simple-keyring', function () {
 
     it('returns a signed legacy tx object (using @ethereumjs/tx)', async function () {
       await keyring.deserialize([privateKey]);
-      const tx = LegacyTransaction.fromTxData(txParams);
+      const tx = createLegacyTx(txParams);
       expect(tx.isSigned()).toBe(false);
 
       const signed = await keyring.signTransaction(address, tx);
@@ -120,7 +116,7 @@ describe('simple-keyring', function () {
 
     it('returns a signed tx object', async function () {
       await keyring.deserialize([privateKey]);
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
       expect(tx.isSigned()).toBe(false);
 
       const signed = await keyring.signTransaction(address, tx);
@@ -129,7 +125,7 @@ describe('simple-keyring', function () {
 
     it('returns rejected promise if empty address is passed', async function () {
       await keyring.deserialize([privateKey]);
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
 
       // @ts-expect-error: intentionally passing invalid address
       await expect(keyring.signTransaction('', tx)).rejects.toThrow(
@@ -139,7 +135,7 @@ describe('simple-keyring', function () {
 
     it('throw error if wrong address is passed', async function () {
       await keyring.deserialize([privateKey]);
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
       await expect(
         keyring.signTransaction(notKeyringAddress, tx),
       ).rejects.toThrow('Simple Keyring - Unable to find matching address.');
@@ -207,6 +203,20 @@ describe('simple-keyring', function () {
       await expect(keyring.signMessage(address, '')).rejects.toThrow(
         'Cannot sign invalid message',
       );
+    });
+
+    it('throws for malformed hex when message validation is skipped', async function () {
+      await keyring.deserialize([privateKey]);
+
+      // Hex parsing used to be lenient (`Buffer.from` silently stopped at the
+      // first invalid character); it now rejects malformed hex outright.
+      await expect(
+        keyring.signMessage(
+          address,
+          '0x879a053d4800c6354e76c7985a865d2922c82fb5zz',
+          { withAppKeyOrigin: '', validateMessage: false },
+        ),
+      ).rejects.toThrow('Value must be a hexadecimal string.');
     });
 
     it('throw error if empty address is passed', async function () {
@@ -592,10 +602,14 @@ describe('simple-keyring', function () {
     const privKeyHex =
       '6969696969696969696969696969696969696969696969696969696969696969';
     const message = 'Hello world!';
-    const encryptedMessage = encrypt({
-      publicKey: getEncryptionPublicKey(privKeyHex),
-      data: message,
-      version: 'x25519-xsalsa20-poly1305',
+    let encryptedMessage: Awaited<ReturnType<typeof encrypt>>;
+
+    beforeAll(async () => {
+      encryptedMessage = await encrypt({
+        publicKey: await getEncryptionPublicKey(privKeyHex),
+        data: message,
+        version: 'x25519-xsalsa20-poly1305',
+      });
     });
 
     it('returns the expected value', async function () {

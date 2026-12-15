@@ -11,9 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add `deleteAccounts` method to the v2 `KeyringClient` for deleting multiple accounts via a single RPC call ([#637](https://github.com/MetaMask/accounts/pull/637))
 
+## [10.0.3]
+
 ### Changed
 
-- Bump `@metamask/keyring-api` from `^24.0.0` to `^24.1.0` ([#620](https://github.com/MetaMask/accounts/pull/620))
+- Bump `@metamask/keyring-api` from `^24.4.0` to `^24.4.1` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-utils` from `^5.0.0` to `^6.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
+
+## [10.0.2]
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.2.0` to `^24.4.0` ([#674](https://github.com/MetaMask/accounts/pull/674), [#763](https://github.com/MetaMask/accounts/pull/763))
+
+## [10.0.1]
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.0.0` to `^24.2.0` ([#620](https://github.com/MetaMask/accounts/pull/620), [#660](https://github.com/MetaMask/accounts/pull/660))
 
 ## [10.0.0]
 
@@ -230,7 +245,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - This new version fixes a bug with CJS re-exports.
 - Initial release ([#24](https://github.com/MetaMask/accounts/pull/24))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-client@10.0.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-client@10.0.3...HEAD
+[10.0.3]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-client@10.0.2...@metamask/keyring-snap-client@10.0.3
+[10.0.2]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-client@10.0.1...@metamask/keyring-snap-client@10.0.2
+[10.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-client@10.0.0...@metamask/keyring-snap-client@10.0.1
 [10.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-client@9.2.1...@metamask/keyring-snap-client@10.0.0
 [9.2.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-client@9.2.0...@metamask/keyring-snap-client@9.2.1
 [9.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-client@9.1.0...@metamask/keyring-snap-client@9.2.0

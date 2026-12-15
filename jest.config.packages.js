@@ -3,6 +3,24 @@
  * https://jestjs.io/docs/configuration
  */
 
+const ESM_DEPENDENCIES_TO_TRANSPILE = [
+  '@ethereumjs/common',
+  '@ethereumjs/tx',
+  '@noble/curves',
+  '@noble/hashes',
+  '@metamask/byte-utils',
+  '@metamask/cryptography',
+  '@metamask/error-utils',
+  '@metamask/eth-sig-util',
+  '@metamask/key-tree',
+  '@metamask/node-utils',
+  '@metamask/type-utils',
+  '@metamask/utils',
+  '@noble/curves',
+  '@noble/hashes',
+  '@ethereumjs/util',
+];
+
 module.exports = {
   // All imported modules in your tests should be mocked automatically
   // automock: false,
@@ -86,6 +104,10 @@ module.exports = {
   // Here we ensure that Jest resolves `@metamask/*` imports to the uncompiled source code for packages that live in this repo.
   // NOTE: This must be synchronized with the `paths` option in `tsconfig.packages.json`.
   moduleNameMapper: {
+    // Listed before the `@metamask/*` wildcard so the cryptography subpaths are
+    // not rewritten to a workspace source directory.
+    '^@metamask/cryptography/(.+)$':
+      '<rootDir>/../../node_modules/@metamask/cryptography/dist/$1.js',
     '^@metamask/(.+)/v2$': [
       '<rootDir>/../$1/src/v2',
       // Some @metamask/* packages we are referencing aren't in this monorepo,
@@ -97,6 +119,12 @@ module.exports = {
       // Some @metamask/* packages we are referencing aren't in this monorepo,
       // so in that case use their published versions
       '<rootDir>/../../node_modules/@metamask/$1',
+      // Some published @metamask/* packages are ESM-only and have no `main`
+      // field, so resolving their package directory fails. In that case, use
+      // their ESM entrypoint directly. This is only safe for modules that are
+      // mocked with `jest.mock`, since Jest's CommonJS runtime cannot execute
+      // native ESM.
+      '<rootDir>/../../node_modules/@metamask/$1/dist/index.js',
     ],
   },
 
@@ -197,10 +225,14 @@ module.exports = {
   // timers: "real",
 
   // A map from regular expressions to paths to transformers
-  // transform: undefined,
+  transform: {
+    '^.+\\.js$': require.resolve('./jest.esm-transform.cjs'),
+  },
 
   // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation
-  // transformIgnorePatterns: undefined
+  transformIgnorePatterns: [
+    `/node_modules/(?!(${ESM_DEPENDENCIES_TO_TRANSPILE.join('|')})/)`,
+  ],
 
   // An array of regexp pattern strings that are matched against all modules before the module loader will automatically return a mock for them
   // unmockedModulePathPatterns: undefined,

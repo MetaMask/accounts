@@ -14,12 +14,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Provide default `deleteAccount` implementation in `KeyringWrapper` that delegates to `deleteAccounts` ([#637](https://github.com/MetaMask/accounts/pull/637))
   - Subclasses now only need to implement `deleteAccounts`; `deleteAccount` is provided by default.
 
+## [5.0.0]
+
+### Changed
+
+- **BREAKING:** Bump `@ethereumjs/tx` from `^5.4.0` to `^10.1.3` ([#727](https://github.com/MetaMask/accounts/pull/727))
+  - Transaction types (`TypedTransaction`, `TypedTxData`) now come from `@ethereumjs/tx` v10. Consumers must upgrade `@ethereumjs/tx` (and `@ethereumjs/common`) to v10 and migrate to its renamed API (e.g. `createTx` in place of `TransactionFactory.fromTxData`).
+- Add `@ethereumjs/common` `^10.1.3` as a dependency, used to build the transaction for the requested chain ID ([#727](https://github.com/MetaMask/accounts/pull/727))
+- Bump `@metamask/keyring-api` from `^24.4.0` to `^24.4.1` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-utils` from `^5.0.0` to `^6.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
+
+## [4.3.1]
+
+### Changed
+
+- Bump `@metamask/eth-sig-util` from `^10.0.0` to `^11.0.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-api` from `^24.3.0` to `^24.4.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+
+## [4.3.0]
+
+### Added
+
+- Add mnemonic-derived secrets with caller-defined purposes ([#706](https://github.com/MetaMask/accounts/pull/706))
+
+### Changed
+
+- Bump `@metamask/key-derivation-purposes` from `^0.0.0` to `^0.1.0` ([#720](https://github.com/MetaMask/accounts/pull/720))
+
+## [4.2.1]
+
+### Changed
+
+- Bump `@metamask/eth-sig-util` from `^9.0.0` to `^10.0.0` ([#696](https://github.com/MetaMask/accounts/pull/696))
+
+## [4.2.0]
+
+### Added
+
+- Add `AtomicKeyring` support ([#640](https://github.com/MetaMask/accounts/pull/640))
+  - Atomic keyrings run long-running operations inside their own read-write lock, entirely outside the controller mutex (only the `update` method will be guarded by the `KeyringController`'s vault mutex).
+  - Add `AtomicUpdater` type, callback forwarded by the `KeyringController` during register phase.
+  - Add `isAtomicKeyring` helper to identify atomic keyrings.
+- Add `ReadWriteLock` primitive with parallel readers, exclusive writers ([#640](https://github.com/MetaMask/accounts/pull/640))
+  - Also support priority mode: `'read'` or `'write'`.
+
+## [4.1.0]
+
+### Added
+
+- Add `isKeyringV1Adapter` type guard ([#685](https://github.com/MetaMask/accounts/pull/685))
+  - Use this instead of doing type checks with `instanceof`.
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.2.0` to `^24.3.0` ([#674](https://github.com/MetaMask/accounts/pull/674))
+
+## [4.0.0]
+
 ### Changed
 
 - **BREAKING:** Remove envelope from migration framework ([#619](https://github.com/MetaMask/accounts/pull/619))
   - The envelope made it harder to integrate with existing state.
   - We still keep the requirement of having a `version` field to be declared, but the state can be "flatten" instead of living inside the `data` (envelope) field.
-- Bump `@metamask/keyring-api` from `^24.0.0` to `^24.1.0` ([#620](https://github.com/MetaMask/accounts/pull/620))
+- Bump `@metamask/keyring-api` from `^24.0.0` to `^24.2.0` ([#620](https://github.com/MetaMask/accounts/pull/620), [#660](https://github.com/MetaMask/accounts/pull/660))
 - Bump `@metamask/eth-sig-util` from `^8.2.0` to `^9.0.0` ([#626](https://github.com/MetaMask/accounts/pull/626))
 
 ## [3.1.0]
@@ -135,7 +192,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release, extracted from `@metamask/keyring-api` ([#478](https://github.com/MetaMask/accounts/pull/478), [#482](https://github.com/MetaMask/accounts/pull/482))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@3.1.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@5.0.0...HEAD
+[5.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.3.1...@metamask/keyring-sdk@5.0.0
+[4.3.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.3.0...@metamask/keyring-sdk@4.3.1
+[4.3.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.2.1...@metamask/keyring-sdk@4.3.0
+[4.2.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.2.0...@metamask/keyring-sdk@4.2.1
+[4.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.1.0...@metamask/keyring-sdk@4.2.0
+[4.1.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.0.0...@metamask/keyring-sdk@4.1.0
+[4.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@3.1.0...@metamask/keyring-sdk@4.0.0
 [3.1.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@3.0.0...@metamask/keyring-sdk@3.1.0
 [3.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@2.3.0...@metamask/keyring-sdk@3.0.0
 [2.3.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@2.2.0...@metamask/keyring-sdk@2.3.0

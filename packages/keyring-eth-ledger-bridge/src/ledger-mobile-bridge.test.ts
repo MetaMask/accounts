@@ -1,5 +1,5 @@
-import { Common, Chain, Hardfork } from '@ethereumjs/common';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { Common, Mainnet, Hardfork } from '@ethereumjs/common';
+import { createTx } from '@ethereumjs/tx';
 import { bytesToHex } from '@ethereumjs/util';
 import Transport, { TransportStatusError } from '@ledgerhq/hw-transport';
 import { EIP712Message } from '@ledgerhq/types-live';
@@ -177,10 +177,10 @@ describe('LedgerMobileBridge', function () {
     it('sets erc20 when calldata uses an EIP-20 write selector', async function () {
       const hdPath = "m/44'/60'/0'/0/0";
       const common = new Common({
-        chain: Chain.Mainnet,
+        chain: Mainnet,
         hardfork: Hardfork.Berlin,
       });
-      const erc20Tx = TransactionFactory.fromTxData(
+      const erc20Tx = createTx(
         {
           nonce: '0x00',
           gasPrice: '0x01',
@@ -206,10 +206,10 @@ describe('LedgerMobileBridge', function () {
     it('sets nft when calldata uses an NFT-only selector', async function () {
       const hdPath = "m/44'/60'/0'/0/0";
       const common = new Common({
-        chain: Chain.Mainnet,
+        chain: Mainnet,
         hardfork: Hardfork.Berlin,
       });
-      const nftTx = TransactionFactory.fromTxData(
+      const nftTx = createTx(
         {
           nonce: '0x00',
           gasPrice: '0x01',

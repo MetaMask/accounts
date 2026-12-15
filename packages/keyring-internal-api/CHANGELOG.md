@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [12.2.1]
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.4.0` to `^24.4.1` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-utils` from `^5.0.0` to `^6.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
+
+## [12.2.0]
+
+### Added
+
+- Add internal XRPL account struct (`InternalXrpAccount`) ([#723](https://github.com/MetaMask/accounts/pull/723))
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.3.0` to `^24.4.0` ([#763](https://github.com/MetaMask/accounts/pull/763))
+
+## [12.1.2]
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.2.0` to `^24.3.0` ([#674](https://github.com/MetaMask/accounts/pull/674))
+
+## [12.1.1]
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.1.0` to `^24.2.0` ([#660](https://github.com/MetaMask/accounts/pull/660))
+
 ## [12.1.0]
 
 ### Added
@@ -231,7 +260,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - This new version fixes a bug with CJS re-exports.
 - Initial release ([#24](https://github.com/MetaMask/accounts/pull/24))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.1.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.2.1...HEAD
+[12.2.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.2.0...@metamask/keyring-internal-api@12.2.1
+[12.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.1.2...@metamask/keyring-internal-api@12.2.0
+[12.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.1.1...@metamask/keyring-internal-api@12.1.2
+[12.1.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.1.0...@metamask/keyring-internal-api@12.1.1
 [12.1.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@12.0.0...@metamask/keyring-internal-api@12.1.0
 [12.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@11.0.2...@metamask/keyring-internal-api@12.0.0
 [11.0.2]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-api@11.0.1...@metamask/keyring-internal-api@11.0.2

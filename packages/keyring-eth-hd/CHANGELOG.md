@@ -13,10 +13,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Accounts are deleted in reverse order (last first) to satisfy derivation index constraints.
   - All accounts are attempted even if some fail, and a `DeleteAccountsError` is thrown if any deletion fails.
 
+## [17.0.0]
+
 ### Changed
 
-- Bump `@metamask/keyring-sdk` from `^3.0.0` to `^3.1.0` ([#614](https://github.com/MetaMask/accounts/pull/614))
-- Bump `@metamask/keyring-api` from `^24.0.0` to `^24.1.0` ([#620](https://github.com/MetaMask/accounts/pull/620))
+- **BREAKING:** Bump `@ethereumjs/tx` from `^5.4.0` to `^10.1.3` ([#727](https://github.com/MetaMask/accounts/pull/727))
+  - Transaction types (`TypedTransaction`, `TypedTxData`) now come from `@ethereumjs/tx` v10. Consumers must upgrade `@ethereumjs/tx` (and `@ethereumjs/common`) to v10 and migrate to its renamed API (e.g. `createTx` in place of `TransactionFactory.fromTxData`).
+- Bump `@metamask/keyring-api` from `^24.4.0` to `^24.4.1` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-sdk` from `^4.3.1` to `^5.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-utils` from `^5.0.0` to `^6.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
+
+## [16.0.1]
+
+### Changed
+
+- Bump `@metamask/keyring-sdk` from `^4.2.1` to `^4.3.1` ([#720](https://github.com/MetaMask/accounts/pull/720), [#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/eth-sig-util` from `^10.0.0` to `^11.0.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-api` from `^24.3.0` to `^24.4.0` ([#762](https://github.com/MetaMask/accounts/pull/762), [#763](https://github.com/MetaMask/accounts/pull/763))
+
+## [16.0.0]
+
+### Changed
+
+- **BREAKING:** Remove `cryptographicFunctions` option from the `HdKeyring` constructor ([#699](https://github.com/MetaMask/accounts/pull/699))
+- **BREAKING:** Remove `HDKeyringOptions` type ([#699](https://github.com/MetaMask/accounts/pull/699))
+- Bump `@metamask/keyring-api` from `^24.2.0` to `^24.3.0` ([#674](https://github.com/MetaMask/accounts/pull/674))
+- Parse message hex with `hexToBytes` instead of `Buffer` in `signMessage` ([#682](https://github.com/MetaMask/accounts/pull/682))
+  - Odd-length hex is now zero-padded instead of being truncated.
+- Bump `@metamask/keyring-sdk` from `^4.0.0` to `^4.2.1` ([#686](https://github.com/MetaMask/accounts/pull/686), [#694](https://github.com/MetaMask/accounts/pull/694), [#700](https://github.com/MetaMask/accounts/pull/700))
+- Bump `@metamask/eth-sig-util` from `^9.0.0` to `^10.0.0` ([#696](https://github.com/MetaMask/accounts/pull/696))
+- Bump `@metamask/key-tree` from `^10.0.2` to `^11.0.0` ([#699](https://github.com/MetaMask/accounts/pull/699))
+
+## [15.0.1]
+
+### Changed
+
+- Bump `@metamask/keyring-sdk` from `^3.0.0` to `^4.0.0` ([#614](https://github.com/MetaMask/accounts/pull/614), [#664](https://github.com/MetaMask/accounts/pull/664))
+- Bump `@metamask/keyring-api` from `^24.0.0` to `^24.2.0` ([#620](https://github.com/MetaMask/accounts/pull/620), [#660](https://github.com/MetaMask/accounts/pull/660))
 - Bump `@metamask/eth-sig-util` from `^8.2.0` to `^9.0.0` ([#626](https://github.com/MetaMask/accounts/pull/626))
 
 ## [15.0.0]
@@ -324,7 +357,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Deserialize method (and `HdKeyring` constructor by extension) can no longer be passed an options object containing a value for `numberOfAccounts` if it is not also containing a value for `mnemonic`.
 - Package name changed from `eth-hd-keyring` to `@metamask/eth-hd-keyring`.
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@15.0.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@17.0.0...HEAD
+[17.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@16.0.1...@metamask/eth-hd-keyring@17.0.0
+[16.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@16.0.0...@metamask/eth-hd-keyring@16.0.1
+[16.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@15.0.1...@metamask/eth-hd-keyring@16.0.0
+[15.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@15.0.0...@metamask/eth-hd-keyring@15.0.1
 [15.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@14.1.2...@metamask/eth-hd-keyring@15.0.0
 [14.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@14.1.1...@metamask/eth-hd-keyring@14.1.2
 [14.1.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@14.1.0...@metamask/eth-hd-keyring@14.1.1

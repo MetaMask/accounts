@@ -22,11 +22,13 @@ This repository contains the following packages [^fn1]:
 - [`@metamask/eth-hd-keyring`](packages/keyring-eth-hd)
 - [`@metamask/eth-ledger-bridge-keyring`](packages/keyring-eth-ledger-bridge)
 - [`@metamask/eth-money-keyring`](packages/keyring-eth-money)
+- [`@metamask/eth-money-mpc-keyring`](packages/keyring-eth-money-mpc)
 - [`@metamask/eth-qr-keyring`](packages/keyring-eth-qr)
 - [`@metamask/eth-simple-keyring`](packages/keyring-eth-simple)
 - [`@metamask/eth-snap-keyring`](packages/keyring-snap-bridge)
 - [`@metamask/eth-trezor-keyring`](packages/keyring-eth-trezor)
 - [`@metamask/hw-wallet-sdk`](packages/hw-wallet-sdk)
+- [`@metamask/key-derivation-purposes`](packages/key-derivation-purposes)
 - [`@metamask/keyring-api`](packages/keyring-api)
 - [`@metamask/keyring-internal-api`](packages/keyring-internal-api)
 - [`@metamask/keyring-internal-snap-client`](packages/keyring-internal-snap-client)
@@ -34,6 +36,7 @@ This repository contains the following packages [^fn1]:
 - [`@metamask/keyring-snap-client`](packages/keyring-snap-client)
 - [`@metamask/keyring-snap-sdk`](packages/keyring-snap-sdk)
 - [`@metamask/keyring-utils`](packages/keyring-utils)
+- [`@metamask/watch-only-keyring`](packages/keyring-watch-only)
 
 <!-- end package list -->
 
@@ -47,10 +50,12 @@ graph LR;
 linkStyle default opacity:0.5
   account_api(["@metamask/account-api"]);
   hw_wallet_sdk(["@metamask/hw-wallet-sdk"]);
+  key_derivation_purposes(["@metamask/key-derivation-purposes"]);
   keyring_api(["@metamask/keyring-api"]);
   eth_hd_keyring(["@metamask/eth-hd-keyring"]);
   eth_ledger_bridge_keyring(["@metamask/eth-ledger-bridge-keyring"]);
   eth_money_keyring(["@metamask/eth-money-keyring"]);
+  eth_money_mpc_keyring(["@metamask/eth-money-mpc-keyring"]);
   eth_qr_keyring(["@metamask/eth-qr-keyring"]);
   eth_simple_keyring(["@metamask/eth-simple-keyring"]);
   eth_trezor_keyring(["@metamask/eth-trezor-keyring"]);
@@ -61,6 +66,7 @@ linkStyle default opacity:0.5
   keyring_snap_client(["@metamask/keyring-snap-client"]);
   keyring_snap_sdk(["@metamask/keyring-snap-sdk"]);
   keyring_utils(["@metamask/keyring-utils"]);
+  watch_only_keyring(["@metamask/watch-only-keyring"]);
   account_api --> keyring_api;
   account_api --> keyring_utils;
   keyring_api --> keyring_utils;
@@ -77,6 +83,11 @@ linkStyle default opacity:0.5
   eth_money_keyring --> keyring_api;
   eth_money_keyring --> keyring_sdk;
   eth_money_keyring --> keyring_utils;
+  eth_money_mpc_keyring --> account_api;
+  eth_money_mpc_keyring --> key_derivation_purposes;
+  eth_money_mpc_keyring --> keyring_api;
+  eth_money_mpc_keyring --> keyring_sdk;
+  eth_money_mpc_keyring --> keyring_utils;
   eth_qr_keyring --> keyring_api;
   eth_qr_keyring --> keyring_sdk;
   eth_qr_keyring --> keyring_utils;
@@ -95,6 +106,7 @@ linkStyle default opacity:0.5
   keyring_internal_snap_client --> keyring_internal_api;
   keyring_internal_snap_client --> keyring_snap_client;
   keyring_internal_snap_client --> keyring_utils;
+  keyring_sdk --> key_derivation_purposes;
   keyring_sdk --> keyring_api;
   keyring_sdk --> keyring_utils;
   eth_snap_keyring --> keyring_internal_api;
@@ -107,6 +119,9 @@ linkStyle default opacity:0.5
   keyring_snap_client --> keyring_utils;
   keyring_snap_sdk --> keyring_utils;
   keyring_snap_sdk --> keyring_api;
+  watch_only_keyring --> keyring_api;
+  watch_only_keyring --> keyring_sdk;
+  watch_only_keyring --> keyring_utils;
 ```
 
 <!-- end dependency graph -->

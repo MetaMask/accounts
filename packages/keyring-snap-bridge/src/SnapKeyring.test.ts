@@ -1,5 +1,6 @@
-import { TransactionFactory } from '@ethereumjs/tx';
-import type { TypedTxData } from '@ethereumjs/tx';
+import { createCustomCommon, Mainnet } from '@ethereumjs/common';
+import { createTx } from '@ethereumjs/tx';
+import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import type {
   KeyringAccount,
@@ -34,6 +35,9 @@ import {
   XlmScope,
   XlmMethod,
   XlmAccountType,
+  XrpScope,
+  XrpMethod,
+  XrpAccountType,
   AccountCreationType,
 } from '@metamask/keyring-api';
 import { SnapManageAccountsMethod } from '@metamask/keyring-snap-sdk';
@@ -233,7 +237,17 @@ describe('SnapKeyring', () => {
     type: XlmAccountType.Account,
   };
 
+  const xrpAccount = {
+    id: '890ee179-5ab5-449d-9c25-34e12c1ada69',
+    address: 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh',
+    options: {},
+    methods: [...Object.values(XrpMethod)],
+    scopes: [XrpScope.Mainnet],
+    type: XrpAccountType.Account,
+  };
+
   // This is an example generic chain, its scope and address are bogus.
+
   const anyGenericAccount: KeyringAccount = {
     id: '6131c205-26b5-40a8-9626-4761423bb1d5',
     address: 'test-address-1234',
@@ -280,6 +294,7 @@ describe('SnapKeyring', () => {
     solDataAccount,
     trxEoaAccount,
     xlmAccount,
+    xrpAccount,
     anyGenericAccount,
   ] as const;
 
@@ -1158,7 +1173,7 @@ describe('SnapKeyring', () => {
           chainId: '0x1',
           type: '0x00',
         };
-        const tx = TransactionFactory.fromTxData(mockTx);
+        const tx = createTx(mockTx);
         await expect(
           keyring.signTransaction(ethEoaAccount1.address, tx),
         ).rejects.toThrow(
@@ -1245,6 +1260,7 @@ describe('SnapKeyring', () => {
           solDataAccount.address,
           trxEoaAccount.address,
           xlmAccount.address,
+          xrpAccount.address,
           anyGenericAccount.address,
         ]);
       });
@@ -1270,6 +1286,7 @@ describe('SnapKeyring', () => {
           solDataAccount.address,
           trxEoaAccount.address,
           xlmAccount.address,
+          xrpAccount.address,
           anyGenericAccount.address,
         ]);
       });
@@ -1487,6 +1504,7 @@ describe('SnapKeyring', () => {
         solDataAccount.address,
         trxEoaAccount.address,
         xlmAccount.address,
+        xrpAccount.address,
         anyGenericAccount.address,
       ]);
     });
@@ -1534,6 +1552,7 @@ describe('SnapKeyring', () => {
           [solDataAccount.id]: { account: solDataAccount, snapId },
           [trxEoaAccount.id]: { account: trxEoaAccount, snapId },
           [xlmAccount.id]: { account: xlmAccount, snapId },
+          [xrpAccount.id]: { account: xrpAccount, snapId },
           [anyGenericAccount.id]: { account: anyGenericAccount, snapId },
         },
       };
@@ -1614,6 +1633,7 @@ describe('SnapKeyring', () => {
       solDataAccount,
       trxEoaAccount,
       xlmAccount,
+      xrpAccount,
     ])('migrates accounts v1: %s', async (expectedAccount: KeyringAccount) => {
       // A v1 account has no scopes, so remove it.
       const state = {
@@ -1638,6 +1658,7 @@ describe('SnapKeyring', () => {
       solDataAccount,
       trxEoaAccount,
       xlmAccount,
+      xrpAccount,
       anyGenericAccount,
     ])(
       'migrates v2 accounts to v1 accounts is noop: %s',
@@ -1796,10 +1817,10 @@ describe('SnapKeyring', () => {
         ...mockTx,
         r: '0x0',
         s: '0x0',
-        v: '0x27',
+        v: '0x25',
       };
-      const tx = TransactionFactory.fromTxData(mockTx);
-      const expectedSignedTx = TransactionFactory.fromTxData(mockSignedTx);
+      const tx = createTx(mockTx);
+      const expectedSignedTx = createTx(mockSignedTx, { common: tx.common });
       const expectedScope = EthScope.Mainnet;
 
       mockMessenger.handleRequest.mockResolvedValue({
@@ -1837,6 +1858,47 @@ describe('SnapKeyring', () => {
         },
       });
       expect(signature).toStrictEqual(expectedSignedTx);
+    });
+
+    it('keeps the chain of a non-Mainnet transaction when signing', async () => {
+      const common = createCustomCommon(
+        { chainId: 11155111, name: 'sepolia' },
+        Mainnet,
+      );
+      const mockTx: TypedTxData = {
+        data: '0x00',
+        gasLimit: '0x26259fe',
+        gasPrice: '0x1',
+        nonce: '0xfffffffe',
+        to: '0xccccccccccccd000000000000000000000000000',
+        value: '0x1869e',
+        chainId: '0xaa36a7',
+        type: '0x0',
+      };
+      const mockSignedTx: TypedTxData = {
+        ...mockTx,
+        r: '0x0',
+        s: '0x0',
+        v: '0x1546d71',
+      };
+      const tx = createTx(mockTx, { common });
+
+      mockMessenger.handleRequest.mockResolvedValue({
+        pending: false,
+        result: mockSignedTx,
+      });
+
+      const signedTx = await keyring.signTransaction(
+        ethEoaAccount1.address,
+        tx,
+      );
+
+      expect((signedTx as TypedTransaction).common.chainId()).toBe(
+        BigInt(11155111),
+      );
+      expect((signedTx as TypedTransaction).toJSON()).toStrictEqual(
+        createTx(mockSignedTx, { common }).toJSON(),
+      );
     });
   });
 
@@ -2299,6 +2361,7 @@ describe('SnapKeyring', () => {
         accounts[9].address,
         accounts[10].address,
         accounts[11].address,
+        accounts[12].address,
       ]);
     });
 
@@ -2369,11 +2432,13 @@ describe('SnapKeyring', () => {
         accounts[9].address,
         accounts[10].address,
         accounts[11].address,
+        accounts[12].address,
       ]);
       expect(console.error).toHaveBeenCalledWith(
         `Account '${ethEoaAccount1.id}' may not have been removed from snap '${snapId}':`,
         'some error',
       );
+
       spy.mockRestore();
     });
   });
@@ -3996,7 +4061,7 @@ describe('SnapKeyring', () => {
       await expect(
         v2Keyring.signTransaction(
           ethEoaAccount1.address,
-          TransactionFactory.fromTxData({ type: '0x0' }),
+          createTx({ type: '0x0' }),
         ),
       ).rejects.toThrow(`Snap '${v2SnapId}' does not support v1 signing`);
     });

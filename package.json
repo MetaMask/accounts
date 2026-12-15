@@ -1,6 +1,6 @@
 {
   "name": "@metamask/accounts-monorepo",
-  "version": "127.0.0",
+  "version": "145.0.0",
   "private": true,
   "description": "Monorepo for MetaMask accounts related packages",
   "repository": {
@@ -28,9 +28,6 @@
     "lint:misc": "oxfmt --ignore-path .gitignore",
     "lint:misc:check": "yarn lint:misc --check",
     "lint:readme": "yarn readme:update",
-    "prepare:preview": "ts-node --project tsconfig.scripts.json scripts/prepare-preview-builds.ts",
-    "prepare:preview:local": "yarn prepare:preview @metamask-previews $(git rev-parse --short HEAD)",
-    "publish:preview": "yarn foreach publish:preview",
     "readme:update": "ts-node --project tsconfig.scripts.json scripts/update-readme-content.ts",
     "release": "./scripts/release.sh",
     "setup": "yarn install",
@@ -39,8 +36,8 @@
     "test:types": "yarn foreach test:types"
   },
   "devDependencies": {
-    "@lavamoat/allow-scripts": "^3.2.1",
-    "@lavamoat/preinstall-always-fail": "^2.1.0",
+    "@lavamoat/allow-scripts": "^5.1.0",
+    "@lavamoat/preinstall-always-fail": "^3.0.1",
     "@metamask/create-release-branch": "^4.2.1",
     "@metamask/eslint-config": "^15.0.0",
     "@metamask/eslint-config-jest": "^15.0.0",
@@ -51,7 +48,7 @@
     "@ts-bridge/cli": "^0.6.3",
     "@types/jest": "^29.5.12",
     "@types/lodash": "^4.14.191",
-    "@types/node": "^20.12.12",
+    "@types/node": "^20.19.0",
     "@types/semver": "^7",
     "@typescript-eslint/eslint-plugin": "^8.48.0",
     "@typescript-eslint/parser": "^8.48.0",
@@ -78,18 +75,22 @@
     "semver": "^7.6.3",
     "ts-jest": "^29.0.5",
     "ts-node": "^10.9.2",
-    "typescript": "~5.3.3",
+    "typescript": "~5.8.3",
     "typescript-eslint": "^8.48.0"
   },
   "resolutions": {
-    "@types/node": "^20.12.12",
+    "@types/node": "^20.19.0",
     "@types/web": "^0.0.69",
     "@typescript/lib-dom": "npm:@types/web@^0.0.69",
-    "axios@1.7.3": "^1.7.7",
+    "axios@1.7.7": "^1.20.0",
     "eslint-import-resolver-typescript": "<=3.7.0",
     "eslint-plugin-import-x": "<=4.6.1",
     "napi-postinstall": "npm:npm-empty-package@^1.0.0",
-    "ws@7.4.6": "^7.5.10"
+    "protobufjs@7.4.0": "^7.6.5",
+    "tar": "^7.5.16",
+    "tinypool@2.1.0": "^2.2.0",
+    "uuid@11.0.3": "^11.1.1",
+    "ws@8.17.1": "^8.22.0"
   },
   "engines": {
     "node": ">=22"

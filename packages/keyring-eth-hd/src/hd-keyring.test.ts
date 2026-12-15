@@ -1,4 +1,4 @@
-import { TransactionFactory, LegacyTransaction } from '@ethereumjs/tx';
+import { createLegacyTx, createTx } from '@ethereumjs/tx';
 import type { TypedTxData } from '@ethereumjs/tx';
 import { isValidAddress, ecrecover, pubToAddress } from '@ethereumjs/util';
 import * as oldMMForkBIP39 from '@metamask/bip39';
@@ -22,7 +22,6 @@ import { mnemonicPhraseToBytes } from '@metamask/key-tree';
 import OldHdKeyring from '@metamask/old-hd-keyring';
 import { assert, bytesToHex, hexToBytes } from '@metamask/utils';
 import type { Hex } from '@metamask/utils';
-import { webcrypto } from 'crypto';
 import { mnemonicToSeedSync } from 'ethereum-cryptography/bip39';
 import { keccak256 } from 'ethereum-cryptography/keccak';
 
@@ -200,53 +199,6 @@ describe('hd-keyring', () => {
       expect(accounts[1]).toStrictEqual(secondAcct);
       expect(keyring.mnemonic).toStrictEqual(sampleMnemonicBytes);
       expect(keyring.seed).toStrictEqual(sampleMnemonicSeed);
-    });
-
-    it('deserializes using custom cryptography', async () => {
-      const pbkdf2Sha512 = async (
-        password: string,
-        salt: BufferSource,
-        iterations: number,
-        keyLength: number,
-      ): Promise<Uint8Array> => {
-        const key = await webcrypto.subtle.importKey(
-          'raw',
-          Buffer.from(password),
-          { name: 'PBKDF2' },
-          false,
-          ['deriveBits'],
-        );
-
-        const derivedBits = await webcrypto.subtle.deriveBits(
-          {
-            name: 'PBKDF2',
-            salt,
-            iterations,
-            hash: { name: 'SHA-512' },
-          },
-          key,
-          keyLength * 8,
-        );
-
-        return new Uint8Array(derivedBits);
-      };
-
-      const cryptographicFunctions = {
-        pbkdf2Sha512: jest.fn().mockImplementation(pbkdf2Sha512),
-      };
-      const keyring = new HdKeyring({ cryptographicFunctions });
-
-      await keyring.deserialize({
-        mnemonic: sampleMnemonic,
-        numberOfAccounts: 2,
-      });
-
-      const accounts = await keyring.getAccounts();
-      expect(accounts[0]).toStrictEqual(firstAcct);
-      expect(accounts[1]).toStrictEqual(secondAcct);
-      expect(keyring.mnemonic).toStrictEqual(sampleMnemonicBytes);
-      expect(keyring.seed).toStrictEqual(sampleMnemonicSeed);
-      expect(cryptographicFunctions.pbkdf2Sha512).toHaveBeenCalledTimes(1);
     });
 
     it('throws on invalid mnemonic with wrong number of words', async () => {
@@ -1106,7 +1058,7 @@ describe('hd-keyring', () => {
 
       const encryptionPublicKey =
         await keyring.getEncryptionPublicKey(firstAcct);
-      encryptedMessage = encrypt({
+      encryptedMessage = await encrypt({
         publicKey: encryptionPublicKey,
         data: message,
         version: 'x25519-xsalsa20-poly1305',
@@ -1155,7 +1107,7 @@ describe('hd-keyring', () => {
     };
 
     it('returns a signed legacy tx object', async function () {
-      const tx = LegacyTransaction.fromTxData(txParams);
+      const tx = createLegacyTx(txParams);
       expect(tx.isSigned()).toBe(false);
 
       const signed = await keyring.signTransaction(firstAcct, tx);
@@ -1163,7 +1115,7 @@ describe('hd-keyring', () => {
     });
 
     it('returns a signed tx object', async function () {
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
       expect(tx.isSigned()).toBe(false);
 
       const signed = await keyring.signTransaction(firstAcct, tx);
@@ -1171,7 +1123,7 @@ describe('hd-keyring', () => {
     });
 
     it('returns rejected promise if empty address is passed', async function () {
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
       // @ts-expect-error testing invalid input
       await expect(keyring.signTransaction('', tx)).rejects.toThrow(
         'Must specify address.',
@@ -1179,7 +1131,7 @@ describe('hd-keyring', () => {
     });
 
     it('throw error if wrong address is passed', async function () {
-      const tx = TransactionFactory.fromTxData(txParams);
+      const tx = createTx(txParams);
       await expect(
         keyring.signTransaction(notKeyringAddress, tx),
       ).rejects.toThrow('HD Keyring - Unable to find matching address.');

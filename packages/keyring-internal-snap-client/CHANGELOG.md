@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [11.1.3]
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.4.0` to `^24.4.1` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-internal-api` from `^12.2.0` to `^12.2.1` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-snap-client` from `^10.0.2` to `^10.0.3` ([#766](https://github.com/MetaMask/accounts/pull/766))
+- Bump `@metamask/keyring-utils` from `^5.0.0` to `^6.0.0` ([#766](https://github.com/MetaMask/accounts/pull/766))
+
+## [11.1.2]
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.2.0` to `^24.4.0` ([#674](https://github.com/MetaMask/accounts/pull/674), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-internal-api` from `^12.1.1` to `^12.2.0` ([#674](https://github.com/MetaMask/accounts/pull/674), [#763](https://github.com/MetaMask/accounts/pull/763))
+- Bump `@metamask/keyring-snap-client` from `^10.0.1` to `^10.0.2` ([#763](https://github.com/MetaMask/accounts/pull/763))
+
+## [11.1.1]
+
+### Changed
+
+- Bump `@metamask/messenger` from `^1.1.1` to `^2.0.0` ([#595](https://github.com/MetaMask/accounts/pull/595))
+- Bump `@metamask/keyring-api` from `^24.1.0` to `^24.2.0` ([#660](https://github.com/MetaMask/accounts/pull/660))
+- Bump `@metamask/keyring-internal-api` from `^12.1.0` to `^12.1.1` ([#664](https://github.com/MetaMask/accounts/pull/664))
+- Bump `@metamask/keyring-snap-client` from `^10.0.0` to `^10.0.1` ([#664](https://github.com/MetaMask/accounts/pull/664))
+
 ## [11.1.0]
 
 ### Added
@@ -274,7 +300,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - This new version fixes a bug with CJS re-exports.
 - Initial release ([#24](https://github.com/MetaMask/accounts/pull/24))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.3...HEAD
+[11.1.3]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.2...@metamask/keyring-internal-snap-client@11.1.3
+[11.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.1...@metamask/keyring-internal-snap-client@11.1.2
+[11.1.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.0...@metamask/keyring-internal-snap-client@11.1.1
 [11.1.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.0.0...@metamask/keyring-internal-snap-client@11.1.0
 [11.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@10.0.6...@metamask/keyring-internal-snap-client@11.0.0
 [10.0.6]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@10.0.5...@metamask/keyring-internal-snap-client@10.0.6
