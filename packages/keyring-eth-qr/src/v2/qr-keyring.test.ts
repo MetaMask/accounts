@@ -8,8 +8,6 @@ import {
 import type { KeyringAccount } from '@metamask/keyring-api';
 import { KeyringType } from '@metamask/keyring-api/v2';
 
-import type { QrKeyringBridge } from '..';
-import { QrKeyring as LegacyQrKeyring } from '..';
 import {
   ACCOUNT_SERIALIZED_KEYRING_WITH_ACCOUNTS,
   EXPECTED_ACCOUNTS,
@@ -18,6 +16,8 @@ import {
   KNOWN_CRYPTO_ACCOUNT_UR,
   KNOWN_HDKEY_UR,
 } from '../../test/fixtures.js';
+import type { QrKeyringBridge } from '../index.js';
+import { QrKeyring as LegacyQrKeyring } from '../index.js';
 import { QrKeyring } from './qr-keyring.js';
 import type { QrKeyringCreateAccountOptions } from './qr-keyring.js';
 

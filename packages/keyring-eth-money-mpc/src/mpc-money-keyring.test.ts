@@ -133,7 +133,7 @@ jest.mock('./cloud', () => ({
 }));
 
 jest.mock('./util', () => {
-  const actual = jest.requireActual('./util');
+  const actual = jest.requireActual('./util.js');
   return {
     ...actual,
     generateSessionNonce: jest.fn(() => mockSessionNonce),
@@ -217,7 +217,7 @@ describe('MpcMoneyKeyring', () => {
   beforeEach(() => {
     lastNetworkManagerOptions = undefined;
 
-    const mockedUtil = jest.requireMock('./util');
+    const mockedUtil = jest.requireMock('./util.js');
 
     mockedUtil.generateSessionNonce.mockReturnValue(mockSessionNonce);
     mockedUtil.encryptBytes.mockImplementation(
@@ -384,7 +384,7 @@ describe('MpcMoneyKeyring', () => {
 
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(getPrimaryMnemonic).toHaveBeenCalledWith();
-    expect(jest.requireMock('./util').encryptBytes).toHaveBeenCalledWith(
+    expect(jest.requireMock('./util.js').encryptBytes).toHaveBeenCalledWith(
       new Uint8Array(32),
       expect.any(Uint8Array),
       expect.any(Uint8Array),
@@ -480,14 +480,14 @@ describe('MpcMoneyKeyring', () => {
 
   it('recovers an authenticated backup using the primary mnemonic', async () => {
     const destroy = jest.spyOn(KeyRoot.prototype, 'destroy');
-    const actualUtil = jest.requireActual<typeof import('./util')>('./util');
+    const actualUtil = jest.requireActual<typeof import('./util.js')>('./util');
     const encryptedKeyShare = await actualUtil.encryptBytes(
       mockBackupKey,
       encodeText(JSON.stringify({ recovered: true })),
       new Uint8Array(12),
     );
     jest
-      .requireMock('./util')
+      .requireMock('./util.js')
       .decryptBytes.mockImplementation(actualUtil.decryptBytes);
     mockLoadKeyShareBackup.mockResolvedValue({ encryptedKeyShare, epoch: 1 });
     mockCreateIdentity.mockResolvedValue({ partyId: 'restored-user' });
@@ -502,14 +502,14 @@ describe('MpcMoneyKeyring', () => {
   });
 
   it('rejects a backup encrypted with another primary mnemonic', async () => {
-    const actualUtil = jest.requireActual<typeof import('./util')>('./util');
+    const actualUtil = jest.requireActual<typeof import('./util.js')>('./util');
     const encryptedKeyShare = await actualUtil.encryptBytes(
       mockBackupKey,
       encodeText('{}'),
       new Uint8Array(12),
     );
     jest
-      .requireMock('./util')
+      .requireMock('./util.js')
       .decryptBytes.mockImplementation(actualUtil.decryptBytes);
     mockLoadKeyShareBackup.mockResolvedValue({ encryptedKeyShare, epoch: 1 });
     const getPrimaryMnemonic = jest
@@ -551,7 +551,7 @@ describe('MpcMoneyKeyring', () => {
     'clears the wrapping key after %s (failure: %s)',
     async (operation, fails) => {
       const keyring = makeKeyring();
-      const mockedUtil = jest.requireMock<typeof import('./util')>('./util');
+      const mockedUtil = jest.requireMock<typeof import('./util.js')>('./util');
       mockCreateIdentity.mockResolvedValueOnce({ partyId: 'local-user' });
       const cryptoOperation = jest.mocked(
         operation === 'encryption'
@@ -662,7 +662,7 @@ describe('MpcMoneyKeyring', () => {
 
     await keyring.setup();
 
-    expect(jest.requireMock('./util').decryptBytes).toHaveBeenCalledWith(
+    expect(jest.requireMock('./util.js').decryptBytes).toHaveBeenCalledWith(
       new Uint8Array(32),
       expect.any(Uint8Array),
     );
@@ -1043,7 +1043,7 @@ describe('MpcMoneyKeyring', () => {
     mockStartSign
       .mockResolvedValueOnce(MFA_REQUIRED_CODE)
       .mockResolvedValueOnce('ok');
-    const mockedUtil = jest.requireMock('./util');
+    const mockedUtil = jest.requireMock('./util.js');
     mockedUtil.generateSessionNonce
       .mockReturnValueOnce('0x1111')
       .mockReturnValueOnce('0x2222');
@@ -1440,7 +1440,7 @@ describe('MpcMoneyKeyring', () => {
         token: 'token',
       });
       expect(
-        jest.requireMock('./util').publicKeyToAddressHex,
+        jest.requireMock('./util.js').publicKeyToAddressHex,
       ).toHaveBeenCalledWith(new Uint8Array([4, 1, 2, 3]));
       expect(getPrimaryMnemonic).not.toHaveBeenCalled();
       expect(mockCreateIdentity).not.toHaveBeenCalled();

@@ -1,7 +1,7 @@
 import { assert } from '@metamask/superstruct';
 
-import type { InternalAccount } from '.';
-import { InternalAccountStruct } from '.';
+import type { InternalAccount } from './index.js';
+import { InternalAccountStruct } from './index.js';
 
 describe('InternalAccount', () => {
   it.each([

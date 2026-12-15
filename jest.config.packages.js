@@ -4,17 +4,21 @@
  */
 
 const ESM_DEPENDENCIES_TO_TRANSPILE = [
+  '@ethereumjs/common',
+  '@ethereumjs/rlp',
+  '@ethereumjs/tx',
+  '@ethereumjs/util',
   '@metamask/byte-utils',
   '@metamask/cryptography',
   '@metamask/error-utils',
   '@metamask/eth-sig-util',
   '@metamask/key-tree',
+  '@metamask/key-derivation-purposes',
   '@metamask/node-utils',
   '@metamask/type-utils',
   '@metamask/utils',
   '@noble/curves',
   '@noble/hashes',
-  '@ethereumjs/util',
 ];
 
 /** @type {import('@jest/types').Config.InitialOptions} */

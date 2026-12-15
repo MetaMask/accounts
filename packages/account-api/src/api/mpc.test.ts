@@ -9,9 +9,9 @@ import {
   KeyringAccountEntropyTypeOption,
 } from '@metamask/keyring-api';
 
-import { MOCK_HD_ACCOUNT_1 } from '../mocks';
-import type { MpcAccount } from './mpc';
-import { isMpcAccount, assertIsMpcAccount } from './mpc';
+import { MOCK_HD_ACCOUNT_1 } from '../mocks/index.js';
+import type { MpcAccount } from './mpc.js';
+import { isMpcAccount, assertIsMpcAccount } from './mpc.js';
 
 const MOCK_MPC_ACCOUNT: MpcAccount<KeyringAccount> = {
   id: 'mock-mpc-id-1',

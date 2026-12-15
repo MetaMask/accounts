@@ -1,7 +1,7 @@
 import { expectAssignable, expectNotAssignable, expectType } from 'tsd';
 
-import { Purpose } from '.';
-import type { KeyDerivationPurpose } from '.';
+import { Purpose } from './index.js';
+import type { KeyDerivationPurpose } from './index.js';
 
 expectType<'metamask:money-account:mpc:device-share:wrapping-key:v1'>(
   Purpose.MoneyAccountMpcDeviceShareWrappingKey,

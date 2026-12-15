@@ -1,5 +1,5 @@
 import type { TypedTransaction } from '@ethereumjs/tx';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { createTx } from '@ethereumjs/tx';
 import type { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import { normalize as ethNormalize } from '@metamask/eth-sig-util';
 import {
@@ -214,12 +214,15 @@ export class EthKeyringV1Adapter<InnerKeyring extends KeyringV2 = KeyringV2>
       }),
     );
 
-    return TransactionFactory.fromTxData({
-      ...(tx as Record<string, Json>),
-      r: signature.r,
-      s: signature.s,
-      v: signature.v,
-    });
+    return createTx(
+      {
+        ...(tx as Record<string, Json>),
+        r: signature.r,
+        s: signature.s,
+        v: signature.v,
+      },
+      { common: transaction.common },
+    );
   }
 
   /**

@@ -11,7 +11,7 @@ import {
 } from '@metamask/superstruct';
 import { isPlainObject } from '@metamask/utils';
 
-import { strictMask, selectiveUnion } from '.';
+import { strictMask, selectiveUnion } from './index.js';
 
 describe('selectiveUnion', () => {
   const structA = object({

@@ -1,5 +1,5 @@
 import { RLP } from '@ethereumjs/rlp';
-import { TransactionFactory, TypedTxData } from '@ethereumjs/tx';
+import { TypedTxData, createTx } from '@ethereumjs/tx';
 import type { TypedTransaction } from '@ethereumjs/tx';
 import { publicToAddress } from '@ethereumjs/util';
 import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
@@ -409,15 +409,15 @@ export class LedgerKeyring implements Keyring {
       // represents the transaction. Using txData here as it aligns with the
       // nomenclature of ethereumjs/tx.
       const txData: TypedTxData = tx.toJSON();
-      // The fromTxData utility expects a type to support transactions with a type other than 0
+      // The createTx utility expects a type to support transactions with a type other than 0
       txData.type = tx.type;
-      // The fromTxData utility expects v,r and s to be hex prefixed
+      // The createTx utility expects v,r and s to be hex prefixed
       txData.v = add0x(payload.v);
       txData.r = add0x(payload.r);
       txData.s = add0x(payload.s);
       // Adopt the 'common' option from the original transaction and set the
       // returned object to be frozen if the original is frozen.
-      return TransactionFactory.fromTxData(txData, {
+      return createTx(txData, {
         common: tx.common,
         freeze: Object.isFrozen(tx),
       });

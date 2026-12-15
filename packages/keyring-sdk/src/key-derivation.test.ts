@@ -6,8 +6,8 @@ import * as hmacModule from '@noble/hashes/hmac';
 import { sha256 } from '@noble/hashes/sha2';
 import { HDKey } from 'ethereum-cryptography/hdkey';
 
-import { fingerprint } from './entropy';
-import { KeyRoot } from './key-derivation';
+import { fingerprint } from './entropy.js';
+import { KeyRoot } from './key-derivation.js';
 
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';

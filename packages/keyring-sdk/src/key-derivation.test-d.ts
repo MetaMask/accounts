@@ -1,7 +1,7 @@
 import { Purpose } from '@metamask/key-derivation-purposes';
 import { expectNotAssignable, expectType } from 'tsd';
 
-import { KeyRoot } from './key-derivation';
+import { KeyRoot } from './key-derivation.js';
 
 expectType<Promise<KeyRoot>>(KeyRoot.fromMnemonic({ mnemonic: '', index: 0 }));
 expectType<Promise<KeyRoot>>(KeyRoot.fromMnemonic({ mnemonic: '' }));

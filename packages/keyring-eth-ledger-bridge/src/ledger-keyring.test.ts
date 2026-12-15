@@ -1,6 +1,6 @@
-import { Common, Chain, Hardfork } from '@ethereumjs/common';
+import { Common, Mainnet, Hardfork } from '@ethereumjs/common';
 import { RLP } from '@ethereumjs/rlp';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { createTx } from '@ethereumjs/tx';
 import * as ethUtil from '@ethereumjs/util';
 import { TransportStatusError } from '@ledgerhq/hw-transport';
 import * as sigUtil from '@metamask/eth-sig-util';
@@ -54,12 +54,12 @@ const fakeTx = new EthereumTx({
   chainId: '0x1',
 });
 
-const common = new Common({ chain: Chain.Mainnet, hardfork: Hardfork.Berlin });
+const common = new Common({ chain: Mainnet, hardfork: Hardfork.Berlin });
 const commonEIP1559 = new Common({
-  chain: Chain.Mainnet,
+  chain: Mainnet,
   hardfork: Hardfork.London,
 });
-const newFakeTx = TransactionFactory.fromTxData(
+const newFakeTx = createTx(
   {
     nonce: '0x00',
     gasPrice: '0x09184e72a000',
@@ -71,7 +71,7 @@ const newFakeTx = TransactionFactory.fromTxData(
   { common, freeze: false },
 );
 
-const fakeTypeTwoTx = TransactionFactory.fromTxData(
+const fakeTypeTwoTx = createTx(
   {
     nonce: '0x00',
     maxFeePerGas: '0x19184e72a000',
@@ -648,21 +648,13 @@ describe('LedgerKeyring', function () {
 
           await basicSetupToUnlockOneAccount();
 
-          const signedNewFakeTx = TransactionFactory.fromTxData(
+          const signedNewFakeTx = createTx(
             {
               ...newFakeTx.toJSON(),
               ...expectedRSV,
             },
             { freeze: false },
           );
-
-          jest
-            .spyOn(TransactionFactory, 'fromTxData')
-            .mockReturnValue(signedNewFakeTx);
-
-          jest
-            .spyOn(signedNewFakeTx, 'verifySignature')
-            .mockImplementation(() => true);
 
           jest
             .spyOn(keyring.bridge, 'deviceSignTransaction')
@@ -695,7 +687,7 @@ describe('LedgerKeyring', function () {
 
           await basicSetupToUnlockOneAccount();
 
-          const signedFakeTypeTwoTx = TransactionFactory.fromTxData(
+          const signedFakeTypeTwoTx = createTx(
             {
               ...fakeTypeTwoTx.toJSON(),
               type: fakeTypeTwoTx.type,
@@ -703,13 +695,6 @@ describe('LedgerKeyring', function () {
             },
             { common: commonEIP1559, freeze: false },
           );
-          jest
-            .spyOn(TransactionFactory, 'fromTxData')
-            .mockReturnValue(signedFakeTypeTwoTx);
-          jest
-            .spyOn(signedFakeTypeTwoTx, 'verifySignature')
-            .mockReturnValue(true);
-
           jest.spyOn(fakeTypeTwoTx, 'verifySignature').mockReturnValue(true);
           jest
             .spyOn(keyring.bridge, 'deviceSignTransaction')

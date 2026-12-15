@@ -1,5 +1,5 @@
-import { QrScanRequestType, QrKeyringScannerBridge } from '.';
-import type { QrScanRequest } from '.';
+import { QrScanRequestType, QrKeyringScannerBridge } from './index.js';
+import type { QrScanRequest } from './index.js';
 
 describe('QrKeyringScannerBridge', () => {
   describe('requestScan', () => {

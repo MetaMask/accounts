@@ -1,4 +1,4 @@
-import { Purpose } from '.';
+import { Purpose } from './index.js';
 
 describe('Purpose', () => {
   it('preserves the immutable MPC device-share wrapping purpose', () => {

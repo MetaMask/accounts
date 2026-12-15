@@ -11,7 +11,7 @@
 import type Eth from '@ledgerhq/hw-app-eth';
 import { expectAssignable } from 'tsd';
 
-import type { LedgerHwAppEth } from './ledger-hw-app-eth';
+import type { LedgerHwAppEth } from './ledger-hw-app-eth.js';
 
 declare const realEth: Eth;
 
