@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING:** MPC approval challenges are now operation-scoped. Import, sync, and rotation now supply a challenge, and signing no longer supplies the raw message hash. Deploy the MPC server update before updating the keyring, and update hosts to use the supplied operation for approval prompts and MFA session reuse ([#767](https://github.com/MetaMask/accounts/pull/767))
 
+## [1.0.0]
+
+### Changed
+
+- We now consider this package to be stable ([#768](https://github.com/MetaMask/accounts/pull/768))
+
 ## [0.5.2]
 
 ### Changed
@@ -132,7 +138,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bump `@metamask/keyring-api` from `^24.2.0` to `^24.3.0` ([#674](https://github.com/MetaMask/accounts/pull/674))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.5.2...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@1.0.0...HEAD
+[1.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.5.2...@metamask/eth-money-mpc-keyring@1.0.0
 [0.5.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.5.1...@metamask/eth-money-mpc-keyring@0.5.2
 [0.5.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.5.0...@metamask/eth-money-mpc-keyring@0.5.1
 [0.5.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-money-mpc-keyring@0.4.0...@metamask/eth-money-mpc-keyring@0.5.0
