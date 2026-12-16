@@ -4,15 +4,18 @@ import type { Dkls23TssLib } from '@metamask/mfa-wallet-dkls23';
 import type { CentrifugeIdentity } from '@metamask/mfa-wallet-network';
 import type { Hex, Json } from '@metamask/utils';
 
+/** An MPC operation that uses a scoped approval. */
+export type MpcApprovalOperation =
+  | 'sign'
+  | 'rotate-key-shares'
+  | 'import-key-share'
+  | 'sync-key-share';
+
 export type ProfileTokenOpts = {
   twoFactor?: boolean;
   challenge?: Uint8Array;
   /** Operation being approved. */
-  operation?:
-    | 'sign'
-    | 'rotate-key-shares'
-    | 'import-key-share'
-    | 'sync-key-share';
+  operation?: MpcApprovalOperation;
 };
 
 /**

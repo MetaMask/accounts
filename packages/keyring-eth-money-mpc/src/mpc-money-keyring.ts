@@ -58,6 +58,7 @@ import {
 import { MFA_REQUIRED_CODE } from './types.js';
 import type {
   MoneyAccountSignatureRequest,
+  MpcApprovalOperation,
   MpcMoneyKeyring as MpcMoneyKeyringContract,
   MpcMoneyKeyringAccountState,
   MpcMoneyKeyringOpts,
@@ -108,7 +109,7 @@ const AddressOnlyStorageStruct = type({
  * @returns The 32-byte approval hash.
  */
 async function hashApprovalRequest(
-  operation: NonNullable<ProfileTokenOpts['operation']>,
+  operation: MpcApprovalOperation,
   ...fields: (string | number)[]
 ): Promise<Uint8Array> {
   const input = [MPC_APPROVAL_HASH_DOMAIN, operation, ...fields];
@@ -788,7 +789,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
   }
 
   async #getProfileTokenForOperation(
-    operation: NonNullable<ProfileTokenOpts['operation']>,
+    operation: MpcApprovalOperation,
     challenge: Uint8Array,
   ): Promise<string> {
     return this.#getProfileToken({ twoFactor: true, operation, challenge });
