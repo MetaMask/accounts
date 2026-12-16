@@ -1,8 +1,7 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { hashPersonalMessage } from '@ethereumjs/util';
-import { sha256 } from '@metamask/cryptography/sha';
 import { KeyRoot } from '@metamask/keyring-sdk';
-import { bytesToBase64, bytesToHex } from '@metamask/utils';
+import { bytesToHex, hexToBytes } from '@metamask/utils';
 import type { Hex, Json } from '@metamask/utils';
 
 import { MpcMoneyKeyring } from './mpc-money-keyring.js';
@@ -34,6 +33,21 @@ const mockDerivedAddress = '0x1111111111111111111111111111111111111111' as Hex;
 const mockSessionNonce =
   '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' as Hex;
 const mockShareEpoch = 1;
+// Keep these known-answer vectors in sync with the service's mpc-auth.service.test.ts.
+const approvalChallenges = {
+  sign: hexToBytes(
+    '0x3a5590eae11dee7f1c7cf518f8beff8139d7673bb972e247222ffadb7ede0df3',
+  ),
+  rotate: hexToBytes(
+    '0xbe3848d876474320bfe87e094f5ccf4f21e5159023a8281a17c62d509280591b',
+  ),
+  import: hexToBytes(
+    '0xe92d9ceaaf1acf74d4f9f7698900f2eddc48b2f4d435b83b7e103d2538f40fe4',
+  ),
+  sync: hexToBytes(
+    '0x2e6c6d1ec58a2c4a0ea2a5094ff445dcc0eacf113db48fd1577eac3ff40ae322',
+  ),
+};
 const mockTypedDataHash = new Uint8Array([9, 8, 7, 6]);
 const mockEthSignature = new Uint8Array(65);
 mockEthSignature[64] = 27;
@@ -774,19 +788,11 @@ describe('MpcMoneyKeyring', () => {
 
     await keyring.rotateKeyShares();
 
-    const serializedApproval = JSON.stringify([
-      'mpc/v1',
-      'rotate-key-shares',
-      'local-user',
-      1,
-      mockSessionNonce,
-    ]);
-    const challenge = await sha256(encodeText(serializedApproval));
     expect(getProfileToken).toHaveBeenCalledTimes(1);
     expect(getProfileToken).toHaveBeenCalledWith({
       twoFactor: true,
       operation: 'rotate-key-shares',
-      challenge,
+      challenge: approvalChallenges.rotate,
     });
     expect(mockCheckKeyShare).not.toHaveBeenCalled();
     expect(mockStartRotateKeyShares).toHaveBeenCalledTimes(1);
@@ -891,13 +897,11 @@ describe('MpcMoneyKeyring', () => {
 
     await keyring.syncKeyShare();
 
-    const input = JSON.stringify(['mpc/v1', 'sync-key-share']);
-    const challenge = await sha256(encodeText(input));
     expect(getProfileToken).toHaveBeenCalledTimes(1);
     expect(getProfileToken).toHaveBeenCalledWith({
       twoFactor: true,
       operation: 'sync-key-share',
-      challenge,
+      challenge: approvalChallenges.sync,
     });
     expect(mockLoadKeyShareBackup).toHaveBeenCalledWith({
       baseURL: 'https://cloud.example',
@@ -1100,15 +1104,10 @@ describe('MpcMoneyKeyring', () => {
 
     expect(getProfileToken).toHaveBeenNthCalledWith(1);
     expect(getProfileToken).toHaveBeenCalledTimes(2);
-    const challenge = await sha256(
-      encodeText(
-        JSON.stringify(['mpc/v1', 'sign', bytesToBase64(messageHash)]),
-      ),
-    );
     expect(getProfileToken).toHaveBeenNthCalledWith(2, {
       twoFactor: true,
       operation: 'sign',
-      challenge,
+      challenge: approvalChallenges.sign,
     });
     expect(mockStartSign).toHaveBeenNthCalledWith(
       1,
@@ -1421,17 +1420,11 @@ describe('MpcMoneyKeyring', () => {
 
       await keyring.setup();
 
-      const input = JSON.stringify([
-        'mpc/v1',
-        'import-key-share',
-        'imported-user',
-      ]);
-      const challenge = await sha256(encodeText(input));
       expect(getProfileToken).toHaveBeenCalledTimes(1);
       expect(getProfileToken).toHaveBeenCalledWith({
         twoFactor: true,
         operation: 'import-key-share',
-        challenge,
+        challenge: approvalChallenges.import,
       });
       expect(mockCheckKeyShare).not.toHaveBeenCalled();
       expect(mockStartCreateKey).not.toHaveBeenCalled();
