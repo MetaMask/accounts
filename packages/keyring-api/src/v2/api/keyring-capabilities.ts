@@ -2,9 +2,11 @@ import {
   array,
   boolean,
   exactOptional,
+  literal,
   nonempty,
   object,
   partial,
+  union,
 } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 
@@ -15,6 +17,19 @@ import {
 } from './private-key';
 
 /**
+ * Named versions of the Keyring API.
+ *
+ * Keyrings declare their API version via {@link KeyringCapabilities.version}.
+ * When omitted, the keyring is assumed to be `V1`.
+ */
+export const KeyringVersion = {
+  /**
+   * Initial version of the Keyring API.
+   */
+  V1: 1,
+} as const;
+
+/**
  * Struct for {@link KeyringCapabilities}.
  */
 export const KeyringCapabilitiesStruct = object({
@@ -22,6 +37,13 @@ export const KeyringCapabilitiesStruct = object({
    * List of CAIP-2 chain IDs that this keyring supports.
    */
   scopes: nonempty(array(CaipChainIdStruct)),
+  /**
+   * Version of the Keyring API that this keyring implements.
+   *
+   * When omitted, the keyring is assumed to be `KeyringVersion.V1`.
+   * See {@link KeyringVersion} for available versions.
+   */
+  version: exactOptional(union([literal(KeyringVersion.V1)])),
   /**
    * BIP-44 capabilities supported by this keyring.
    */
