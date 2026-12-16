@@ -1,4 +1,5 @@
 import { hashPersonalMessage, isHexString } from '@ethereumjs/util';
+import { sha256 } from '@metamask/cryptography/sha';
 import type {
   TypedDataV1,
   TypedMessage,
@@ -33,6 +34,7 @@ import {
   type,
 } from '@metamask/superstruct';
 import {
+  bytesToBase64,
   bytesToHex,
   HexAddressStruct,
   hexToBytes,
@@ -56,6 +58,7 @@ import {
 import { MFA_REQUIRED_CODE } from './types.js';
 import type {
   MoneyAccountSignatureRequest,
+  MpcApprovalOperation,
   MpcMoneyKeyring as MpcMoneyKeyringContract,
   MpcMoneyKeyringAccountState,
   MpcMoneyKeyringOpts,
@@ -84,6 +87,7 @@ const CLIENT_SHARE_INDEX = 0;
 const SERVER_SHARE_INDEX = 1;
 const SIGNING_THRESHOLD = 2;
 const INITIAL_SHARE_EPOCH = 1;
+const MPC_APPROVAL_HASH_DOMAIN = 'mpc/v1';
 
 const InitializedStorageStruct = type({
   netCreds: JsonStruct,
@@ -96,6 +100,22 @@ const InitializedStorageStruct = type({
 const AddressOnlyStorageStruct = type({
   address: HexAddressStruct,
 });
+
+/**
+ * Hash the approval fields in MPC wire order.
+ *
+ * @param operation - The operation being approved.
+ * @param fields - Request fields to bind.
+ * @returns The 32-byte approval hash.
+ */
+async function hashApprovalRequest(
+  operation: MpcApprovalOperation,
+  ...fields: (string | number)[]
+): Promise<Uint8Array> {
+  const input = [MPC_APPROVAL_HASH_DOMAIN, operation, ...fields];
+  const bytes = stringToBytes(JSON.stringify(input));
+  return await sha256(bytes);
+}
 
 /**
  * Whether `state` carries the initialized-keyring fields.
@@ -400,8 +420,14 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       let { keyShare } = state;
       const nextEpoch = shareEpoch + 1;
 
-      const token = await this.#getProfileToken({ twoFactor: true });
       const nonce = generateSessionNonce();
+      const operation = 'rotate-key-shares';
+      const fields = [netCreds.partyId, shareEpoch, nonce];
+      const challenge = await hashApprovalRequest(operation, ...fields);
+      const token = await this.#getProfileTokenForOperation(
+        operation,
+        challenge,
+      );
       await startRotateKeyShares({
         baseURL: this.#cloudURL,
         token,
@@ -438,14 +464,6 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
         attemptNonce: nonce,
         encryptedKeyShare: await this.#encryptKeyShare(keyShare),
       });
-
-      assertEpochReady(
-        await checkKeyShareRemote({
-          baseURL: this.#cloudURL,
-          token,
-        }),
-        nextEpoch,
-      );
 
       await setActiveEpoch({
         baseURL: this.#cloudURL,
@@ -491,7 +509,12 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
   async syncKeyShare(): Promise<void> {
     return this.#serializeOp(async () => {
       const state = this.#assertState();
-      const token = await this.#getProfileToken({ twoFactor: true });
+      const operation = 'sync-key-share';
+      const challenge = await hashApprovalRequest(operation);
+      const token = await this.#getProfileTokenForOperation(
+        operation,
+        challenge,
+      );
       const { encryptedKeyShare, epoch } = await loadKeyShareBackup({
         baseURL: this.#cloudURL,
         token,
@@ -724,8 +747,11 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
    * keyring already exposes an account.
    */
   async #setupImport(expectedAddress?: Hex): Promise<void> {
-    const token = await this.#getProfileToken({ twoFactor: true });
     const netCreds = await this.#networkManager.createIdentity();
+    const clientNetId = netCreds.partyId;
+    const operation = 'import-key-share';
+    const challenge = await hashApprovalRequest(operation, clientNetId);
+    const token = await this.#getProfileTokenForOperation(operation, challenge);
     const serverNetId = await getNetId({
       baseURL: this.#cloudURL,
       token,
@@ -734,6 +760,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
     const loaded = await loadKeyShareBackup({
       baseURL: this.#cloudURL,
       token,
+      clientNetId,
     });
     const keyShare = await this.#decryptKeyShare(loaded.encryptedKeyShare);
 
@@ -749,7 +776,7 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
     await registerClient({
       baseURL: this.#cloudURL,
       token,
-      clientNetId: netCreds.partyId,
+      clientNetId,
     });
 
     this.#applyKeyState({
@@ -759,6 +786,13 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
       shareEpoch: loaded.epoch,
       tssSetup: null,
     });
+  }
+
+  async #getProfileTokenForOperation(
+    operation: MpcApprovalOperation,
+    challenge: Uint8Array,
+  ): Promise<string> {
+    return this.#getProfileToken({ twoFactor: true, operation, challenge });
   }
 
   async #signHash(
@@ -790,10 +824,10 @@ export class MpcMoneyKeyring implements MpcMoneyKeyringContract {
         request,
       });
       if (signResult === MFA_REQUIRED_CODE) {
-        token = await this.#getProfileToken({
-          twoFactor: true,
-          challenge: hash,
-        });
+        const operation = 'sign';
+        const encodedHash = bytesToBase64(hash);
+        const challenge = await hashApprovalRequest(operation, encodedHash);
+        token = await this.#getProfileTokenForOperation(operation, challenge);
         nonce = generateSessionNonce();
         signResult = await startSign({
           baseURL: this.#cloudURL,

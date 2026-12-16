@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** MPC approval challenges are now operation-scoped. Import, sync, and rotation now supply a challenge, and signing no longer supplies the raw message hash. Deploy the MPC server update before updating the keyring, and update hosts to use the supplied operation for approval prompts and MFA session reuse ([#767](https://github.com/MetaMask/accounts/pull/767))
+
 ## [1.0.0]
 
 ### Changed
