@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
 - Import the moved helpers from `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
 - Remove the unused `@metamask/utils` dev dependency ([#774](https://github.com/MetaMask/accounts/pull/774))
+- Widen the `@metamask/providers` peer dependency range from `^19.0.0` to `^19.0.0 || ^22.1.1` ([#780](https://github.com/MetaMask/accounts/pull/780))
 
 ## [10.0.3]
 
