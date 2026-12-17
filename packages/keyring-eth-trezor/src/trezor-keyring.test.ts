@@ -711,6 +711,49 @@ describe('TrezorKeyring', function () {
       });
     });
 
+    it('converts nested bigint values to decimal strings so the request can be serialized', async function () {
+      const ethereumSignTypedDataStub = stub().resolves({
+        success: true,
+        payload: { signature: '0x00', address: fakeAccounts[0] },
+      });
+      bridge.ethereumSignTypedData = ethereumSignTypedDataStub;
+
+      await keyring.signTypedData(
+        fakeAccounts[0],
+        {
+          types: {
+            EIP712Domain: [
+              { name: 'name', type: 'string' },
+              { name: 'chainId', type: 'uint256' },
+            ],
+            Transfer: [
+              { name: 'value', type: 'uint256' },
+              { name: 'amounts', type: 'uint256[]' },
+              { name: 'inner', type: 'Inner' },
+            ],
+            Inner: [{ name: 'nonce', type: 'uint256' }],
+          },
+          primaryType: 'Transfer',
+          domain: { name: 'Test', chainId: BigInt(1) as unknown as number },
+          message: {
+            value: BigInt('1000000000000000000'),
+            amounts: [BigInt(1), BigInt(2)],
+            inner: { nonce: BigInt(3) },
+          },
+        },
+        { version: SignTypedDataVersion.V4 },
+      );
+
+      const [params] = ethereumSignTypedDataStub.firstCall.args;
+      expect(() => JSON.stringify(params)).not.toThrow();
+      expect(params.data.domain).toStrictEqual({ name: 'Test', chainId: '1' });
+      expect(params.data.message).toStrictEqual({
+        value: '1000000000000000000',
+        amounts: ['1', '2'],
+        inner: { nonce: '3' },
+      });
+    });
+
     it('converts unknown typed-data signing failures to ErrorCode.Unknown', async function () {
       const ethereumSignTypedDataStub = stub().resolves({
         success: false,

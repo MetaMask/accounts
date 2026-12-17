@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** `createErrorFromTrezorResponse` now takes the `error` (`{ message, code }`) of an unsuccessful Connect 10 response instead of its `payload` ([#728](https://github.com/MetaMask/accounts/pull/728))
 - **BREAKING:** `TrezorBridge.ethereumSignTypedData` now takes Connect 10 `EthereumSignTypedData` params without `domain_separator_hash` and `message_hash` ([#728](https://github.com/MetaMask/accounts/pull/728))
   - Connect 10 computes the typed data hashes itself, so `TrezorKeyring.signTypedData` no longer pre-computes them.
+  - `TrezorKeyring.signTypedData` converts nested `bigint` values in `domain` and `message` to decimal strings, since Connect 10 sends requests to Trezor Suite as JSON.
 - Remove the 1-second delay between unlocking and signing, which avoided overlapping Connect 9 popups ([#728](https://github.com/MetaMask/accounts/pull/728))
 - `TrezorConnectBridge` no longer subscribes to device events, which Connect 10 does not expose to third-party integrations, so `model` stays `undefined` ([#728](https://github.com/MetaMask/accounts/pull/728))
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))

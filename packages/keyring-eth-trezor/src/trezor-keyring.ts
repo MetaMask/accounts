@@ -8,6 +8,7 @@ import {
   MessageTypes,
 } from '@metamask/eth-sig-util';
 import type { Keyring } from '@metamask/keyring-utils';
+import { isObject } from '@metamask/type-utils';
 import { getChecksumAddress } from '@metamask/utils';
 import type {
   EthereumTransactionEIP1559,
@@ -39,6 +40,37 @@ export const TREZOR_CONNECT_MANIFEST = {
   email: 'support@metamask.io',
   appUrl: 'https://metamask.io',
 };
+
+/**
+ * Recursively convert `bigint` values to decimal strings.
+ *
+ * Connect 10 sends requests to Trezor Suite with `JSON.stringify`, which
+ * throws on `bigint` values, so typed data must not contain any.
+ *
+ * @param value - The value to convert.
+ * @returns The value, with every nested `bigint` converted to a string.
+ */
+function stringifyBigInts<Value>(value: Value): Value;
+function stringifyBigInts(value: unknown): unknown {
+  if (typeof value === 'bigint') {
+    return value.toString();
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(stringifyBigInts);
+  }
+
+  if (isObject(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [
+        key,
+        stringifyBigInts(entry),
+      ]),
+    );
+  }
+
+  return value;
+}
 
 export type AccountPageEntry = {
   address: Hex;
@@ -484,8 +516,8 @@ export class TrezorKeyring implements Keyring {
         path: this.#pathFromAddress(address),
         data: {
           types: { ...types, EIP712Domain: types.EIP712Domain ?? [] },
-          message,
-          domain,
+          message: stringifyBigInts(message),
+          domain: stringifyBigInts(domain),
           primaryType,
         },
         metamask_v4_compat: true,
