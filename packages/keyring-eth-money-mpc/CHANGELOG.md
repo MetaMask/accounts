@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- We now consider this package to be stable ([#768](https://github.com/MetaMask/accounts/pull/768))
+- We now consider this package to be stable ([#776](https://github.com/MetaMask/accounts/pull/776))
 
 ## [0.5.2]
 
