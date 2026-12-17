@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump `@metamask/snaps-utils` from `^12.2.1` to `^12.6.2` ([#773](https://github.com/MetaMask/accounts/pull/773))
 - Import the moved helpers from `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
 - Remove the unused `@metamask/utils` dev dependency ([#774](https://github.com/MetaMask/accounts/pull/774))
+- Bump `@metamask/keyring-api` from `^24.4.1` to `^24.4.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-snap-client` from `^10.0.3` to `^10.0.4` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-utils` from `^6.0.0` to `^6.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
 
 ## [11.1.3]
 
