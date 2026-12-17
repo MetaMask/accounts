@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
 - Add explicit `Struct` types to the `definePattern` exports so the declaration build works with `@metamask/utils` 12 ([#773](https://github.com/MetaMask/accounts/pull/773))
+- Import the moved helpers from `@metamask/byte-utils` and `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
 
 ## [6.0.0]
 
