@@ -162,6 +162,39 @@ describe('KeyringClient', () => {
       });
     });
 
+    describe('deleteAccounts', () => {
+      it('sends a request to delete accounts and returns failures', async () => {
+        const ids = [
+          '49116980-0712-4fa5-b045-e4294f1d440e',
+          '46b5ccd3-4786-427c-89d2-cef626dffe9b',
+        ];
+        const expectedResponse = { failures: null };
+
+        mockSender.send.mockResolvedValue(expectedResponse);
+        const response = await client.deleteAccounts(ids);
+        expect(mockSender.send).toHaveBeenCalledWith({
+          jsonrpc: '2.0',
+          id: expect.any(String),
+          method: `${KeyringRpcMethod.DeleteAccounts}`,
+          params: { ids },
+        });
+        expect(response).toStrictEqual(expectedResponse);
+      });
+
+      it('sends a request to delete accounts and returns failures map', async () => {
+        const ids = ['49116980-0712-4fa5-b045-e4294f1d440e'];
+        const expectedResponse = {
+          failures: {
+            '49116980-0712-4fa5-b045-e4294f1d440e': 'Account not found',
+          },
+        };
+
+        mockSender.send.mockResolvedValue(expectedResponse);
+        const response = await client.deleteAccounts(ids);
+        expect(response).toStrictEqual(expectedResponse);
+      });
+    });
+
     describe('submitRequest', () => {
       it('sends a request to submit a request', async () => {
         const request: KeyringRequest = {

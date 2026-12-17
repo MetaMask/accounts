@@ -234,6 +234,12 @@ describe('SnapKeyring', () => {
       ).rejects.toThrow(ERROR);
     });
 
+    it('rejects deleteAccounts before deserialize is called', async () => {
+      await expect(
+        makeUninitializedKeyring().deleteAccounts([account1.id]),
+      ).rejects.toThrow(ERROR);
+    });
+
     it('allows operations after deserialize', async () => {
       const { keyring } = await makeKeyring();
       expect(await keyring.getAccounts()).toStrictEqual([]);
@@ -621,6 +627,120 @@ describe('SnapKeyring', () => {
         expect(keyring.hasAccount(account1.id)).toBe(false);
         expect(consoleSpy).toHaveBeenCalled();
         consoleSpy.mockRestore();
+      });
+    });
+
+    describe('deleteAccounts', () => {
+      it('calls client.deleteAccounts and removes accounts locally for a v2 snap', async () => {
+        const messenger = {
+          call: jest.fn((action: string) =>
+            action === 'SnapController:getSnap'
+              ? {
+                  manifest: {
+                    initialPermissions: {
+                      'endowment:keyring': {
+                        capabilities: {
+                          scopes: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'],
+                          version: 2,
+                        },
+                      },
+                    },
+                  },
+                }
+              : undefined,
+          ),
+          publish: jest.fn(),
+        } as unknown as SnapKeyringMessenger;
+        const keyring = new SnapKeyring({
+          messenger,
+          callbacks: makeMockCallbacks(),
+        });
+        await keyring.deserialize({ snapId: SNAP_ID, accounts: {} });
+        keyring.setAccount(account1);
+        keyring.setAccount(account2);
+
+        const v2DeleteSpy = jest
+          .spyOn(KeyringInternalSnapClient.prototype, 'deleteAccounts')
+          .mockResolvedValue({ failures: null });
+        const v1DeleteSpy = jest.spyOn(
+          KeyringInternalSnapClient.prototype,
+          'deleteAccount',
+        );
+
+        const result = await keyring.deleteAccounts([account1.id, account2.id]);
+
+        expect(result).toStrictEqual({ failures: null });
+        expect(v2DeleteSpy).toHaveBeenCalledWith([account1.id, account2.id]);
+        expect(v1DeleteSpy).not.toHaveBeenCalled();
+        expect(keyring.hasAccount(account1.id)).toBe(false);
+        expect(keyring.hasAccount(account2.id)).toBe(false);
+      });
+
+      it('removes accounts locally even when v2 deleteAccounts returns failures', async () => {
+        const messenger = {
+          call: jest.fn((action: string) =>
+            action === 'SnapController:getSnap'
+              ? {
+                  manifest: {
+                    initialPermissions: {
+                      'endowment:keyring': {
+                        capabilities: {
+                          scopes: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'],
+                          version: 2,
+                        },
+                      },
+                    },
+                  },
+                }
+              : undefined,
+          ),
+          publish: jest.fn(),
+        } as unknown as SnapKeyringMessenger;
+        const keyring = new SnapKeyring({
+          messenger,
+          callbacks: makeMockCallbacks(),
+        });
+        await keyring.deserialize({ snapId: SNAP_ID, accounts: {} });
+        keyring.setAccount(account1);
+        keyring.setAccount(account2);
+
+        jest
+          .spyOn(KeyringInternalSnapClient.prototype, 'deleteAccounts')
+          .mockResolvedValue({
+            failures: { [account2.id]: 'Account not found' },
+          });
+
+        const result = await keyring.deleteAccounts([account1.id, account2.id]);
+
+        expect(result).toStrictEqual({
+          failures: { [account2.id]: 'Account not found' },
+        });
+        expect(keyring.hasAccount(account1.id)).toBe(false);
+        expect(keyring.hasAccount(account2.id)).toBe(false);
+      });
+
+      it('falls back to per-account deleteAccount for a v1 snap', async () => {
+        const { keyring } = await makeKeyring();
+        keyring.setAccount(account1);
+        keyring.setAccount(account2);
+
+        const deleteSpy = jest
+          .spyOn(KeyringInternalSnapClient.prototype, 'deleteAccount')
+          .mockResolvedValue(undefined);
+        const v2DeleteAccountsSpy = jest.spyOn(
+          KeyringInternalSnapClient.prototype,
+          'deleteAccounts',
+        );
+
+        const result = await keyring.deleteAccounts([account1.id, account2.id]);
+
+        expect(result).toStrictEqual({ failures: null });
+        expect(deleteSpy).toHaveBeenCalledTimes(2);
+        expect(deleteSpy).toHaveBeenCalledWith(account1.id);
+        expect(deleteSpy).toHaveBeenCalledWith(account2.id);
+        expect(v2DeleteAccountsSpy).not.toHaveBeenCalled();
+        expect(keyring.hasAccount(account1.id)).toBe(false);
+        expect(keyring.hasAccount(account2.id)).toBe(false);
       });
     });
 

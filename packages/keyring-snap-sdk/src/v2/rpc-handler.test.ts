@@ -13,6 +13,7 @@ import type {
   GetAccountRequest,
   GetAccountsRequest,
   DeleteAccountRequest,
+  DeleteAccountsRequest,
   ExportAccountRequest,
   SubmitRequestRequest,
   SetSelectedAccountsRequest,
@@ -33,6 +34,7 @@ describe('handleKeyringRequest', () => {
     getAccount: jest.fn(),
     createAccounts: jest.fn(),
     deleteAccount: jest.fn(),
+    deleteAccounts: jest.fn(),
     exportAccount: jest.fn(),
     submitRequest: jest.fn(),
     setSelectedAccounts: jest.fn(),
@@ -150,6 +152,41 @@ describe('handleKeyringRequest', () => {
     await handleKeyringRequest(keyring, request);
 
     expect(keyring.deleteAccount).toHaveBeenCalledWith(request.params.id);
+  });
+
+  it('calls `keyring_v2_deleteAccounts`', async () => {
+    const request: DeleteAccountsRequest = {
+      jsonrpc: '2.0',
+      id: '7c507ff0-365f-4de0-8cd5-eb83c30ebda4',
+      method: `${KeyringRpcMethod.DeleteAccounts}`,
+      params: {
+        ids: [
+          '4f983fa2-4f53-4c63-a7c2-f9a5ed750041',
+          'adc40984-8480-4a79-9a04-e8e2a0398380',
+        ],
+      },
+    };
+
+    const expectedResult = { failures: null };
+    keyring.deleteAccounts.mockResolvedValue(expectedResult);
+    const result = await handleKeyringRequest(keyring, request);
+
+    expect(keyring.deleteAccounts).toHaveBeenCalledWith(request.params.ids);
+    expect(result).toStrictEqual(expectedResult);
+  });
+
+  it('fails to call `keyring_v2_deleteAccounts` without providing account IDs', async () => {
+    const request: DeleteAccountsRequest = {
+      jsonrpc: '2.0',
+      id: '7c507ff0-365f-4de0-8cd5-eb83c30ebda4',
+      method: `${KeyringRpcMethod.DeleteAccounts}`,
+      // @ts-expect-error - Testing error case.
+      params: {},
+    };
+
+    await expect(handleKeyringRequest(keyring, request)).rejects.toThrow(
+      'At path: params.ids -- Expected an array, but received: undefined',
+    );
   });
 
   it('calls `keyring_v2_exportAccount` (without options)', async () => {

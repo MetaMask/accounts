@@ -315,4 +315,65 @@ describe('KeyringWrapper', () => {
     expect(accounts).toHaveLength(1);
     expect(accounts[0]?.scopes).toStrictEqual(['eip155:1']);
   });
+
+  describe('deleteAccounts', () => {
+    it('deletes all accounts and returns null failures', async () => {
+      const addresses = ['0x1' as const, '0x2' as const];
+      const inner = new TestKeyring(addresses);
+      const wrapper = new TestKeyringWrapper({
+        inner,
+        type: KeyringType.Hd,
+        capabilities,
+      });
+
+      // Populate the registry
+      const accounts = await wrapper.getAccounts();
+      const ids = accounts.map((a) => a.id);
+
+      const result = await wrapper.deleteAccounts(ids);
+
+      expect(result).toStrictEqual({ failures: null });
+      expect(wrapper.deletedAccountIds).toStrictEqual(ids);
+    });
+
+    it('reports failures for accounts that throw on delete', async () => {
+      const addresses = ['0x1' as const, '0x2' as const];
+      const inner = new TestKeyring(addresses);
+      const wrapper = new TestKeyringWrapper({
+        inner,
+        type: KeyringType.Hd,
+        capabilities,
+      });
+
+      // Override deleteAccount to throw for the second ID
+      const accounts = await wrapper.getAccounts();
+      const ids = accounts.map((a) => a.id);
+
+      const errorMessage = 'Custom error';
+      jest
+        .spyOn(wrapper, 'deleteAccount')
+        .mockImplementation()
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error(errorMessage));
+
+      const result = await wrapper.deleteAccounts(ids);
+
+      expect(result).toStrictEqual({
+        failures: { [ids[1] as string]: errorMessage },
+      });
+    });
+
+    it('returns null failures for an empty list', async () => {
+      const inner = new TestKeyring();
+      const wrapper = new TestKeyringWrapper({
+        inner,
+        type: KeyringType.Hd,
+        capabilities,
+      });
+
+      const result = await wrapper.deleteAccounts([]);
+
+      expect(result).toStrictEqual({ failures: null });
+    });
+  });
 });

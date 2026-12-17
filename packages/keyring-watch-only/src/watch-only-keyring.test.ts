@@ -88,6 +88,7 @@ describe('WatchOnlyKeyring', () => {
         },
         createAccounts: async () => Promise.resolve([]),
         deleteAccount: async () => Promise.resolve(),
+        deleteAccounts: async () => Promise.resolve({ failures: null }),
         submitRequest: () => {
           throw new Error('Not implemented');
         },
@@ -447,6 +448,51 @@ describe('WatchOnlyKeyring', () => {
       ).rejects.toThrow(
         'Account not found for id: 00000000-0000-0000-0000-000000000000',
       );
+    });
+  });
+
+  describe('deleteAccounts', () => {
+    it('returns null failures when deleting all accounts succeeds', async () => {
+      const [account1] = await keyring.createAccounts(
+        createAddressImportOptions(TEST_ADDRESS_1),
+      );
+      const [account2] = await keyring.createAccounts(
+        createAddressImportOptions(TEST_ADDRESS_2),
+      );
+
+      const result = await keyring.deleteAccounts([
+        account1?.id as string,
+        account2?.id as string,
+      ]);
+
+      expect(result).toStrictEqual({ failures: null });
+      expect(await keyring.getAccounts()).toStrictEqual([]);
+    });
+
+    it('reports failures for unknown account IDs', async () => {
+      const [createdAccount] = await keyring.createAccounts(
+        createAddressImportOptions(TEST_ADDRESS_1),
+      );
+
+      const result = await keyring.deleteAccounts([
+        createdAccount?.id as string,
+        '00000000-0000-0000-0000-000000000000',
+      ]);
+
+      expect(result).toStrictEqual({
+        failures: {
+          '00000000-0000-0000-0000-000000000000':
+            'Account not found for id: 00000000-0000-0000-0000-000000000000',
+        },
+      });
+      // The valid account should still have been deleted
+      expect(await keyring.getAccounts()).toStrictEqual([]);
+    });
+
+    it('returns null failures when deleting an empty list', async () => {
+      const result = await keyring.deleteAccounts([]);
+
+      expect(result).toStrictEqual({ failures: null });
     });
   });
 

@@ -19,6 +19,7 @@ import {
 } from '@metamask/keyring-api/v2';
 import type {
   CreateAccountOptions,
+  DeleteAccountsResult,
   Keyring,
   KeyringCapabilities,
 } from '@metamask/keyring-api/v2';
@@ -333,6 +334,40 @@ export class WatchOnlyKeyring implements Keyring {
       }
 
       this.#registry.delete(accountId);
+    });
+  }
+
+  /**
+   * Deletes the accounts with the specified IDs.
+   *
+   * The keyring deletes the accounts and reports any failures in the return
+   * value. The caller is expected to consider the requested account IDs as
+   * deleted regardless of whether the deletion succeeded on the remote end.
+   *
+   * @param accountIds - IDs of the accounts to delete.
+   * @returns A promise that resolves to a `DeleteAccountsResult` indicating
+   * which accounts could not be deleted, if any.
+   */
+  async deleteAccounts(accountIds: AccountId[]): Promise<DeleteAccountsResult> {
+    return this.#withLock(async () => {
+      const failures: NonNullable<DeleteAccountsResult['failures']> = {};
+
+      for (const id of accountIds) {
+        try {
+          const account = this.#registry.get(id);
+          if (!account) {
+            failures[id] = `Account not found for id: ${id}`;
+            continue;
+          }
+          this.#registry.delete(id);
+        } catch (error) {
+          failures[id] = error instanceof Error ? error.message : String(error);
+        }
+      }
+
+      return {
+        failures: Object.keys(failures).length > 0 ? failures : null,
+      };
     });
   }
 

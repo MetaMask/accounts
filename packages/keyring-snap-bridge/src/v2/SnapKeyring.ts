@@ -1,7 +1,9 @@
 import type { KeyringAccount, OriginMetadata } from '@metamask/keyring-api';
 import { KeyringAccountStruct } from '@metamask/keyring-api';
+import { KeyringVersion } from '@metamask/keyring-api/v2';
 import type {
   CreateAccountOptions,
+  DeleteAccountsResult,
   Keyring,
   KeyringCapabilities,
 } from '@metamask/keyring-api/v2';
@@ -422,6 +424,57 @@ export class SnapKeyring implements Keyring {
         error,
       );
     }
+  }
+
+  /**
+   * Deletes the accounts with the specified IDs.
+   *
+   * For v2 snaps (capabilities.version >= 2), sends the batch request to the
+   * snap via `keyring_deleteAccounts`. For v1 snaps, falls back to calling
+   * {@link deleteAccount} for each ID individually.
+   *
+   * The keyring deletes the accounts and reports any failures in the return
+   * value. The caller is expected to consider the requested account IDs as
+   * deleted regardless of whether the deletion succeeded on the remote end.
+   *
+   * @param accountIds - IDs of the accounts to delete.
+   * @returns A promise that resolves to a `DeleteAccountsResult` indicating
+   * which accounts could not be deleted, if any.
+   */
+  async deleteAccounts(accountIds: AccountId[]): Promise<DeleteAccountsResult> {
+    this.#assertInitialized();
+
+    const version = this.capabilities.version ?? KeyringVersion.V1;
+    if (version >= KeyringVersion.V2) {
+      // v2 snap: send batch to the snap via the internal client.
+      // The snap-side deletes are performed here.
+      const result = await this.#client.deleteAccounts(accountIds);
+
+      // Remove accounts from the local registry regardless of failures.
+      for (const id of accountIds) {
+        if (this.hasAccount(id)) {
+          this.removeAccount(id);
+        }
+      }
+
+      return result;
+    }
+
+    // v1 snap: fall back to per-account deleteAccount calls.
+    const failures: NonNullable<DeleteAccountsResult['failures']> = {};
+
+    for (const id of accountIds) {
+      // deleteAccount already handles local removal and logs errors.
+      try {
+        await this.deleteAccount(id);
+      } catch (error) {
+        failures[id] = error instanceof Error ? error.message : String(error);
+      }
+    }
+
+    return {
+      failures: Object.keys(failures).length > 0 ? failures : null,
+    };
   }
 
   /**
