@@ -1,6 +1,6 @@
 {
   "name": "@metamask/keyring-internal-api",
-  "version": "12.2.1",
+  "version": "12.2.2",
   "description": "MetaMask Keyring Internal API",
   "keywords": [
     "keyring",

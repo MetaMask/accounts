@@ -1621,7 +1621,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@metamask/account-api@npm:^2.2.2, @metamask/account-api@workspace:packages/account-api":
+"@metamask/account-api@npm:^2.2.3, @metamask/account-api@workspace:packages/account-api":
   version: 0.0.0-use.local
   resolution: "@metamask/account-api@workspace:packages/account-api"
   dependencies:
@@ -1942,7 +1942,7 @@ __metadata:
     "@ethereumjs/util": "npm:^9.1.0"
     "@lavamoat/allow-scripts": "npm:^5.1.0"
     "@lavamoat/preinstall-always-fail": "npm:^3.0.1"
-    "@metamask/account-api": "npm:^2.2.2"
+    "@metamask/account-api": "npm:^2.2.3"
     "@metamask/auto-changelog": "npm:^6.1.0"
     "@metamask/bip39": "npm:^4.0.0"
     "@metamask/byte-utils": "npm:^0.1.0"
@@ -1983,7 +1983,7 @@ __metadata:
     "@ledgerhq/types-cryptoassets": "npm:^7.15.1"
     "@ledgerhq/types-devices": "npm:^6.25.3"
     "@ledgerhq/types-live": "npm:^6.52.0"
-    "@metamask/account-api": "npm:^2.2.2"
+    "@metamask/account-api": "npm:^2.2.3"
     "@metamask/auto-changelog": "npm:^6.1.0"
     "@metamask/byte-utils": "npm:^0.1.0"
     "@metamask/eth-sig-util": "npm:^11.0.0"
@@ -2048,7 +2048,7 @@ __metadata:
     "@ethereumjs/util": "npm:^9.1.0"
     "@lavamoat/allow-scripts": "npm:^5.1.0"
     "@lavamoat/preinstall-always-fail": "npm:^3.0.1"
-    "@metamask/account-api": "npm:^2.2.2"
+    "@metamask/account-api": "npm:^2.2.3"
     "@metamask/auto-changelog": "npm:^6.1.0"
     "@metamask/byte-utils": "npm:^0.1.0"
     "@metamask/cryptography": "npm:^1.1.2"
@@ -2084,7 +2084,7 @@ __metadata:
     "@keystonehq/metamask-airgapped-keyring": "npm:^0.15.2"
     "@lavamoat/allow-scripts": "npm:^5.1.0"
     "@lavamoat/preinstall-always-fail": "npm:^3.0.1"
-    "@metamask/account-api": "npm:^2.2.2"
+    "@metamask/account-api": "npm:^2.2.3"
     "@metamask/auto-changelog": "npm:^6.1.0"
     "@metamask/byte-utils": "npm:^0.1.0"
     "@metamask/eth-sig-util": "npm:^11.0.0"
@@ -2193,7 +2193,7 @@ __metadata:
     "@metamask/byte-utils": "npm:^0.1.0"
     "@metamask/eth-sig-util": "npm:^11.0.0"
     "@metamask/keyring-api": "npm:^24.0.0"
-    "@metamask/keyring-internal-api": "npm:^12.2.1"
+    "@metamask/keyring-internal-api": "npm:^12.2.2"
     "@metamask/keyring-internal-snap-client": "npm:^12.0.0"
     "@metamask/keyring-sdk": "npm:^5.0.1"
     "@metamask/keyring-snap-sdk": "npm:^11.0.0"
@@ -2234,7 +2234,7 @@ __metadata:
     "@ethereumjs/util": "npm:^9.1.0"
     "@lavamoat/allow-scripts": "npm:^5.1.0"
     "@lavamoat/preinstall-always-fail": "npm:^3.0.1"
-    "@metamask/account-api": "npm:^2.2.2"
+    "@metamask/account-api": "npm:^2.2.3"
     "@metamask/auto-changelog": "npm:^6.1.0"
     "@metamask/byte-utils": "npm:^0.1.0"
     "@metamask/eth-sig-util": "npm:^11.0.0"
@@ -2421,7 +2421,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@metamask/keyring-internal-api@npm:^12.2.1, @metamask/keyring-internal-api@workspace:packages/keyring-internal-api":
+"@metamask/keyring-internal-api@npm:^12.2.2, @metamask/keyring-internal-api@workspace:packages/keyring-internal-api":
   version: 0.0.0-use.local
   resolution: "@metamask/keyring-internal-api@workspace:packages/keyring-internal-api"
   dependencies:
@@ -2455,7 +2455,7 @@ __metadata:
     "@lavamoat/preinstall-always-fail": "npm:^3.0.1"
     "@metamask/auto-changelog": "npm:^6.1.0"
     "@metamask/keyring-api": "npm:^24.4.2"
-    "@metamask/keyring-internal-api": "npm:^12.2.1"
+    "@metamask/keyring-internal-api": "npm:^12.2.2"
     "@metamask/keyring-snap-client": "npm:^10.0.4"
     "@metamask/keyring-utils": "npm:^6.0.1"
     "@metamask/messenger": "npm:^2.0.0"

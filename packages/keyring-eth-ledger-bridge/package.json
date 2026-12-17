@@ -91,7 +91,7 @@
     "@ledgerhq/types-cryptoassets": "^7.15.1",
     "@ledgerhq/types-devices": "^6.25.3",
     "@ledgerhq/types-live": "^6.52.0",
-    "@metamask/account-api": "^2.2.2",
+    "@metamask/account-api": "^2.2.3",
     "@metamask/auto-changelog": "^6.1.0",
     "@metamask/keyring-utils": "^6.0.1",
     "@metamask/type-utils": "^0.1.0",

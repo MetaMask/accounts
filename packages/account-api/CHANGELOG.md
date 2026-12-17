@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.3]
+
+### Changed
+
+- Bump `@metamask/keyring-api` from `^24.4.1` to `^24.4.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-utils` from `^6.0.0` to `^6.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
+
 ## [2.2.2]
 
 ### Changed
@@ -228,7 +235,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add `AccountGroup` and `AccountWallet` ([#307](https://github.com/MetaMask/accounts/pull/307))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/account-api@2.2.2...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/account-api@2.2.3...HEAD
+[2.2.3]: https://github.com/MetaMask/accounts/compare/@metamask/account-api@2.2.2...@metamask/account-api@2.2.3
 [2.2.2]: https://github.com/MetaMask/accounts/compare/@metamask/account-api@2.2.1...@metamask/account-api@2.2.2
 [2.2.1]: https://github.com/MetaMask/accounts/compare/@metamask/account-api@2.2.0...@metamask/account-api@2.2.1
 [2.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/account-api@2.1.1...@metamask/account-api@2.2.0

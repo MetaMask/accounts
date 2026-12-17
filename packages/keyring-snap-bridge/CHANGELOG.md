@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump `@metamask/keyring-sdk` from `^5.0.0` to `^5.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
 - Bump `@metamask/keyring-snap-sdk` from `^10.0.2` to `^11.0.0` ([#777](https://github.com/MetaMask/accounts/pull/777))
 - Bump `@metamask/keyring-utils` from `^6.0.0` to `^6.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-internal-api` from `^12.2.1` to `^12.2.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
 
 ## [25.0.0]
 

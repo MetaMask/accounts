@@ -1,6 +1,6 @@
 {
   "name": "@metamask/account-api",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "MetaMask Account API",
   "keywords": [
     "account",
