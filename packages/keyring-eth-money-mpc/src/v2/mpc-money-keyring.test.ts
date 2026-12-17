@@ -319,6 +319,18 @@ describe('MpcMoneyKeyring (v2 wrapper)', () => {
     });
   });
 
+  describe('deleteAccounts', () => {
+    it('rejects deletion', async () => {
+      const { wrapper } = setup({ accounts: [MOCK_ADDRESS] });
+
+      const [account] = await wrapper.getAccounts();
+
+      await expect(
+        wrapper.deleteAccounts([account?.id ?? ('' as AccountId)]),
+      ).rejects.toThrow('MpcMoneyKeyring: deleting accounts is not supported');
+    });
+  });
+
   describe('serialize and deserialize', () => {
     it('delegates serialization to the inner keyring', async () => {
       const { wrapper, inner } = setup({ accounts: [MOCK_ADDRESS] });

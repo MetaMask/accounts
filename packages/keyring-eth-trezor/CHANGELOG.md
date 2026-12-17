@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Implement `deleteAccounts` method for bulk account deletion with best-effort semantics ([#637](https://github.com/MetaMask/accounts/pull/637))
+  - All accounts are attempted even if some fail, and a `DeleteAccountsError` is thrown if any deletion fails.
+
 ## [12.0.0]
 
 ### Changed

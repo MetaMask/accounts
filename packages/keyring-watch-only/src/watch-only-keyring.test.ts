@@ -9,7 +9,7 @@ import type {
   KeyringAccount,
   KeyringRequest,
 } from '@metamask/keyring-api';
-import { KeyringType } from '@metamask/keyring-api/v2';
+import { DeleteAccountsError, KeyringType } from '@metamask/keyring-api/v2';
 import type { Keyring } from '@metamask/keyring-api/v2';
 import { getChecksumAddress } from '@metamask/utils';
 import type { Json } from '@metamask/utils';
@@ -88,6 +88,7 @@ describe('WatchOnlyKeyring', () => {
         },
         createAccounts: async () => Promise.resolve([]),
         deleteAccount: async () => Promise.resolve(),
+        deleteAccounts: async () => Promise.resolve(),
         submitRequest: () => {
           throw new Error('Not implemented');
         },
@@ -447,6 +448,52 @@ describe('WatchOnlyKeyring', () => {
       ).rejects.toThrow(
         'Account not found for id: 00000000-0000-0000-0000-000000000000',
       );
+    });
+  });
+
+  describe('deleteAccounts', () => {
+    it('deletes multiple accounts at once', async () => {
+      const [account1] = await keyring.createAccounts(
+        createAddressImportOptions(TEST_ADDRESS_1),
+      );
+      const [account2] = await keyring.createAccounts(
+        createAddressImportOptions(TEST_ADDRESS_2),
+      );
+
+      await keyring.deleteAccounts([
+        account1?.id as string,
+        account2?.id as string,
+      ]);
+
+      expect(await keyring.getAccounts()).toStrictEqual([]);
+    });
+
+    it('succeeds when given an empty array', async () => {
+      await keyring.createAccounts(createAddressImportOptions(TEST_ADDRESS_1));
+
+      await keyring.deleteAccounts([]);
+
+      expect(await keyring.getAccounts()).toHaveLength(1);
+    });
+
+    it('deletes valid accounts and throws DeleteAccountsError for missing IDs', async () => {
+      const [account1] = await keyring.createAccounts(
+        createAddressImportOptions(TEST_ADDRESS_1),
+      );
+      const missingId = '00000000-0000-0000-0000-000000000000';
+
+      let caughtError: unknown;
+      try {
+        await keyring.deleteAccounts([account1?.id as string, missingId]);
+      } catch (error) {
+        caughtError = error;
+      }
+
+      expect(caughtError).toBeInstanceOf(DeleteAccountsError);
+      expect((caughtError as DeleteAccountsError).failures).toStrictEqual({
+        [missingId]: `Account not found for id: ${missingId}`,
+      });
+      expect(await keyring.getAccounts()).toStrictEqual([]);
     });
   });
 

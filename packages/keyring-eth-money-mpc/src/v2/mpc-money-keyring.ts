@@ -171,9 +171,9 @@ export class MpcMoneyKeyring
   /**
    * Deleting accounts is not supported.
    *
-   * @param _accountId - The account ID to delete.
+   * @param _accountIds - The account IDs to delete.
    */
-  async deleteAccount(_accountId: AccountId): Promise<void> {
+  async deleteAccounts(_accountIds: AccountId[]): Promise<void> {
     throw new Error('MpcMoneyKeyring: deleting accounts is not supported');
   }
 

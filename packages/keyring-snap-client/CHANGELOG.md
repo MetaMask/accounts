@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `deleteAccounts` method to the v2 `KeyringClient` for deleting multiple accounts via a single RPC call ([#637](https://github.com/MetaMask/accounts/pull/637))
+
 ## [10.0.3]
 
 ### Changed

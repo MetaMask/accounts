@@ -14,6 +14,7 @@ import type {
 } from '@metamask/keyring-api';
 import {
   assertCreateAccountOptionIsSupported,
+  DeleteAccountsError,
   KeyringType,
 } from '@metamask/keyring-api/v2';
 import type {
@@ -332,6 +333,37 @@ export class WatchOnlyKeyring implements Keyring {
       }
 
       this.#registry.delete(accountId);
+    });
+  }
+
+  /**
+   * Deletes the accounts with the specified IDs.
+   *
+   * This method is best-effort: all accounts are attempted even if some fail.
+   * If any deletion fails, a {@link DeleteAccountsError} is thrown after all
+   * accounts have been processed.
+   *
+   * @param accountIds - IDs of the accounts to delete.
+   * @returns A promise that resolves when the accounts have been deleted.
+   * @throws A {@link DeleteAccountsError} if any account could not be deleted.
+   */
+  async deleteAccounts(accountIds: AccountId[]): Promise<void> {
+    return this.#withLock(async () => {
+      const failures: Record<AccountId, string> = {};
+
+      for (const accountId of accountIds) {
+        const account = this.#registry.get(accountId);
+
+        if (account) {
+          this.#registry.delete(accountId);
+        } else {
+          failures[accountId] = `Account not found for id: ${accountId}`;
+        }
+      }
+
+      if (Object.keys(failures).length > 0) {
+        throw new DeleteAccountsError(failures);
+      }
     });
   }
 
