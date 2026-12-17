@@ -77,7 +77,7 @@
     "@metamask/keyring-api": "^24.4.1",
     "@metamask/keyring-sdk": "^5.0.0",
     "@metamask/keyring-utils": "^6.0.0",
-    "@metamask/utils": "^11.11.0",
+    "@metamask/utils": "^12.1.0",
     "async-mutex": "^0.5.0",
     "hdkey": "^2.1.0",
     "uuid": "^9.0.1"
