@@ -2560,7 +2560,6 @@ __metadata:
     "@metamask/auto-changelog": "npm:^6.1.0"
     "@metamask/keyring-api": "npm:^24.0.0"
     "@metamask/keyring-utils": "npm:^6.0.0"
-    "@metamask/providers": "npm:^22.1.1"
     "@metamask/snaps-sdk": "npm:^13.0.0"
     "@metamask/superstruct": "npm:^3.4.1"
     "@metamask/type-utils": "npm:^0.1.0"
@@ -2581,7 +2580,6 @@ __metadata:
     webextension-polyfill: "npm:^0.12.0"
   peerDependencies:
     "@metamask/keyring-api": ^24.0.0
-    "@metamask/providers": ^19.0.0 || ^22.1.1
   languageName: unknown
   linkType: soft
 
