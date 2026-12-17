@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
+- Bump `@metamask/snaps-controllers` from `^19.0.1` to `^23.0.1` ([#773](https://github.com/MetaMask/accounts/pull/773))
+- Bump `@metamask/snaps-sdk` from `^11.2.0` to `^13.0.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
+- Bump `@metamask/snaps-utils` from `^12.2.1` to `^12.6.2` ([#773](https://github.com/MetaMask/accounts/pull/773))
+
 ## [11.1.3]
 
 ### Changed
