@@ -1,6 +1,6 @@
 {
   "name": "@metamask/keyring-sdk",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "MetaMask Keyring SDK",
   "keywords": [
     "keyring",
@@ -70,8 +70,8 @@
     "@metamask/byte-utils": "^0.1.0",
     "@metamask/eth-sig-util": "^11.0.0",
     "@metamask/key-derivation-purposes": "^0.1.0",
-    "@metamask/keyring-api": "^24.4.1",
-    "@metamask/keyring-utils": "^6.0.0",
+    "@metamask/keyring-api": "^24.4.2",
+    "@metamask/keyring-utils": "^6.0.1",
     "@metamask/scure-bip39": "^2.1.1",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/type-utils": "^0.1.0",

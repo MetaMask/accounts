@@ -7,12 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [10.0.3]
+
 ### Changed
 
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
 - Bump `@metamask/snaps-sdk` from `^11.2.0` to `^13.0.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
 - Import the moved helpers from `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
 - Remove the unused `@metamask/providers` peer dependency ([#780](https://github.com/MetaMask/accounts/pull/780))
+- Bump `@metamask/keyring-utils` from `^6.0.0` to `^6.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
 
 ## [10.0.2]
 
@@ -238,7 +241,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - This new version fixes a bug with CJS re-exports.
 - Initial release ([#24](https://github.com/MetaMask/accounts/pull/24))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-sdk@10.0.2...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-sdk@10.0.3...HEAD
+[10.0.3]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-sdk@10.0.2...@metamask/keyring-snap-sdk@10.0.3
 [10.0.2]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-sdk@10.0.1...@metamask/keyring-snap-sdk@10.0.2
 [10.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-sdk@10.0.0...@metamask/keyring-snap-sdk@10.0.1
 [10.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-snap-sdk@9.2.1...@metamask/keyring-snap-sdk@10.0.0
