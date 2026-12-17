@@ -1,6 +1,6 @@
 {
   "name": "@metamask/eth-qr-keyring",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "A simple standard interface for a series of Ethereum private keys",
   "keywords": [
     "ethereum",
@@ -75,9 +75,9 @@
     "@keystonehq/bc-ur-registry-eth": "^0.19.1",
     "@metamask/byte-utils": "^0.1.0",
     "@metamask/eth-sig-util": "^11.0.0",
-    "@metamask/keyring-api": "^24.4.1",
-    "@metamask/keyring-sdk": "^5.0.0",
-    "@metamask/keyring-utils": "^6.0.0",
+    "@metamask/keyring-api": "^24.4.2",
+    "@metamask/keyring-sdk": "^5.0.1",
+    "@metamask/keyring-utils": "^6.0.1",
     "@metamask/type-utils": "^0.1.0",
     "@metamask/utils": "^12.1.0",
     "async-mutex": "^0.5.0",

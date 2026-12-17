@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [26.0.0]
+
 ### Changed
 
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
@@ -868,7 +870,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@25.0.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@26.0.0...HEAD
+[26.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@25.0.0...@metamask/eth-snap-keyring@26.0.0
 [25.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.2.0...@metamask/eth-snap-keyring@25.0.0
 [24.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.2...@metamask/eth-snap-keyring@24.2.0
 [24.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.1...@metamask/eth-snap-keyring@24.1.2

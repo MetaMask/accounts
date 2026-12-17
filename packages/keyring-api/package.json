@@ -1,6 +1,6 @@
 {
   "name": "@metamask/keyring-api",
-  "version": "24.4.1",
+  "version": "24.4.2",
   "description": "MetaMask Keyring API",
   "keywords": [
     "keyring",
@@ -67,7 +67,7 @@
   },
   "dependencies": {
     "@metamask/byte-utils": "^0.1.0",
-    "@metamask/keyring-utils": "^6.0.0",
+    "@metamask/keyring-utils": "^6.0.1",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/type-utils": "^0.1.0",
     "@metamask/utils": "^12.1.0",

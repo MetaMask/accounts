@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [12.0.1]
+
 ### Changed
 
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
@@ -357,7 +359,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Support new versions of ethereumjs/tx ([#88](https://github.com/metamask/eth-trezor-keyring/pull/88))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@12.0.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@12.0.1...HEAD
+[12.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@12.0.0...@metamask/eth-trezor-keyring@12.0.1
 [12.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@11.0.3...@metamask/eth-trezor-keyring@12.0.0
 [11.0.3]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@11.0.2...@metamask/eth-trezor-keyring@11.0.3
 [11.0.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@11.0.1...@metamask/eth-trezor-keyring@11.0.2

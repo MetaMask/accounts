@@ -1,6 +1,6 @@
 {
   "name": "@metamask/keyring-snap-sdk",
-  "version": "10.0.2",
+  "version": "11.0.0",
   "description": "MetaMask Keyring Snap SDK",
   "keywords": [
     "keyring",
@@ -65,7 +65,7 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@metamask/keyring-utils": "^6.0.0",
+    "@metamask/keyring-utils": "^6.0.1",
     "@metamask/snaps-sdk": "^13.0.0",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/type-utils": "^0.1.0",

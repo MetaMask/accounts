@@ -1,6 +1,6 @@
 {
   "name": "@metamask/keyring-snap-client",
-  "version": "10.0.3",
+  "version": "10.0.4",
   "description": "MetaMask Keyring Snap clients",
   "keywords": [
     "keyring",
@@ -65,8 +65,8 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@metamask/keyring-api": "^24.4.1",
-    "@metamask/keyring-utils": "^6.0.0",
+    "@metamask/keyring-api": "^24.4.2",
+    "@metamask/keyring-utils": "^6.0.1",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/type-utils": "^0.1.0",
     "@types/uuid": "^9.0.8",

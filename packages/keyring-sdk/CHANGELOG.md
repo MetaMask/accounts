@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.1]
+
 ### Changed
 
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
@@ -190,7 +192,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release, extracted from `@metamask/keyring-api` ([#478](https://github.com/MetaMask/accounts/pull/478), [#482](https://github.com/MetaMask/accounts/pull/482))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@5.0.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@5.0.1...HEAD
+[5.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@5.0.0...@metamask/keyring-sdk@5.0.1
 [5.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.3.1...@metamask/keyring-sdk@5.0.0
 [4.3.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.3.0...@metamask/keyring-sdk@4.3.1
 [4.3.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-sdk@4.2.1...@metamask/keyring-sdk@4.3.0

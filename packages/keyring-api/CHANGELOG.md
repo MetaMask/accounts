@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.4.2]
+
 ### Changed
 
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
@@ -864,7 +866,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SnapController keyring client. It is intended to be used by MetaMask to talk to the snap.
 - Helper functions to create keyring handler in the snap.
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-api@24.4.1...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-api@24.4.2...HEAD
+[24.4.2]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-api@24.4.1...@metamask/keyring-api@24.4.2
 [24.4.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-api@24.4.0...@metamask/keyring-api@24.4.1
 [24.4.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-api@24.3.0...@metamask/keyring-api@24.4.0
 [24.3.0]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-api@24.2.0...@metamask/keyring-api@24.3.0

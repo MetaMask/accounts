@@ -1,6 +1,6 @@
 {
   "name": "@metamask/watch-only-keyring",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "A watch-only keyring that holds accounts imported by address, without any signing capability",
   "keywords": [
     "ethereum",
@@ -56,9 +56,9 @@
   },
   "dependencies": {
     "@metamask/byte-utils": "^0.1.0",
-    "@metamask/keyring-api": "^24.4.1",
-    "@metamask/keyring-sdk": "^5.0.0",
-    "@metamask/keyring-utils": "^6.0.0",
+    "@metamask/keyring-api": "^24.4.2",
+    "@metamask/keyring-sdk": "^5.0.1",
+    "@metamask/keyring-utils": "^6.0.1",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/type-utils": "^0.1.0",
     "@metamask/utils": "^12.1.0",

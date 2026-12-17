@@ -1,6 +1,6 @@
 {
   "name": "@metamask/eth-money-keyring",
-  "version": "5.0.2",
+  "version": "5.0.3",
   "description": "A money account keyring that wraps the HD keyring with a different keyring type and derivation path",
   "keywords": [
     "ethereum",
@@ -66,10 +66,10 @@
   },
   "dependencies": {
     "@metamask/byte-utils": "^0.1.0",
-    "@metamask/eth-hd-keyring": "^17.0.0",
-    "@metamask/keyring-api": "^24.4.1",
-    "@metamask/keyring-sdk": "^5.0.0",
-    "@metamask/keyring-utils": "^6.0.0",
+    "@metamask/eth-hd-keyring": "^17.0.1",
+    "@metamask/keyring-api": "^24.4.2",
+    "@metamask/keyring-sdk": "^5.0.1",
+    "@metamask/keyring-utils": "^6.0.1",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/type-utils": "^0.1.0",
     "async-mutex": "^0.5.0"
