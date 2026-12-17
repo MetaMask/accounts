@@ -7,20 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [26.0.0]
+## [25.0.1]
 
 ### Changed
 
-- **BREAKING:** Bump `@metamask/snaps-controllers` from `^19.0.1` to `^23.0.1` ([#773](https://github.com/MetaMask/accounts/pull/773))
-  - Consumers must upgrade `@metamask/snaps-controllers` to `^23.0.0`, because the `SnapController` messenger action and event types used by this package come from it.
-- **BREAKING:** Bump `@metamask/snaps-sdk` from `^11.2.0` to `^13.0.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
-  - Consumers must upgrade `@metamask/snaps-sdk` to `^13.0.0`, because the Snap types used by this package's API come from it.
+- Bump `@metamask/messenger` from `^2.0.0` to `^3.0.0` ([#780](https://github.com/MetaMask/accounts/pull/780))
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
+- Bump `@metamask/snaps-controllers` from `^19.0.1` to `^24.0.2` ([#773](https://github.com/MetaMask/accounts/pull/773), [#778](https://github.com/MetaMask/accounts/pull/778))
+- Bump `@metamask/snaps-sdk` from `^11.2.0` to `^13.0.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
 - Bump `@metamask/snaps-utils` from `^12.2.1` to `^12.6.2` ([#773](https://github.com/MetaMask/accounts/pull/773))
 - Import the moved helpers from `@metamask/byte-utils` and `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
-- Bump `@metamask/keyring-internal-snap-client` from `^11.1.3` to `^12.0.0` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-internal-snap-client` from `^11.1.3` to `^11.1.4` ([#777](https://github.com/MetaMask/accounts/pull/777))
 - Bump `@metamask/keyring-sdk` from `^5.0.0` to `^5.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
-- Bump `@metamask/keyring-snap-sdk` from `^10.0.2` to `^11.0.0` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-snap-sdk` from `^10.0.2` to `^10.0.3` ([#777](https://github.com/MetaMask/accounts/pull/777))
 - Bump `@metamask/keyring-utils` from `^6.0.0` to `^6.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
 - Bump `@metamask/keyring-internal-api` from `^12.2.1` to `^12.2.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
 
@@ -877,8 +876,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@26.0.0...HEAD
-[26.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@25.0.0...@metamask/eth-snap-keyring@26.0.0
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@25.0.1...HEAD
+[25.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@25.0.0...@metamask/eth-snap-keyring@25.0.1
 [25.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.2.0...@metamask/eth-snap-keyring@25.0.0
 [24.2.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.2...@metamask/eth-snap-keyring@24.2.0
 [24.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-snap-keyring@24.1.1...@metamask/eth-snap-keyring@24.1.2
