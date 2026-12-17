@@ -1,11 +1,11 @@
 import { ecsign, privateToAddress, privateToPublic } from '@ethereumjs/util';
 import type { ECDSASignature } from '@ethereumjs/util';
+import { bytesToHex, hexToBytes } from '@metamask/byte-utils';
 import {
   SignTypedDataVersion,
   TypedDataUtils,
   typedSignatureHash,
 } from '@metamask/eth-sig-util';
-import { bytesToHex, hexToBytes } from '@metamask/utils';
 
 import {
   AES_GCM_IV_LENGTH,

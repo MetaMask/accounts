@@ -1,8 +1,8 @@
 import type { KeyringAccount } from '@metamask/keyring-api';
 import type { Keyring as KeyringV2 } from '@metamask/keyring-api/v2';
 import type { BaseKeyring } from '@metamask/keyring-utils';
-import { isObject } from '@metamask/utils';
-import type { Json } from '@metamask/utils';
+import { isObject } from '@metamask/type-utils';
+import type { Json } from '@metamask/type-utils';
 
 /**
  * Generic adapter that wraps a v2 {@link KeyringV2} instance and exposes it

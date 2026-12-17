@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { hashPersonalMessage } from '@ethereumjs/util';
+import { bytesToHex } from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
 import { KeyRoot } from '@metamask/keyring-sdk';
-import { bytesToHex } from '@metamask/utils';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { MpcMoneyKeyring } from './mpc-money-keyring.js';
 import { MFA_REQUIRED_CODE } from './types.js';

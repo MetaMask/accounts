@@ -66,8 +66,10 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
+    "@metamask/byte-utils": "^0.1.0",
     "@metamask/keyring-utils": "^6.0.0",
     "@metamask/superstruct": "^3.4.1",
+    "@metamask/type-utils": "^0.1.0",
     "@metamask/utils": "^12.1.0",
     "bitcoin-address-validation": "^2.2.3"
   },

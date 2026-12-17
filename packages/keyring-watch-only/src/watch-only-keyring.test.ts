@@ -11,8 +11,8 @@ import type {
 } from '@metamask/keyring-api';
 import { KeyringType } from '@metamask/keyring-api/v2';
 import type { Keyring } from '@metamask/keyring-api/v2';
+import type { Json } from '@metamask/type-utils';
 import { getChecksumAddress } from '@metamask/utils';
-import type { Json } from '@metamask/utils';
 
 import { isWatchOnlyKeyring, WatchOnlyKeyring } from './watch-only-keyring';
 

@@ -1,3 +1,4 @@
+import { add0x } from '@metamask/byte-utils';
 import {
   AccountCreationType,
   CaipChainIdStruct,
@@ -29,8 +30,8 @@ import { isScopeEqualToAny } from '@metamask/keyring-utils';
 import type { AccountId } from '@metamask/keyring-utils';
 import { array, assert, nonempty, object, string } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
-import { add0x, getChecksumAddress, isValidHexAddress } from '@metamask/utils';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
+import { getChecksumAddress, isValidHexAddress } from '@metamask/utils';
 import { Mutex } from 'async-mutex';
 
 /**

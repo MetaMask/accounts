@@ -1,19 +1,14 @@
 import { createTx } from '@ethereumjs/tx';
 import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
 import { publicToAddress, toChecksumAddress } from '@ethereumjs/util';
+import { add0x, bytesToHex, Hex, remove0x } from '@metamask/byte-utils';
 import {
   TypedMessage,
   SignTypedDataVersion,
   MessageTypes,
 } from '@metamask/eth-sig-util';
 import type { Keyring } from '@metamask/keyring-utils';
-import {
-  add0x,
-  bytesToHex,
-  getChecksumAddress,
-  Hex,
-  remove0x,
-} from '@metamask/utils';
+import { getChecksumAddress } from '@metamask/utils';
 import type {
   EthereumTransactionEIP1559,
   EthereumSignedTx,

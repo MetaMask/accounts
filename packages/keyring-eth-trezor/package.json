@@ -69,11 +69,13 @@
   "dependencies": {
     "@ethereumjs/tx": "^10.1.3",
     "@ethereumjs/util": "^9.1.0",
+    "@metamask/byte-utils": "^0.1.0",
     "@metamask/eth-sig-util": "^11.0.0",
     "@metamask/hw-wallet-sdk": "^1.0.0",
     "@metamask/keyring-api": "^24.4.1",
     "@metamask/keyring-sdk": "^5.0.0",
     "@metamask/keyring-utils": "^6.0.0",
+    "@metamask/type-utils": "^0.1.0",
     "@metamask/utils": "^12.1.0",
     "@trezor/connect-web": "^9.6.0",
     "hdkey": "^2.1.0",

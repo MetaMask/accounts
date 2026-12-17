@@ -7,7 +7,7 @@ import {
 import { RLP } from '@ethereumjs/rlp';
 import { createTx } from '@ethereumjs/tx';
 import { bytesToHex } from '@ethereumjs/util';
-import { remove0x } from '@metamask/utils';
+import { remove0x } from '@metamask/byte-utils';
 
 import { getTransactionSelector } from './utils';
 

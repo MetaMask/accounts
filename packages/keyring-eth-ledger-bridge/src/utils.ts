@@ -1,6 +1,6 @@
 import { RLP } from '@ethereumjs/rlp';
 import { bytesToHex, hexToBytes } from '@ethereumjs/util';
-import { add0x } from '@metamask/utils';
+import { add0x } from '@metamask/byte-utils';
 
 // Legacy transactions are a bare RLP list, so their first byte is >= 0xc0.
 // Typed transactions start with a one byte type below 0x7f.

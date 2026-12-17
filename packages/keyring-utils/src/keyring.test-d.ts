@@ -1,5 +1,7 @@
 import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
-import type { Eip1024EncryptedData, Hex, Json } from '@metamask/utils';
+import type { Hex } from '@metamask/byte-utils';
+import type { Json } from '@metamask/type-utils';
+import type { Eip1024EncryptedData } from '@metamask/utils';
 import { expectAssignable, expectNotAssignable, expectType } from 'tsd';
 
 import type { BaseKeyring, EthKeyring, Keyring } from './keyring';

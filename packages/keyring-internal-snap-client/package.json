@@ -69,7 +69,8 @@
     "@metamask/keyring-internal-api": "^12.2.1",
     "@metamask/keyring-snap-client": "^10.0.3",
     "@metamask/keyring-utils": "^6.0.0",
-    "@metamask/messenger": "^2.0.0"
+    "@metamask/messenger": "^2.0.0",
+    "@metamask/type-utils": "^0.1.0"
   },
   "devDependencies": {
     "@lavamoat/allow-scripts": "^5.1.0",
@@ -78,7 +79,6 @@
     "@metamask/snaps-controllers": "^23.0.1",
     "@metamask/snaps-sdk": "^13.0.0",
     "@metamask/snaps-utils": "^12.6.2",
-    "@metamask/utils": "^12.1.0",
     "@ts-bridge/cli": "^0.6.3",
     "@types/jest": "^29.5.12",
     "@types/node": "^20.19.0",

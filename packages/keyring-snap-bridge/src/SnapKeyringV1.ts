@@ -1,5 +1,7 @@
 import type { TypedTransaction } from '@ethereumjs/tx';
 import { createTx } from '@ethereumjs/tx';
+import type { Hex } from '@metamask/byte-utils';
+import { bigIntToHex } from '@metamask/byte-utils';
 import type { TypedDataV1, TypedMessage } from '@metamask/eth-sig-util';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import type {
@@ -42,10 +44,10 @@ import { strictMask } from '@metamask/keyring-utils';
 import type { ExtractEventPayload } from '@metamask/messenger';
 import type { SnapId } from '@metamask/snaps-sdk';
 import { assert, mask, object, string } from '@metamask/superstruct';
-import type { Hex, Json, DeferredPromise } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
+import { hasProperty } from '@metamask/type-utils';
+import type { DeferredPromise } from '@metamask/utils';
 import {
-  bigIntToHex,
-  hasProperty,
   KnownCaipNamespace,
   toCaipChainId,
   createDeferredPromise,

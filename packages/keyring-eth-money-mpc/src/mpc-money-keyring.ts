@@ -1,4 +1,6 @@
 import { hashPersonalMessage, isHexString } from '@ethereumjs/util';
+import { bytesToHex, hexToBytes, stringToBytes } from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
 import type {
   TypedDataV1,
   TypedMessage,
@@ -32,14 +34,8 @@ import {
   string,
   type,
 } from '@metamask/superstruct';
-import {
-  bytesToHex,
-  HexAddressStruct,
-  hexToBytes,
-  JsonStruct,
-  stringToBytes,
-} from '@metamask/utils';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
+import { HexAddressStruct, JsonStruct } from '@metamask/utils';
 
 import type { CheckKeyShareResult } from './cloud.js';
 import {

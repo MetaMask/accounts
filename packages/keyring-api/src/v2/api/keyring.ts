@@ -1,5 +1,5 @@
 import type { AccountId } from '@metamask/keyring-utils';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import type { KeyringAccount } from '../../api/account';
 import type { KeyringRequest } from '../../api/request';

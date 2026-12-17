@@ -1,4 +1,5 @@
 import type { Bip44Account } from '@metamask/account-api';
+import type { Hex } from '@metamask/byte-utils';
 import {
   EthAccountType,
   EthMethod,
@@ -15,7 +16,6 @@ import type {
 } from '@metamask/keyring-api/v2';
 import { EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import type { AccountId } from '@metamask/keyring-utils';
-import type { Hex } from '@metamask/utils';
 
 import { DeviceMode } from '../device';
 import type { IndexedAddress } from '../device';
