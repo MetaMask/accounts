@@ -1,8 +1,10 @@
 import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
+import { add0x } from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
 import type { TypedMessage, MessageTypes } from '@metamask/eth-sig-util';
 import type { Keyring } from '@metamask/keyring-utils';
-import { add0x, assert, getChecksumAddress } from '@metamask/utils';
-import type { Hex } from '@metamask/utils';
+import { assert } from '@metamask/type-utils';
+import { getChecksumAddress } from '@metamask/utils';
 
 import { Device, DeviceMode } from './device';
 import type { DeviceDetails, IndexedAddress } from './device';

@@ -1,6 +1,6 @@
 import { object, number, string, array } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { createMigrations, isVersionedState } from './migration';
 import type { JsonObject } from './migration';

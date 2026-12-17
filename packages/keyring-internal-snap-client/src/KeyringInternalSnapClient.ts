@@ -12,7 +12,7 @@ import type { Messenger } from '@metamask/messenger';
 import type { SnapControllerHandleRequestAction } from '@metamask/snaps-controllers';
 import type { JsonRpcRequest, SnapId } from '@metamask/snaps-sdk';
 import type { HandlerType } from '@metamask/snaps-utils';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 // We only need to dispatch Snap request to the Snaps controller for now.
 type AllowedActions = SnapControllerHandleRequestAction;

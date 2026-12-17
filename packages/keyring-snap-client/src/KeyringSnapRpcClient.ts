@@ -1,6 +1,6 @@
 import type { JsonRpcRequest } from '@metamask/keyring-utils';
 import type { MetaMaskInpageProvider } from '@metamask/providers';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import type { Sender } from './KeyringClient';
 import { KeyringPublicClient } from './KeyringPublicClient';

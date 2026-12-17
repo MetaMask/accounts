@@ -8,8 +8,8 @@ import {
   string,
   type,
 } from '@metamask/superstruct';
+import type { Json } from '@metamask/type-utils';
 import { JsonStruct } from '@metamask/utils';
-import type { Json } from '@metamask/utils';
 
 /**
  * Constraint for flat migration state: must be a plain JSON object so that the

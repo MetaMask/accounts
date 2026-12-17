@@ -22,7 +22,7 @@ import type { KeyringSnapRpc } from '@metamask/keyring-api/v2';
 import type { JsonRpcRequest } from '@metamask/keyring-utils';
 import { JsonRpcRequestStruct } from '@metamask/keyring-utils';
 import { assert } from '@metamask/superstruct';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { isSnapError } from '../errors';
 import { MethodNotSupportedError } from '../rpc-handler';

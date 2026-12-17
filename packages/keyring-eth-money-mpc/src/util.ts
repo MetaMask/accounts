@@ -4,6 +4,8 @@ import {
   ecrecover,
   pubToAddress,
 } from '@ethereumjs/util';
+import type { Hex } from '@metamask/byte-utils';
+import { add0x, bytesToHex, hexToBytes } from '@metamask/byte-utils';
 import { decrypt, encrypt, IV_LENGTH } from '@metamask/cryptography/aes-gcm';
 import type {
   MessageTypes,
@@ -16,8 +18,7 @@ import {
   TypedDataUtils,
   typedSignatureHash,
 } from '@metamask/eth-sig-util';
-import type { Hex } from '@metamask/utils';
-import { add0x, assert, bytesToHex, hexToBytes } from '@metamask/utils';
+import { assert } from '@metamask/type-utils';
 
 const SESSION_NONCE_BYTE_LENGTH = 32;
 export const AES_GCM_IV_LENGTH = IV_LENGTH;

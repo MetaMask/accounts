@@ -1,5 +1,6 @@
 import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
 import { createTx } from '@ethereumjs/tx';
+import type { Hex } from '@metamask/byte-utils';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import { EthAccountType, EthMethod, EthScope } from '@metamask/keyring-api';
 import type {
@@ -17,7 +18,7 @@ import {
   PrivateKeyEncoding,
 } from '@metamask/keyring-api/v2';
 import type { Keyring as KeyringV2 } from '@metamask/keyring-api/v2';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { KeyringV1Adapter } from '../keyring-v1-adapter';
 import type { BaseEthKeyring } from './eth-keyring-v1-adapter';

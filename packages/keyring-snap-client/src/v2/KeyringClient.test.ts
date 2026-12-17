@@ -4,7 +4,7 @@ import {
   PrivateKeyEncoding,
   KeyringSnapRpcMethod,
 } from '@metamask/keyring-api/v2';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { KeyringClient } from './KeyringClient';
 

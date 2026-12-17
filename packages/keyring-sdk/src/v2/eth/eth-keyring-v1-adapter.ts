@@ -1,5 +1,7 @@
 import type { TypedTransaction } from '@ethereumjs/tx';
 import { createTx } from '@ethereumjs/tx';
+import type { Hex } from '@metamask/byte-utils';
+import { bigIntToHex, remove0x } from '@metamask/byte-utils';
 import type { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import { normalize as ethNormalize } from '@metamask/eth-sig-util';
 import {
@@ -26,13 +28,8 @@ import {
 import type { BaseKeyring, EthKeyring } from '@metamask/keyring-utils';
 import { strictMask } from '@metamask/keyring-utils';
 import { mask, object } from '@metamask/superstruct';
-import type { Hex, Json } from '@metamask/utils';
-import {
-  bigIntToHex,
-  KnownCaipNamespace,
-  remove0x,
-  toCaipChainId,
-} from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
+import { KnownCaipNamespace, toCaipChainId } from '@metamask/utils';
 import { v4 as uuid } from 'uuid';
 
 import type { Eth4337Keyring } from '../../eth';

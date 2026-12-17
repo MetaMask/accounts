@@ -1,4 +1,6 @@
 import type { Bip44Account } from '@metamask/account-api';
+import { add0x } from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
 import {
   EthAccountType,
   EthMethod,
@@ -14,8 +16,7 @@ import type {
 } from '@metamask/keyring-api/v2';
 import { EthKeyringMethod, EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import type { AccountId, EthKeyring } from '@metamask/keyring-utils';
-import { add0x, getChecksumAddress } from '@metamask/utils';
-import type { Hex } from '@metamask/utils';
+import { getChecksumAddress } from '@metamask/utils';
 
 import type {
   GetAppNameAndVersionResponse,

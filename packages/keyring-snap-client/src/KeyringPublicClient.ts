@@ -4,7 +4,7 @@ import type {
   KeyringRequest,
 } from '@metamask/keyring-api';
 import { KeyringRpcMethod } from '@metamask/keyring-api';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import type { Sender } from './KeyringClient';
 import { KeyringClient } from './KeyringClient';

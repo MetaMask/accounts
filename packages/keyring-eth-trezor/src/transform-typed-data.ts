@@ -1,6 +1,7 @@
+import { bytesToHex, remove0x } from '@metamask/byte-utils';
 import { SignTypedDataVersion, TypedDataUtils } from '@metamask/eth-sig-util';
 import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
-import { bytesToHex, isObject, remove0x } from '@metamask/utils';
+import { isObject } from '@metamask/type-utils';
 
 /**
  * Recursively convert `bigint` values to strings.

@@ -11,7 +11,8 @@ import {
   string,
   type,
 } from '@metamask/superstruct';
-import { isPlainObject, JsonStruct } from '@metamask/utils';
+import { isPlainObject } from '@metamask/type-utils';
+import { JsonStruct } from '@metamask/utils';
 
 /**
  * Keyring account entropy valid types.

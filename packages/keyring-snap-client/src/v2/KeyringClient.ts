@@ -37,7 +37,7 @@ import type { JsonRpcRequest } from '@metamask/keyring-utils';
 import type { AccountId } from '@metamask/keyring-utils';
 import { strictMask } from '@metamask/keyring-utils';
 import { assert } from '@metamask/superstruct';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 import { v4 as uuid } from 'uuid';
 
 import type { Sender } from '../KeyringClient';

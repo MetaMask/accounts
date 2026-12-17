@@ -3,9 +3,9 @@ import { RLP } from '@ethereumjs/rlp';
 import { createTx } from '@ethereumjs/tx';
 import * as ethUtil from '@ethereumjs/util';
 import { TransportStatusError } from '@ledgerhq/hw-transport';
+import { bytesToHex, Hex, remove0x } from '@metamask/byte-utils';
 import * as sigUtil from '@metamask/eth-sig-util';
 import { ErrorCode } from '@metamask/hw-wallet-sdk';
-import { bytesToHex, Hex, remove0x } from '@metamask/utils';
 import EthereumTx from 'ethereumjs-tx';
 import HDKey from 'hdkey';
 

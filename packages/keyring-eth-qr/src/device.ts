@@ -10,9 +10,10 @@ import {
   EthSignRequest,
   URRegistryDecoder,
 } from '@keystonehq/bc-ur-registry-eth';
+import { add0x, remove0x } from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
 import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
-import { add0x, getChecksumAddress, remove0x } from '@metamask/utils';
-import type { Hex } from '@metamask/utils';
+import { getChecksumAddress } from '@metamask/utils';
 import HdKey from 'hdkey';
 import { stringify, v4 as uuidv4 } from 'uuid';
 

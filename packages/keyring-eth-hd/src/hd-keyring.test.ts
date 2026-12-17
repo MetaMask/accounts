@@ -2,6 +2,8 @@ import { createLegacyTx, createTx } from '@ethereumjs/tx';
 import type { TypedTxData } from '@ethereumjs/tx';
 import { isValidAddress, ecrecover, pubToAddress } from '@ethereumjs/util';
 import * as oldMMForkBIP39 from '@metamask/bip39';
+import { bytesToHex, hexToBytes } from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
 import {
   normalize,
   personalSign,
@@ -20,8 +22,7 @@ import type {
 } from '@metamask/eth-sig-util';
 import { mnemonicPhraseToBytes } from '@metamask/key-tree';
 import OldHdKeyring from '@metamask/old-hd-keyring';
-import { assert, bytesToHex, hexToBytes } from '@metamask/utils';
-import type { Hex } from '@metamask/utils';
+import { assert } from '@metamask/type-utils';
 import { mnemonicToSeedSync } from 'ethereum-cryptography/bip39';
 import { keccak256 } from 'ethereum-cryptography/keccak';
 

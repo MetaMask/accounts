@@ -1,6 +1,8 @@
 import { createCustomCommon, Mainnet } from '@ethereumjs/common';
 import { createTx } from '@ethereumjs/tx';
 import type { TypedTxData } from '@ethereumjs/tx';
+import { add0x } from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
 import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import type { KeyringAccount, KeyringRequest } from '@metamask/keyring-api';
@@ -18,8 +20,7 @@ import {
 } from '@metamask/keyring-api';
 import type { EthKeyring } from '@metamask/keyring-utils';
 import { assert } from '@metamask/superstruct';
-import { add0x } from '@metamask/utils';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { generateEthAccountId } from '../../eth/account-id';
 import { KeyringWrapper } from '../keyring-wrapper';

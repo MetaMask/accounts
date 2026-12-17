@@ -9,7 +9,7 @@ import {
   object,
   string,
 } from '@metamask/superstruct';
-import { isPlainObject } from '@metamask/utils';
+import { isPlainObject } from '@metamask/type-utils';
 
 import { strictMask, selectiveUnion } from '.';
 

@@ -1,4 +1,4 @@
-import { hasProperty } from '@metamask/utils';
+import { hasProperty } from '@metamask/type-utils';
 
 import documentShim from '../test/document.shim';
 import windowShim from '../test/window.shim';

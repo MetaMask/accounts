@@ -1,7 +1,7 @@
+import type { Hex } from '@metamask/byte-utils';
 import type { Infer, Struct } from '@metamask/superstruct';
 import { nonempty, array, enums, literal, object } from '@metamask/superstruct';
 import { definePattern } from '@metamask/utils';
-import type { Hex } from '@metamask/utils';
 
 import {
   CaipChainIdStruct,
