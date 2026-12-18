@@ -13,7 +13,6 @@ const ESM_DEPENDENCIES_TO_TRANSPILE = [
   '@metamask/error-utils',
   '@metamask/eth-sig-util',
   '@metamask/key-tree',
-  '@metamask/key-derivation-purposes',
   '@metamask/messenger',
   '@metamask/node-utils',
   '@metamask/type-utils',
