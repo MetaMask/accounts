@@ -742,6 +742,38 @@ describe('SnapKeyring', () => {
         expect(keyring.hasAccount(account1.id)).toBe(false);
         expect(keyring.hasAccount(account2.id)).toBe(false);
       });
+
+      it('handles non-Error thrown values in v1 fallback deleteAccounts', async () => {
+        const { keyring } = await makeKeyring();
+        keyring.setAccount(account1);
+
+        // Override deleteAccount to throw so the try/catch in deleteAccounts
+        // is exercised on the non-Error path.
+        jest
+          .spyOn(SnapKeyring.prototype, 'deleteAccount')
+          .mockRejectedValue('a string error');
+
+        const result = await keyring.deleteAccounts([account1.id]);
+
+        expect(result).toStrictEqual({
+          failures: { [account1.id]: 'a string error' },
+        });
+      });
+
+      it('reports Error instance messages in v1 fallback deleteAccounts', async () => {
+        const { keyring } = await makeKeyring();
+        keyring.setAccount(account1);
+
+        jest
+          .spyOn(SnapKeyring.prototype, 'deleteAccount')
+          .mockRejectedValue(new Error('oops'));
+
+        const result = await keyring.deleteAccounts([account1.id]);
+
+        expect(result).toStrictEqual({
+          failures: { [account1.id]: 'oops' },
+        });
+      });
     });
 
     describe('submitRequest', () => {
