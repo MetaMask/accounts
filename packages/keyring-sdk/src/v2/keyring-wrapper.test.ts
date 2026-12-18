@@ -363,6 +363,30 @@ describe('KeyringWrapper', () => {
       });
     });
 
+    it('handles non-Error thrown values in deleteAccounts', async () => {
+      const addresses = ['0x1' as const];
+      const inner = new TestKeyring(addresses);
+      const wrapper = new TestKeyringWrapper({
+        inner,
+        type: KeyringType.Hd,
+        capabilities,
+      });
+
+      const accounts = await wrapper.getAccounts();
+      const ids = accounts.map((a) => a.id);
+
+      jest
+        .spyOn(wrapper, 'deleteAccount')
+        .mockImplementation()
+        .mockRejectedValueOnce('a string error');
+
+      const result = await wrapper.deleteAccounts(ids);
+
+      expect(result).toStrictEqual({
+        failures: { [ids[0] as string]: 'a string error' },
+      });
+    });
+
     it('returns null failures for an empty list', async () => {
       const inner = new TestKeyring();
       const wrapper = new TestKeyringWrapper({
