@@ -111,6 +111,8 @@ export type Keyring = {
   /**
    * Deletes the account with the specified ID.
    *
+   * @deprecated Use {@link deleteAccounts} instead, which supports batch
+   * deletion and returns per-account error information.
    * @param accountId - ID of the account to delete.
    * @returns A promise that resolves when the account has been deleted.
    */

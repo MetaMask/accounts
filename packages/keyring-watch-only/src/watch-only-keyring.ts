@@ -32,7 +32,11 @@ import type { AccountId } from '@metamask/keyring-utils';
 import { array, assert, nonempty, object, string } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 import type { Json } from '@metamask/type-utils';
-import { getChecksumAddress, isValidHexAddress } from '@metamask/utils';
+import {
+  getChecksumAddress,
+  getErrorMessage,
+  isValidHexAddress,
+} from '@metamask/utils';
 import { Mutex } from 'async-mutex';
 
 /**
@@ -361,7 +365,7 @@ export class WatchOnlyKeyring implements Keyring {
           }
           this.#registry.delete(id);
         } catch (error) {
-          failures[id] = error instanceof Error ? error.message : String(error);
+          failures[id] = getErrorMessage(error);
         }
       }
 
