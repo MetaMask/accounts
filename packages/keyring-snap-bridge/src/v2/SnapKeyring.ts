@@ -15,6 +15,7 @@ import type { SnapId } from '@metamask/snaps-sdk';
 import type { Infer } from '@metamask/superstruct';
 import { assert, object, record, string, union } from '@metamask/superstruct';
 import type { Json } from '@metamask/type-utils';
+import { getErrorMessage } from '@metamask/utils';
 import { Mutex } from 'async-mutex';
 
 import {
@@ -468,7 +469,7 @@ export class SnapKeyring implements Keyring {
       try {
         await this.deleteAccount(id);
       } catch (error) {
-        failures[id] = error instanceof Error ? error.message : String(error);
+        failures[id] = getErrorMessage(error);
       }
     }
 

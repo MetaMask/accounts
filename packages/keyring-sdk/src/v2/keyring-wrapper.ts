@@ -13,6 +13,7 @@ import type {
   AccountId,
 } from '@metamask/keyring-utils';
 import type { Json } from '@metamask/type-utils';
+import { getErrorMessage } from '@metamask/utils';
 import { Mutex } from 'async-mutex';
 
 import { KeyringAccountRegistry } from '../keyring-account-registry';
@@ -235,7 +236,7 @@ export abstract class KeyringWrapper<
       try {
         await this.deleteAccount(id);
       } catch (error) {
-        failures[id] = error instanceof Error ? error.message : String(error);
+        failures[id] = getErrorMessage(error);
       }
     }
 
