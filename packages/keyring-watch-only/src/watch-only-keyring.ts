@@ -16,6 +16,7 @@ import type {
 import {
   assertCreateAccountOptionIsSupported,
   KeyringType,
+  KeyringVersion,
 } from '@metamask/keyring-api/v2';
 import type {
   CreateAccountOptions,
@@ -48,6 +49,7 @@ import { Mutex } from 'async-mutex';
  */
 const WATCH_ONLY_KEYRING_CAPABILITIES: KeyringCapabilities = {
   scopes: [EthScope.Eoa],
+  version: KeyringVersion.V2,
   address: {
     import: true,
   },

@@ -212,6 +212,7 @@ describe('TrezorKeyring', () => {
       expect(wrapper.type).toBe(KeyringType.Trezor);
       expect(wrapper.capabilities).toStrictEqual({
         scopes: [EthScope.Eoa],
+        version: 2,
         bip44: {
           deriveIndex: true,
           derivePath: true,

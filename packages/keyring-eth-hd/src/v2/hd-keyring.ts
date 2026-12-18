@@ -8,7 +8,11 @@ import {
   KeyringAccountEntropyTypeOption,
 } from '@metamask/keyring-api';
 import type { KeyringAccount, EntropySourceId } from '@metamask/keyring-api';
-import { KeyringType, PrivateKeyEncoding } from '@metamask/keyring-api/v2';
+import {
+  KeyringType,
+  KeyringVersion,
+  PrivateKeyEncoding,
+} from '@metamask/keyring-api/v2';
 import type {
   CreateAccountOptions,
   ExportAccountOptions,
@@ -41,6 +45,7 @@ const HD_KEYRING_METHODS = [
 
 const hdKeyringCapabilities: KeyringCapabilities = {
   scopes: [EthScope.Eoa],
+  version: KeyringVersion.V2,
   bip44: {
     deriveIndex: true,
   },
