@@ -9,6 +9,22 @@ import type { KeyringCapabilities } from './keyring-capabilities';
 import type { KeyringType } from './keyring-type';
 
 /**
+ * The result of a `deleteAccounts` call.
+ *
+ * Keyrings SHOULD NOT throw when deleting accounts. Instead, they should
+ * return a result indicating which accounts could not be deleted, if any.
+ * The caller is expected to consider the requested account IDs as deleted
+ * regardless of whether the deletion succeeded on the remote end.
+ */
+export type DeleteAccountsResult = {
+  /**
+   * A map of account IDs that could not be deleted to their error messages,
+   * or `null` if all accounts were deleted successfully.
+   */
+  readonly failures: Record<AccountId, string> | null;
+};
+
+/**
  * The Keyring interface defines methods for managing accounts and signing
  * requests. This interface unifies the existing EVM and Snap keyring interfaces
  * to provide a consistent API for all keyring type.
@@ -95,10 +111,26 @@ export type Keyring = {
   /**
    * Deletes the account with the specified ID.
    *
+   * @deprecated Use {@link deleteAccounts} instead, which supports batch
+   * deletion and returns per-account error information.
    * @param accountId - ID of the account to delete.
    * @returns A promise that resolves when the account has been deleted.
    */
   deleteAccount(accountId: AccountId): Promise<void>;
+
+  /**
+   * Deletes the accounts with the specified IDs.
+   *
+   * Keyrings SHOULD NOT throw when deleting accounts. Instead, they should
+   * delete the accounts and report any failures in the return value. The
+   * caller is expected to consider the requested account IDs as deleted
+   * regardless of whether the deletion succeeded on the remote end.
+   *
+   * @param accountIds - IDs of the accounts to delete.
+   * @returns A promise that resolves to a `DeleteAccountsResult` indicating
+   * which accounts could not be deleted, if any.
+   */
+  deleteAccounts(accountIds: AccountId[]): Promise<DeleteAccountsResult>;
 
   /**
    * Exports the private key or secret material for the specified account.

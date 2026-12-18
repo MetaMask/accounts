@@ -206,6 +206,7 @@ describe('QrKeyring', () => {
       // Default capabilities when no device is paired
       expect(wrapper.capabilities).toStrictEqual({
         scopes: [EthScope.Eoa],
+        version: 2,
         bip44: {
           deriveIndex: true,
         },
@@ -229,6 +230,7 @@ describe('QrKeyring', () => {
       // Capabilities are correct immediately - no need to call getAccounts first
       expect(wrapper.capabilities).toStrictEqual({
         scopes: [EthScope.Eoa],
+        version: 2,
         custom: {
           createAccounts: true,
         },
@@ -348,6 +350,7 @@ describe('QrKeyring', () => {
 
       expect(wrapper.capabilities).toStrictEqual({
         scopes: [EthScope.Eoa],
+        version: 2,
         bip44: {
           deriveIndex: true,
         },
@@ -368,6 +371,7 @@ describe('QrKeyring', () => {
       // After deserializing Account mode state, capabilities should update
       expect(wrapper.capabilities).toStrictEqual({
         scopes: [EthScope.Eoa],
+        version: 2,
         custom: {
           createAccounts: true,
         },
@@ -393,6 +397,7 @@ describe('QrKeyring', () => {
       expect(wrapper.capabilities.custom).toBeUndefined();
       expect(wrapper.capabilities).toStrictEqual({
         scopes: [EthScope.Eoa],
+        version: 2,
         bip44: {
           deriveIndex: true,
         },

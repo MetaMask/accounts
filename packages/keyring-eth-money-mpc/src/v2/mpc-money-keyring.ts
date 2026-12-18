@@ -7,7 +7,7 @@ import {
   KeyringAccountEntropyTypeOption,
 } from '@metamask/keyring-api';
 import type { KeyringAccount } from '@metamask/keyring-api';
-import { KeyringType } from '@metamask/keyring-api/v2';
+import { KeyringType, KeyringVersion } from '@metamask/keyring-api/v2';
 import type { KeyringCapabilities, Keyring } from '@metamask/keyring-api/v2';
 import { EthKeyringMethod, EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import type { AccountId } from '@metamask/keyring-utils';
@@ -32,6 +32,7 @@ export const MPC_MONEY_KEYRING_METHODS = [
  */
 const mpcMoneyKeyringCapabilities: KeyringCapabilities = {
   scopes: [EthScope.Eoa],
+  version: KeyringVersion.V2,
   custom: {
     createAccounts: true,
   },

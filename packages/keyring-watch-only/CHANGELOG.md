@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `deleteAccounts` implementation to `WatchOnlyKeyring` ([#779](https://github.com/MetaMask/accounts/pull/779))
+
 ## [0.1.3]
 
 ### Changed

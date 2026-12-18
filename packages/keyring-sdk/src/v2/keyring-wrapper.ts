@@ -1,6 +1,7 @@
 import type { KeyringAccount, KeyringRequest } from '@metamask/keyring-api';
 import type {
   CreateAccountOptions,
+  DeleteAccountsResult,
   ExportAccountOptions,
   ExportedAccount,
   Keyring,
@@ -12,6 +13,7 @@ import type {
   AccountId,
 } from '@metamask/keyring-utils';
 import type { Json } from '@metamask/type-utils';
+import { getErrorMessage } from '@metamask/utils';
 import { Mutex } from 'async-mutex';
 
 import { KeyringAccountRegistry } from '../keyring-account-registry';
@@ -215,6 +217,33 @@ export abstract class KeyringWrapper<
    * removal mechanism on the legacy keyring.
    */
   abstract deleteAccount(accountId: AccountId): Promise<void>;
+
+  /**
+   * Deletes the accounts with the specified IDs.
+   *
+   * By default, this method iterates over the requested IDs and calls
+   * {@link deleteAccount} for each one, collecting any failures. Subclasses
+   * may override this to provide a more efficient batch implementation.
+   *
+   * @param accountIds - IDs of the accounts to delete.
+   * @returns A promise that resolves to a `DeleteAccountsResult` indicating
+   * which accounts could not be deleted, if any.
+   */
+  async deleteAccounts(accountIds: AccountId[]): Promise<DeleteAccountsResult> {
+    const failures: NonNullable<DeleteAccountsResult['failures']> = {};
+
+    for (const id of accountIds) {
+      try {
+        await this.deleteAccount(id);
+      } catch (error) {
+        failures[id] = getErrorMessage(error);
+      }
+    }
+
+    return {
+      failures: Object.keys(failures).length > 0 ? failures : null,
+    };
+  }
 
   /**
    * Export the secrets associated with the given account in a format

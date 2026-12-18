@@ -251,6 +251,7 @@ describe('LedgerKeyring', () => {
       expect(wrapper.type).toBe(KeyringType.Ledger);
       expect(wrapper.capabilities).toStrictEqual({
         scopes: [EthScope.Eoa],
+        version: 2,
         bip44: {
           deriveIndex: true,
           derivePath: true,

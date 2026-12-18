@@ -11,7 +11,7 @@ import type {
   EntropySourceId,
   KeyringAccount,
 } from '@metamask/keyring-api';
-import { KeyringType } from '@metamask/keyring-api/v2';
+import { KeyringType, KeyringVersion } from '@metamask/keyring-api/v2';
 import type { KeyringCapabilities, Keyring } from '@metamask/keyring-api/v2';
 import { EthKeyringMethod, EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import { AccountId } from '@metamask/keyring-utils';
@@ -25,6 +25,7 @@ import type { MoneyKeyring as LegacyMoneyKeyring } from '../money-keyring';
  */
 const moneyKeyringCapabilities: KeyringCapabilities = {
   scopes: [EthScope.Eoa],
+  version: KeyringVersion.V2,
   bip44: {
     deriveIndex: true,
   },

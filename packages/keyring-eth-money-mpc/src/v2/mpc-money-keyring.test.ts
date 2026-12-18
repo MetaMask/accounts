@@ -153,6 +153,7 @@ describe('MpcMoneyKeyring (v2 wrapper)', () => {
       expect(wrapper.type).toBe('mpc-money');
       expect(wrapper.capabilities).toStrictEqual({
         scopes: [EthScope.Eoa],
+        version: 2,
         custom: {
           createAccounts: true,
         },

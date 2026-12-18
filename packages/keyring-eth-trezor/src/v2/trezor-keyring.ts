@@ -7,7 +7,7 @@ import {
   KeyringAccountEntropyTypeOption,
 } from '@metamask/keyring-api';
 import type { KeyringAccount, EntropySourceId } from '@metamask/keyring-api';
-import { KeyringType } from '@metamask/keyring-api/v2';
+import { KeyringType, KeyringVersion } from '@metamask/keyring-api/v2';
 import type {
   CreateAccountOptions,
   KeyringCapabilities,
@@ -36,6 +36,7 @@ const TREZOR_KEYRING_METHODS = [
 
 const trezorKeyringCapabilities: KeyringCapabilities = {
   scopes: [EthScope.Eoa],
+  version: KeyringVersion.V2,
   bip44: {
     deriveIndex: true,
     derivePath: true,

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `deleteAccounts` default implementation to `KeyringWrapper`, delegating to `deleteAccount` per ID ([#779](https://github.com/MetaMask/accounts/pull/779))
+
 ## [5.0.1]
 
 ### Changed

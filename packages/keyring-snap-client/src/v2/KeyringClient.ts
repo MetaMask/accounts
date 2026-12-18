@@ -14,6 +14,7 @@ import type {
 import {
   CreateAccountsResponseStruct,
   DeleteAccountResponseStruct,
+  DeleteAccountsResponseStruct,
   GetAccountResponseStruct,
   GetAccountsResponseStruct,
   SubmitRequestResponseStruct,
@@ -28,6 +29,7 @@ import {
 } from '@metamask/keyring-api/v2';
 import type {
   CreateAccountOptions,
+  DeleteAccountsResult,
   ExportAccountOptions,
   ExportedAccount,
   KeyringSnapRpc,
@@ -159,6 +161,29 @@ export class KeyringClient implements KeyringSnapRpc {
         params: { id },
       }),
       DeleteAccountResponseStruct,
+    );
+  }
+
+  /**
+   * Deletes the accounts with the specified IDs.
+   *
+   * The keyring deletes the accounts and reports any failures in the return
+   * value. The caller is expected to consider the requested account IDs as
+   * deleted regardless of whether the deletion succeeded on the remote end.
+   *
+   * @param ids - IDs of the accounts to delete.
+   * @returns A promise that resolves to a `DeleteAccountsResult` indicating
+   * which accounts could not be deleted, if any.
+   */
+  async deleteAccounts(ids: AccountId[]): Promise<DeleteAccountsResult> {
+    return strictMask(
+      await this.send({
+        jsonrpc: '2.0',
+        id: uuid(),
+        method: KeyringRpcMethod.DeleteAccounts,
+        params: { ids },
+      }),
+      DeleteAccountsResponseStruct,
     );
   }
 

@@ -7,7 +7,7 @@ import {
   KeyringAccountEntropyTypeOption,
 } from '@metamask/keyring-api';
 import type { KeyringAccount, EntropySourceId } from '@metamask/keyring-api';
-import { KeyringType } from '@metamask/keyring-api/v2';
+import { KeyringType, KeyringVersion } from '@metamask/keyring-api/v2';
 import type {
   CreateAccountOptions,
   KeyringCapabilities,
@@ -36,6 +36,7 @@ const QR_KEYRING_METHODS = [
  */
 const HD_MODE_CAPABILITIES: KeyringCapabilities = {
   scopes: [EthScope.Eoa],
+  version: KeyringVersion.V2,
   bip44: {
     deriveIndex: true,
   },
@@ -46,6 +47,7 @@ const HD_MODE_CAPABILITIES: KeyringCapabilities = {
  */
 const ACCOUNT_MODE_CAPABILITIES: KeyringCapabilities = {
   scopes: [EthScope.Eoa],
+  version: KeyringVersion.V2,
   custom: {
     createAccounts: true,
   },

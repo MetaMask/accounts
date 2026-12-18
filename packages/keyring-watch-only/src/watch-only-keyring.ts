@@ -16,9 +16,11 @@ import type {
 import {
   assertCreateAccountOptionIsSupported,
   KeyringType,
+  KeyringVersion,
 } from '@metamask/keyring-api/v2';
 import type {
   CreateAccountOptions,
+  DeleteAccountsResult,
   Keyring,
   KeyringCapabilities,
 } from '@metamask/keyring-api/v2';
@@ -31,7 +33,11 @@ import type { AccountId } from '@metamask/keyring-utils';
 import { array, assert, nonempty, object, string } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 import type { Json } from '@metamask/type-utils';
-import { getChecksumAddress, isValidHexAddress } from '@metamask/utils';
+import {
+  getChecksumAddress,
+  getErrorMessage,
+  isValidHexAddress,
+} from '@metamask/utils';
 import { Mutex } from 'async-mutex';
 
 /**
@@ -43,6 +49,7 @@ import { Mutex } from 'async-mutex';
  */
 const WATCH_ONLY_KEYRING_CAPABILITIES: KeyringCapabilities = {
   scopes: [EthScope.Eoa],
+  version: KeyringVersion.V2,
   address: {
     import: true,
   },
@@ -333,6 +340,40 @@ export class WatchOnlyKeyring implements Keyring {
       }
 
       this.#registry.delete(accountId);
+    });
+  }
+
+  /**
+   * Deletes the accounts with the specified IDs.
+   *
+   * The keyring deletes the accounts and reports any failures in the return
+   * value. The caller is expected to consider the requested account IDs as
+   * deleted regardless of whether the deletion succeeded on the remote end.
+   *
+   * @param accountIds - IDs of the accounts to delete.
+   * @returns A promise that resolves to a `DeleteAccountsResult` indicating
+   * which accounts could not be deleted, if any.
+   */
+  async deleteAccounts(accountIds: AccountId[]): Promise<DeleteAccountsResult> {
+    return this.#withLock(async () => {
+      const failures: NonNullable<DeleteAccountsResult['failures']> = {};
+
+      for (const id of accountIds) {
+        try {
+          const account = this.#registry.get(id);
+          if (!account) {
+            failures[id] = `Account not found for id: ${id}`;
+            continue;
+          }
+          this.#registry.delete(id);
+        } catch (error) {
+          failures[id] = getErrorMessage(error);
+        }
+      }
+
+      return {
+        failures: Object.keys(failures).length > 0 ? failures : null,
+      };
     });
   }
 

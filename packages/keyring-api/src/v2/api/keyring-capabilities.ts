@@ -27,6 +27,11 @@ export const KeyringVersion = {
    * Initial version of the Keyring API.
    */
   V1: 1,
+
+  /**
+   * Version 2 of the Keyring API, which introduces `keyring_deleteAccounts`.
+   */
+  V2: 2,
 } as const;
 
 /**
@@ -43,7 +48,9 @@ export const KeyringCapabilitiesStruct = object({
    * When omitted, the keyring is assumed to be `KeyringVersion.V1`.
    * See {@link KeyringVersion} for available versions.
    */
-  version: exactOptional(union([literal(KeyringVersion.V1)])),
+  version: exactOptional(
+    union([literal(KeyringVersion.V1), literal(KeyringVersion.V2)]),
+  ),
   /**
    * BIP-44 capabilities supported by this keyring.
    */
