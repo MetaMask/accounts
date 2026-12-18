@@ -9,8 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [13.0.0]
 
-## [12.0.1]
-
 ### Changed
 
 - **BREAKING:** Bump `@trezor/connect-web` from `^9.6.0` to `^10.0.1` ([#728](https://github.com/MetaMask/accounts/pull/728))
@@ -25,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `TrezorKeyring.signTypedData` converts nested `bigint` values in `domain` and `message` to decimal strings, since Connect 10 sends requests to Trezor Suite as JSON.
 - Remove the 1-second delay between unlocking and signing, which avoided overlapping Connect 9 popups ([#728](https://github.com/MetaMask/accounts/pull/728))
 - `TrezorConnectBridge` no longer subscribes to device events, which Connect 10 does not expose to third-party integrations, so `model` stays `undefined` ([#728](https://github.com/MetaMask/accounts/pull/728))
+
+## [12.0.1]
+
+### Changed
+
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
 - Import the moved helpers from `@metamask/byte-utils` and `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
 - Bump `@metamask/keyring-api` from `^24.4.1` to `^24.4.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
