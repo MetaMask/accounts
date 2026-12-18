@@ -1,5 +1,5 @@
-import { assert } from '@metamask/utils';
-import type { Hex } from '@metamask/utils';
+import type { Hex } from '@metamask/byte-utils';
+import { assert } from '@metamask/type-utils';
 
 import { MoneyKeyring } from './money-keyring.js';
 import type { MoneyKeyringSerializedState } from './money-keyring.js';

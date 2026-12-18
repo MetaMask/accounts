@@ -1,4 +1,5 @@
 import type { Bip44Account } from '@metamask/account-api';
+import { Hex } from '@metamask/byte-utils';
 import {
   EthAccountType,
   EthMethod,
@@ -14,7 +15,7 @@ import { KeyringType } from '@metamask/keyring-api/v2';
 import type { KeyringCapabilities, Keyring } from '@metamask/keyring-api/v2';
 import { EthKeyringMethod, EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import { AccountId } from '@metamask/keyring-utils';
-import { assert, Hex } from '@metamask/utils';
+import { assert } from '@metamask/type-utils';
 
 import { MONEY_DERIVATION_PATH } from '../money-keyring.js';
 import type { MoneyKeyring as LegacyMoneyKeyring } from '../money-keyring.js';

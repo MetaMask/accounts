@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.0.0]
+
+### Changed
+
+- **BREAKING:** Bump `@trezor/connect-web` from `^9.6.0` to `^10.0.1` ([#728](https://github.com/MetaMask/accounts/pull/728))
+  - Connect now runs through Trezor Suite (desktop over a local WebSocket, or Suite Web) instead of the self-hosted iframe and popup.
+  - `@trezor/connect-web` is ESM-only, so `TrezorConnectBridge` loads it with a dynamic `import()`.
+- **BREAKING:** Rename `TrezorBridge.getPublicKey` to `TrezorBridge.ethereumGetPublicKey`, which no longer takes a `coin` parameter ([#728](https://github.com/MetaMask/accounts/pull/728))
+  - Connect 10 restricts `getPublicKey` to bitcoin-like coins. Bridge implementations must call `ethereumGetPublicKey` instead.
+- **BREAKING:** `TrezorBridge.init` settings are now typed as Connect 10 `ConnectDynamicSettings`, and `TrezorKeyring.init` no longer passes `lazyLoad` ([#728](https://github.com/MetaMask/accounts/pull/728))
+- **BREAKING:** `createErrorFromTrezorResponse` now takes the `error` (`{ message, code }`) of an unsuccessful Connect 10 response instead of its `payload` ([#728](https://github.com/MetaMask/accounts/pull/728))
+- **BREAKING:** `TrezorBridge.ethereumSignTypedData` now takes Connect 10 `EthereumSignTypedData` params without `domain_separator_hash` and `message_hash` ([#728](https://github.com/MetaMask/accounts/pull/728))
+  - Connect 10 computes the typed data hashes itself, so `TrezorKeyring.signTypedData` no longer pre-computes them.
+  - `TrezorKeyring.signTypedData` converts nested `bigint` values in `domain` and `message` to decimal strings, since Connect 10 sends requests to Trezor Suite as JSON.
+- Remove the 1-second delay between unlocking and signing, which avoided overlapping Connect 9 popups ([#728](https://github.com/MetaMask/accounts/pull/728))
+- `TrezorConnectBridge` no longer subscribes to device events, which Connect 10 does not expose to third-party integrations, so `model` stays `undefined` ([#728](https://github.com/MetaMask/accounts/pull/728))
+
+## [12.0.1]
+
+### Changed
+
+- Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
+- Import the moved helpers from `@metamask/byte-utils` and `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
+- Bump `@metamask/keyring-api` from `^24.4.1` to `^24.4.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-sdk` from `^5.0.0` to `^5.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-utils` from `^6.0.0` to `^6.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
+
 ## [12.0.0]
 
 ### Changed
@@ -352,7 +379,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Support new versions of ethereumjs/tx ([#88](https://github.com/metamask/eth-trezor-keyring/pull/88))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@12.0.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@13.0.0...HEAD
+[13.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@12.0.1...@metamask/eth-trezor-keyring@13.0.0
+[12.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@12.0.0...@metamask/eth-trezor-keyring@12.0.1
 [12.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@11.0.3...@metamask/eth-trezor-keyring@12.0.0
 [11.0.3]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@11.0.2...@metamask/eth-trezor-keyring@11.0.3
 [11.0.2]: https://github.com/MetaMask/accounts/compare/@metamask/eth-trezor-keyring@11.0.1...@metamask/eth-trezor-keyring@11.0.2

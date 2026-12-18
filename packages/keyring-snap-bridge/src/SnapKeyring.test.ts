@@ -1,6 +1,7 @@
 import { createCustomCommon, Mainnet } from '@ethereumjs/common';
 import { createTx } from '@ethereumjs/tx';
 import type { TypedTransaction, TypedTxData } from '@ethereumjs/tx';
+import type { Hex } from '@metamask/byte-utils';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import type {
   KeyringAccount,
@@ -52,7 +53,7 @@ import type { SnapControllerHandleRequestAction } from '@metamask/snaps-controll
 import type { SnapId } from '@metamask/snaps-sdk';
 import type { HandlerType } from '@metamask/snaps-utils';
 import { assert } from '@metamask/superstruct';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 import {
   KnownCaipNamespace,
   toCaipChainId,

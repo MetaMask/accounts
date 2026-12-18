@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [11.1.4]
+
+### Changed
+
+- Bump `@metamask/messenger` from `^2.0.0` to `^3.0.0` ([#780](https://github.com/MetaMask/accounts/pull/780))
+- Import the moved helpers from `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
+- Bump `@metamask/keyring-api` from `^24.4.1` to `^24.4.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-snap-client` from `^10.0.3` to `^10.0.4` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-utils` from `^6.0.0` to `^6.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-internal-api` from `^12.2.1` to `^12.2.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
+
 ## [11.1.3]
 
 ### Changed
@@ -300,7 +311,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - This new version fixes a bug with CJS re-exports.
 - Initial release ([#24](https://github.com/MetaMask/accounts/pull/24))
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.3...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.4...HEAD
+[11.1.4]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.3...@metamask/keyring-internal-snap-client@11.1.4
 [11.1.3]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.2...@metamask/keyring-internal-snap-client@11.1.3
 [11.1.2]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.1...@metamask/keyring-internal-snap-client@11.1.2
 [11.1.1]: https://github.com/MetaMask/accounts/compare/@metamask/keyring-internal-snap-client@11.1.0...@metamask/keyring-internal-snap-client@11.1.1

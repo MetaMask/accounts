@@ -1,8 +1,9 @@
+import type { Hex } from '@metamask/byte-utils';
 import type { KeyringAccount } from '@metamask/keyring-api';
 import type { KeyringCapabilities } from '@metamask/keyring-api/v2';
 import { KeyringType } from '@metamask/keyring-api/v2';
 import type { Keyring, AccountId } from '@metamask/keyring-utils';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 import { v4 as uuidv4 } from 'uuid';
 
 import { KeyringWrapper } from './keyring-wrapper.js';

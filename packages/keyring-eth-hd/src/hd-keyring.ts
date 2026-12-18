@@ -1,6 +1,15 @@
 import type { TypedTransaction } from '@ethereumjs/tx';
 import { privateToPublic, publicToAddress, ecsign } from '@ethereumjs/util';
 import {
+  add0x,
+  assertIsHexString,
+  bigIntToBytes,
+  bytesToHex,
+  hexToBytes,
+  remove0x,
+} from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
+import {
   concatSig,
   decrypt,
   getEncryptionPublicKey,
@@ -21,16 +30,7 @@ import { mnemonicToSeed } from '@metamask/key-tree';
 import type { Keyring } from '@metamask/keyring-utils';
 import { generateMnemonic, validateMnemonic } from '@metamask/scure-bip39';
 import { wordlist } from '@metamask/scure-bip39/dist/wordlists/english.js';
-import {
-  add0x,
-  assert,
-  assertIsHexString,
-  bigIntToBytes,
-  bytesToHex,
-  hexToBytes,
-  remove0x,
-} from '@metamask/utils';
-import type { Hex } from '@metamask/utils';
+import { assert } from '@metamask/type-utils';
 import { HDKey } from 'ethereum-cryptography/hdkey';
 import { keccak256 } from 'ethereum-cryptography/keccak';
 

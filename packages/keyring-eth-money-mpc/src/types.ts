@@ -1,8 +1,9 @@
+import type { Hex } from '@metamask/byte-utils';
 import type { EthKeyring } from '@metamask/keyring-utils';
 import type { CL24DKM, CL24ThresholdKey } from '@metamask/mfa-wallet-cl24';
 import type { Dkls23TssLib } from '@metamask/mfa-wallet-dkls23';
 import type { CentrifugeIdentity } from '@metamask/mfa-wallet-network';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 export type ProfileTokenOpts = {
   twoFactor?: boolean;

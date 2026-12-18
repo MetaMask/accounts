@@ -1,3 +1,4 @@
+import { base64ToBytes, bytesToBase64 } from '@metamask/byte-utils';
 import type { PartyId } from '@metamask/mfa-wallet-interface';
 import type { Infer, Struct } from '@metamask/superstruct';
 import {
@@ -11,7 +12,7 @@ import {
   string,
   type,
 } from '@metamask/superstruct';
-import { base64ToBytes, bytesToBase64, StrictHexStruct } from '@metamask/utils';
+import { StrictHexStruct } from '@metamask/utils';
 
 import { MFA_REQUIRED_CODE } from './types.js';
 import type { MoneyAccountSignatureRequest } from './types.js';

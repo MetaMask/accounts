@@ -11,7 +11,7 @@ import type {
   Keyring as LegacyKeyring,
   AccountId,
 } from '@metamask/keyring-utils';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 import { Mutex } from 'async-mutex';
 
 import { KeyringAccountRegistry } from '../keyring-account-registry.js';

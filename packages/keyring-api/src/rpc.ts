@@ -11,8 +11,8 @@ import {
   string,
   union,
 } from '@metamask/superstruct';
+import type { Json } from '@metamask/type-utils';
 import { JsonStruct } from '@metamask/utils';
-import type { Json } from '@metamask/utils';
 
 import type {
   Balance,

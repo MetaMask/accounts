@@ -1,3 +1,4 @@
+import type { Hex } from '@metamask/byte-utils';
 import {
   EthAccountType,
   EthMethod,
@@ -11,7 +12,7 @@ import type {
 import { KeyringType } from '@metamask/keyring-api/v2';
 import { EthKeyringMethod } from '@metamask/keyring-sdk/v2';
 import type { AccountId } from '@metamask/keyring-utils';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import {
   MoneyKeyring as LegacyMoneyKeyring,

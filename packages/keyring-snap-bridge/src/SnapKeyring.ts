@@ -18,7 +18,7 @@ import type { InternalAccount } from '@metamask/keyring-internal-api';
 import type { AccountId, JsonRpcRequest } from '@metamask/keyring-utils';
 import type { SnapId } from '@metamask/snaps-sdk';
 import type { Snap } from '@metamask/snaps-utils';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 import { Mutex } from 'async-mutex';
 
 import { normalizeAccountAddress } from './account.js';

@@ -17,7 +17,6 @@ import {
   CryptoOutput,
   ScriptExpressions,
 } from '@keystonehq/bc-ur-registry-eth';
-import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
 
 import { DeviceMode } from '../src/device.js';
 
@@ -200,7 +199,4 @@ export const TYPED_MESSAGE = {
       { name: 'wallets', type: 'address[]' },
     ],
   },
-  // `TypedMessage`'s `domain.salt` only accepts a string or a raw
-  // `ArrayBuffer`, not a `Uint8Array` view, so the fixture needs a
-  // double assertion.
-} as unknown as TypedMessage<MessageTypes>;
+};

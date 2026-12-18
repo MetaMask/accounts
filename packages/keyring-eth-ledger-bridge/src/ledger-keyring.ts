@@ -2,6 +2,14 @@ import { RLP } from '@ethereumjs/rlp';
 import { TypedTxData, createTx } from '@ethereumjs/tx';
 import type { TypedTransaction } from '@ethereumjs/tx';
 import { publicToAddress } from '@ethereumjs/util';
+import {
+  add0x,
+  bytesToHex,
+  Hex,
+  hexToNumber,
+  isStrictHexString,
+  remove0x,
+} from '@metamask/byte-utils';
 import type { MessageTypes, TypedMessage } from '@metamask/eth-sig-util';
 import {
   recoverEIP7702Authorization,
@@ -12,15 +20,7 @@ import {
 } from '@metamask/eth-sig-util';
 import { ErrorCode } from '@metamask/hw-wallet-sdk';
 import type { Keyring } from '@metamask/keyring-utils';
-import {
-  add0x,
-  bytesToHex,
-  getChecksumAddress,
-  Hex,
-  hexToNumber,
-  isStrictHexString,
-  remove0x,
-} from '@metamask/utils';
+import { getChecksumAddress } from '@metamask/utils';
 import { Buffer } from 'buffer';
 import type OldEthJsTransaction from 'ethereumjs-tx';
 import HDKey from 'hdkey';

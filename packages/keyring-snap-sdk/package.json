@@ -1,6 +1,6 @@
 {
   "name": "@metamask/keyring-snap-sdk",
-  "version": "10.0.2",
+  "version": "10.0.3",
   "description": "MetaMask Keyring Snap SDK",
   "keywords": [
     "keyring",
@@ -52,10 +52,11 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@metamask/keyring-utils": "^6.0.0",
-    "@metamask/snaps-sdk": "^11.2.0",
+    "@metamask/keyring-utils": "^6.0.1",
+    "@metamask/snaps-sdk": "^13.0.0",
     "@metamask/superstruct": "^3.4.1",
-    "@metamask/utils": "^11.11.0",
+    "@metamask/type-utils": "^0.1.0",
+    "@metamask/utils": "^12.1.0",
     "webextension-polyfill": "^0.12.0"
   },
   "devDependencies": {
@@ -63,7 +64,6 @@
     "@lavamoat/preinstall-always-fail": "^3.0.1",
     "@metamask/auto-changelog": "^6.1.0",
     "@metamask/keyring-api": "^24.0.0",
-    "@metamask/providers": "^19.0.0",
     "@types/jest": "^29.5.12",
     "@types/node": "^22.13.14",
     "@typescript/native": "npm:typescript@^7.0.2",
@@ -74,13 +74,12 @@
     "rimraf": "^5.0.7",
     "ts-jest": "^29.4.12",
     "ts-node": "^10.9.2",
-    "tsd": "^0.31.0",
+    "tsd": "^0.32.0",
     "typedoc": "^0.25.13",
     "typescript": "patch:typescript@npm%3A6.0.3#~/.yarn/patches/typescript-npm-6.0.3-585eecd158.patch"
   },
   "peerDependencies": {
-    "@metamask/keyring-api": "^24.0.0",
-    "@metamask/providers": "^19.0.0"
+    "@metamask/keyring-api": "^24.0.0"
   },
   "tsd": {
     "compilerOptions": {

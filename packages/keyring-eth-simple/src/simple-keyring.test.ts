@@ -6,6 +6,7 @@ import {
   pubToAddress,
   stripHexPrefix,
 } from '@ethereumjs/util';
+import { add0x, bytesToHex, Hex, hexToBytes } from '@metamask/byte-utils';
 import {
   EIP7702Authorization,
   encrypt,
@@ -19,7 +20,6 @@ import {
   SignTypedDataVersion,
   TypedMessage,
 } from '@metamask/eth-sig-util';
-import { add0x, bytesToHex, Hex, hexToBytes } from '@metamask/utils';
 import assert from 'assert';
 import { keccak256 } from 'ethereum-cryptography/keccak';
 import OldEthereumTx from 'ethereumjs-tx';

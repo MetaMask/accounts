@@ -1,4 +1,5 @@
 import type { TypedTxData } from '@ethereumjs/tx';
+import type { Hex } from '@metamask/byte-utils';
 import { SignTypedDataVersion } from '@metamask/eth-sig-util';
 import { EthAccountType, EthScope, EthMethod } from '@metamask/keyring-api';
 import type {
@@ -8,7 +9,7 @@ import type {
 } from '@metamask/keyring-api';
 import { KeyringType } from '@metamask/keyring-api/v2';
 import type { Keyring } from '@metamask/keyring-utils';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { generateEthAccountId } from '../../eth/account-id.js';
 import { EthKeyringMethod, EthKeyringWrapper } from './eth-keyring-wrapper.js';

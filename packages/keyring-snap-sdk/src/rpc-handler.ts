@@ -25,7 +25,7 @@ import type { JsonRpcRequest } from '@metamask/keyring-utils';
 import { JsonRpcRequestStruct } from '@metamask/keyring-utils';
 import { MethodNotSupportedError as MethodNotSupportedRpcError } from '@metamask/snaps-sdk';
 import { assert } from '@metamask/superstruct';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { isSnapError } from './errors.js';
 

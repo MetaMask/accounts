@@ -7,6 +7,13 @@ import {
   stripHexPrefix,
 } from '@ethereumjs/util';
 import {
+  add0x,
+  bigIntToBytes,
+  bytesToHex,
+  Hex,
+  hexToBytes,
+} from '@metamask/byte-utils';
+import {
   concatSig,
   decrypt,
   EIP7702Authorization,
@@ -23,14 +30,7 @@ import type {
   TypedMessage,
 } from '@metamask/eth-sig-util';
 import { Keyring } from '@metamask/keyring-utils';
-import {
-  add0x,
-  bigIntToBytes,
-  bytesToHex,
-  Eip1024EncryptedData,
-  Hex,
-  hexToBytes,
-} from '@metamask/utils';
+import { Eip1024EncryptedData } from '@metamask/utils';
 import { keccak256 } from 'ethereum-cryptography/keccak';
 import randombytes from 'randombytes';
 

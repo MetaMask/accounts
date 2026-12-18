@@ -1,6 +1,6 @@
+import { hexToBytes } from '@metamask/byte-utils';
 import { normalize } from '@metamask/eth-sig-util';
 import type { AccountId } from '@metamask/keyring-utils';
-import { hexToBytes } from '@metamask/utils';
 import { sha256 } from 'ethereum-cryptography/sha256';
 import { v4 as uuidv4 } from 'uuid';
 

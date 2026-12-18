@@ -1,3 +1,4 @@
+import type { Hex } from '@metamask/byte-utils';
 import { HdKeyring } from '@metamask/eth-hd-keyring';
 import { EthAddressStrictStruct } from '@metamask/keyring-api';
 import type { Keyring } from '@metamask/keyring-utils';
@@ -8,7 +9,6 @@ import {
   string as stringStruct,
 } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
-import type { Hex } from '@metamask/utils';
 import { Mutex } from 'async-mutex';
 
 /**

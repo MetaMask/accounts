@@ -1,4 +1,5 @@
 import type { MpcAccount } from '@metamask/account-api';
+import type { Hex } from '@metamask/byte-utils';
 import {
   EthAccountType,
   EthMethod,
@@ -10,7 +11,6 @@ import { KeyringType } from '@metamask/keyring-api/v2';
 import type { KeyringCapabilities, Keyring } from '@metamask/keyring-api/v2';
 import { EthKeyringMethod, EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import type { AccountId } from '@metamask/keyring-utils';
-import type { Hex } from '@metamask/utils';
 
 import type { MpcMoneyKeyring as MpcMoneyKeyringV1 } from '../types.js';
 

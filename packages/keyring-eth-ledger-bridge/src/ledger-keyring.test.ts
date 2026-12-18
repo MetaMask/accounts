@@ -3,9 +3,9 @@ import { RLP } from '@ethereumjs/rlp';
 import { createTx } from '@ethereumjs/tx';
 import * as ethUtil from '@ethereumjs/util';
 import { TransportStatusError } from '@ledgerhq/hw-transport';
+import { bytesToHex, Hex, remove0x } from '@metamask/byte-utils';
 import * as sigUtil from '@metamask/eth-sig-util';
 import { ErrorCode } from '@metamask/hw-wallet-sdk';
-import { bytesToHex, Hex, remove0x } from '@metamask/utils';
 import EthereumTx from 'ethereumjs-tx';
 import HDKey from 'hdkey';
 
@@ -1111,10 +1111,7 @@ describe('LedgerKeyring', function () {
             { name: 'wallets', type: 'address[]' },
           ],
         },
-        // `TypedMessage`'s `domain.salt` only accepts a string or a raw
-        // `ArrayBuffer`, not a `Uint8Array` view, so the fixture needs a
-        // double assertion.
-      } as unknown as sigUtil.TypedMessage<sigUtil.MessageTypes>;
+      };
 
       beforeEach(async function () {
         jest
@@ -1195,7 +1192,7 @@ describe('LedgerKeyring', function () {
 
         const result = await keyring.signTypedData(
           fakeAccounts[15],
-          fixtureDataWithStringSalt as unknown as sigUtil.TypedMessage<sigUtil.MessageTypes>,
+          fixtureDataWithStringSalt,
           { version: sigUtil.SignTypedDataVersion.V4 },
         );
 
@@ -1246,7 +1243,7 @@ describe('LedgerKeyring', function () {
 
         const result = await keyring.signTypedData(
           fakeAccounts[15],
-          expectedMessage as unknown as sigUtil.TypedMessage<sigUtil.MessageTypes>,
+          expectedMessage,
           { version: sigUtil.SignTypedDataVersion.V4 },
         );
 
@@ -1543,7 +1540,7 @@ describe('LedgerKeyring', function () {
             EIP712Domain: [],
             Permit: nftPermitData.types.Permit,
           },
-        } as unknown as sigUtil.TypedMessage<sigUtil.MessageTypes>;
+        };
 
         const normalized = withDerivedEip712Domain(dataWithEmptyDomain);
         const signature = sigUtil.signTypedData({
@@ -1589,9 +1586,7 @@ describe('LedgerKeyring', function () {
           ethUtil.privateToAddress(testPrivateKey),
         );
 
-        const normalized = withDerivedEip712Domain(
-          fixtureData as unknown as sigUtil.TypedMessage<sigUtil.MessageTypes>,
-        );
+        const normalized = withDerivedEip712Domain(fixtureData);
         const signature = sigUtil.signTypedData({
           privateKey: testPrivateKey,
           data: normalized,
@@ -1612,7 +1607,7 @@ describe('LedgerKeyring', function () {
 
         const result = await keyring.signTypedData(
           derivedAddress,
-          fixtureData as unknown as sigUtil.TypedMessage<sigUtil.MessageTypes>,
+          fixtureData,
           { version: sigUtil.SignTypedDataVersion.V4 },
         );
 

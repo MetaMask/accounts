@@ -3,82 +3,45 @@ name: Publish Release
 on:
   workflow_call:
     secrets:
-      NPM_TOKEN:
-        required: false
       SLACK_WEBHOOK_URL:
         required: true
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: publish-release
+  queue: max
 
 jobs:
-  publish-release:
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@v3
-        with:
-          is-high-risk-environment: true
-          node-version: 24.x
-      - uses: MetaMask/action-publish-release@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: yarn build
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: publish-release-artifacts-${{ github.sha }}
-          include-hidden-files: true
-          retention-days: 4
-          path: |
-            ./packages/**/dist
-            ./node_modules/.yarn-state.yml
-
-  publish-npm-dry-run:
-    name: Publish to NPM (dry run)
-    runs-on: ubuntu-latest
-    needs: publish-release
-    steps:
-      - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@v3
-        with:
-          is-high-risk-environment: true
-          node-version: 24.x
-      - name: Restore build artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: publish-release-artifacts-${{ github.sha }}
-      - name: Dry run publish to NPM
-        uses: MetaMask/action-npm-publish@v6
-        with:
-          dry-run: true
-          # No need for `NPM_TOKEN` for dry-runs.
-          slack-webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-          subteam: S042S7RE4AE # @metamask-npm-publishers
-
   publish-npm:
-    name: Publish to NPM
-    environment: npm-publish
-    runs-on: ubuntu-latest
-    needs: publish-npm-dry-run
+    name: Publish to npm
     permissions:
       contents: read
       id-token: write
+      pull-requests: read
+    uses: MetaMask/action-npm-publish/.github/workflows/publish.yml@v8
+    with:
+      build-command: yarn build
+      build-patterns: packages/*/dist
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+  publish-github:
+    name: Publish to GitHub
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    needs: publish-npm
     steps:
       - name: Checkout and setup environment
         uses: MetaMask/action-checkout-and-setup@v3
         with:
           is-high-risk-environment: true
-          node-version: 24.x
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - name: Restore build artifacts
-        uses: actions/download-artifact@v8
+          skip-install: true
+      - uses: MetaMask/action-publish-release@v3
         with:
-          name: publish-release-artifacts-${{ github.sha }}
-      - name: Publish to NPM
-        uses: MetaMask/action-npm-publish@v6
-        with:
-          dry-run: false
-          npm-token: ${{ secrets.NPM_TOKEN }}
+          release-packages: ${{ needs.publish-npm.outputs.packages }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

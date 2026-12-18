@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [17.0.1]
+
+### Changed
+
+- Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))
+- Import the moved helpers from `@metamask/byte-utils` and `@metamask/type-utils` instead of `@metamask/utils` ([#774](https://github.com/MetaMask/accounts/pull/774))
+- Bump `@metamask/keyring-api` from `^24.4.1` to `^24.4.2` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-sdk` from `^5.0.0` to `^5.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
+- Bump `@metamask/keyring-utils` from `^6.0.0` to `^6.0.1` ([#777](https://github.com/MetaMask/accounts/pull/777))
+
 ## [17.0.0]
 
 ### Changed
@@ -351,7 +361,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Deserialize method (and `HdKeyring` constructor by extension) can no longer be passed an options object containing a value for `numberOfAccounts` if it is not also containing a value for `mnemonic`.
 - Package name changed from `eth-hd-keyring` to `@metamask/eth-hd-keyring`.
 
-[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@17.0.0...HEAD
+[Unreleased]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@17.0.1...HEAD
+[17.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@17.0.0...@metamask/eth-hd-keyring@17.0.1
 [17.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@16.0.1...@metamask/eth-hd-keyring@17.0.0
 [16.0.1]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@16.0.0...@metamask/eth-hd-keyring@16.0.1
 [16.0.0]: https://github.com/MetaMask/accounts/compare/@metamask/eth-hd-keyring@15.0.1...@metamask/eth-hd-keyring@16.0.0

@@ -7,7 +7,7 @@ import {
 import type { KeyringAccount } from '@metamask/keyring-api';
 import type { Keyring as KeyringV2 } from '@metamask/keyring-api/v2';
 import { KeyringType } from '@metamask/keyring-api/v2';
-import type { Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import { EthKeyringV1Adapter } from './eth/index.js';
 import { KeyringV1Adapter, isKeyringV1Adapter } from './keyring-v1-adapter.js';

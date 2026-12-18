@@ -1,4 +1,6 @@
 import type { Bip44Account } from '@metamask/account-api';
+import { add0x } from '@metamask/byte-utils';
+import type { Hex } from '@metamask/byte-utils';
 import {
   EthAccountType,
   EthMethod,
@@ -17,8 +19,6 @@ import type {
 import { toEntropySourceId as computeEntropySourceId } from '@metamask/keyring-sdk';
 import { EthKeyringMethod, EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import type { AccountId } from '@metamask/keyring-utils';
-import { add0x } from '@metamask/utils';
-import type { Hex } from '@metamask/utils';
 
 import type { HdKeyring as LegacyHdKeyring } from '../hd-keyring.js';
 

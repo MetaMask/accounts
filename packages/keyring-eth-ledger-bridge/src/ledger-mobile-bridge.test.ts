@@ -3,7 +3,7 @@ import { createTx } from '@ethereumjs/tx';
 import { bytesToHex } from '@ethereumjs/util';
 import Transport, { TransportStatusError } from '@ledgerhq/hw-transport';
 import { EIP712Message } from '@ledgerhq/types-live';
-import { remove0x } from '@metamask/utils';
+import { remove0x } from '@metamask/byte-utils';
 
 import { MetaMaskLedgerHwAppEth } from './ledger-hw-app.js';
 import { LedgerMobileBridge } from './ledger-mobile-bridge.js';

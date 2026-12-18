@@ -1,4 +1,5 @@
 import type { Bip44Account } from '@metamask/account-api';
+import type { Hex } from '@metamask/byte-utils';
 import {
   EthAccountType,
   EthMethod,
@@ -14,7 +15,7 @@ import type {
 } from '@metamask/keyring-api/v2';
 import { EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import type { AccountId, EthKeyring } from '@metamask/keyring-utils';
-import type { Hex, Json } from '@metamask/utils';
+import type { Json } from '@metamask/type-utils';
 
 import type { TrezorBridge } from '../trezor-bridge.js';
 import type {
