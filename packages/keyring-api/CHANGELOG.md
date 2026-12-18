@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add optional `version` field to `KeyringCapabilities` to allow keyrings to declare their API version ([#771](https://github.com/MetaMask/accounts/pull/771))
 - Add `V2` entry to `KeyringVersion` and `deleteAccounts` method to the `Keyring` interface ([#779](https://github.com/MetaMask/accounts/pull/779))
 
+## [24.4.2]
+
 ### Changed
 
 - Bump `@metamask/utils` from `^11.11.0` to `^12.1.0` ([#773](https://github.com/MetaMask/accounts/pull/773))

@@ -185,7 +185,7 @@ describe('handleKeyringRequest', () => {
     };
 
     await expect(handleKeyringRequest(keyring, request)).rejects.toThrow(
-      'At path: params.ids -- Expected an array, but received: undefined',
+      'At path: params.ids -- Expected an array value, but received: undefined',
     );
   });
 
