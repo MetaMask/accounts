@@ -12,9 +12,9 @@ import type {
   TrezorConnectPublicAPI,
 } from '@trezor/connect-web' with { 'resolution-mode': 'import' };
 
-import { TrezorBridge } from './trezor-bridge';
-import { TrezorConnectBridge } from './trezor-connect-bridge';
-import { TREZOR_CONNECT_MANIFEST } from './trezor-keyring';
+import { TrezorBridge } from './trezor-bridge.js';
+import { TrezorConnectBridge } from './trezor-connect-bridge.js';
+import { TREZOR_CONNECT_MANIFEST } from './trezor-keyring.js';
 
 jest.mock('@trezor/connect-web', () => ({
   __esModule: true,

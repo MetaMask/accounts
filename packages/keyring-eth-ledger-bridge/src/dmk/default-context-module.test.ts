@@ -12,7 +12,7 @@ import type {
 } from '@ledgerhq/context-module';
 import { DeviceModelId } from '@ledgerhq/device-management-kit';
 
-import { createDefaultContextModule } from './default-context-module';
+import { createDefaultContextModule } from './default-context-module.js';
 
 const REPORT_PARAMS: BlindSigningReportParams = {
   signatureId: 'signature-id',

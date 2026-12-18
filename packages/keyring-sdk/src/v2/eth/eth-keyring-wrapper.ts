@@ -22,9 +22,9 @@ import type { EthKeyring } from '@metamask/keyring-utils';
 import { assert } from '@metamask/superstruct';
 import type { Json } from '@metamask/type-utils';
 
-import { generateEthAccountId } from '../../eth/account-id';
-import { KeyringWrapper } from '../keyring-wrapper';
-import type { KeyringWrapperOptions } from '../keyring-wrapper';
+import { generateEthAccountId } from '../../eth/account-id.js';
+import { KeyringWrapper } from '../keyring-wrapper.js';
+import type { KeyringWrapperOptions } from '../keyring-wrapper.js';
 
 /**
  * Additional Ethereum methods supported by Eth keyrings that are not in the standard EthMethod enum.

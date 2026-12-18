@@ -1,10 +1,13 @@
-import SimpleKeyring from '.';
+import SimpleKeyring from './index.js';
 
 const keyring = new SimpleKeyring();
 
 let accounts: Record<string, string>[] = [];
 
-keyring // eslint-disable-line @typescript-eslint/no-floating-promises
+// Under TS6/7 type information, this chain is detected as a floating promise
+// (main's TS 5.8 setup does not detect it, hence no directive there).
+// eslint-disable-next-line @typescript-eslint/no-floating-promises
+keyring
   .addAccounts(37)
   .then(async (newAddresses) => {
     accounts = newAddresses.map((address) => {

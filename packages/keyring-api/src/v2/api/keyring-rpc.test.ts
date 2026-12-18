@@ -1,4 +1,4 @@
-import { KeyringRpcMethod, isKeyringRpcMethod } from '.';
+import { KeyringRpcMethod, isKeyringRpcMethod } from './index.js';
 
 describe('isKeyringRpcMethod', () => {
   it.each(Object.values(KeyringRpcMethod))(

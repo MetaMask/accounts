@@ -25,7 +25,7 @@ import type {
 } from '@metamask/keyring-api/v2';
 import type { JsonRpcRequest } from '@metamask/keyring-utils';
 
-import { handleKeyringRequest } from '.';
+import { handleKeyringRequest } from './index.js';
 
 describe('handleKeyringRequest', () => {
   const keyring = {

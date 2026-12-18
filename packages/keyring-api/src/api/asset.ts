@@ -4,7 +4,7 @@ import { literal, object } from '@metamask/superstruct';
 import { isPlainObject } from '@metamask/type-utils';
 import { CaipAssetIdStruct, CaipAssetTypeStruct } from '@metamask/utils';
 
-import { BalanceStruct } from './balance';
+import { BalanceStruct } from './balance.js';
 
 /**
  * Fungible asset amount struct.

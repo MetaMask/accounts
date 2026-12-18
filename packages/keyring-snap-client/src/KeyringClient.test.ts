@@ -16,7 +16,7 @@ import type {
 } from '@metamask/keyring-api';
 import type { JsonRpcRequest } from '@metamask/keyring-utils';
 
-import { KeyringClient, KeyringPublicClient } from '.'; // Import from `index.ts` to test the public API
+import { KeyringClient, KeyringPublicClient } from './index.js'; // Import from `index.ts` to test the public API
 
 describe('KeyringClient', () => {
   const mockSender = {

@@ -14,7 +14,9 @@ package_test_files=($(find "${package_test_dir}" -name "*.test-d.ts"))
 # To avoid logging a tsd error message, we check if it exists any file for that
 # pattern:
 if [ "${#package_test_files[@]}" -gt 0 ]; then
-  tsd --files "${package_test_dir}/**/*.test-d.ts"
+  # ESM-only packages have no top-level "types" field, so point tsd at the
+  # built typings explicitly.
+  tsd --typings "dist/index.d.ts" --files "${package_test_dir}/**/*.test-d.ts"
 else
   echo "Nothing to test with tsd."
 fi

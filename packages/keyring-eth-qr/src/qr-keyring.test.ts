@@ -10,8 +10,6 @@ import { add0x } from '@metamask/byte-utils';
 import type { Hex } from '@metamask/byte-utils';
 import * as uuid from 'uuid';
 
-import type { QrKeyringBridge } from '.';
-import { QrKeyring, QrScanRequestType } from '.';
 import {
   ACCOUNT_SERIALIZED_KEYRING_WITH_ACCOUNTS,
   ACCOUNT_SERIALIZED_KEYRING_WITH_NO_ACCOUNTS,
@@ -26,7 +24,9 @@ import {
   SERIALIZED_KEYSTONE_KEYRING,
   TRANSACTION,
   TYPED_MESSAGE,
-} from '../test/fixtures';
+} from '../test/fixtures.js';
+import type { QrKeyringBridge } from './index.js';
+import { QrKeyring, QrScanRequestType } from './index.js';
 
 /**
  * Get the xpub from a keyring.

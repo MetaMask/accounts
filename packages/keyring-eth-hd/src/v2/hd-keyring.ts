@@ -20,7 +20,7 @@ import { toEntropySourceId as computeEntropySourceId } from '@metamask/keyring-s
 import { EthKeyringMethod, EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import type { AccountId } from '@metamask/keyring-utils';
 
-import type { HdKeyring as LegacyHdKeyring } from '../hd-keyring';
+import type { HdKeyring as LegacyHdKeyring } from '../hd-keyring.js';
 
 /**
  * Methods supported by HD keyring EOA accounts.

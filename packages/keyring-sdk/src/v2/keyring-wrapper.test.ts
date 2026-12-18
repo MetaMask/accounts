@@ -6,7 +6,7 @@ import type { Keyring, AccountId } from '@metamask/keyring-utils';
 import type { Json } from '@metamask/type-utils';
 import { v4 as uuidv4 } from 'uuid';
 
-import { KeyringWrapper } from './keyring-wrapper';
+import { KeyringWrapper } from './keyring-wrapper.js';
 
 class TestKeyringWrapper extends KeyringWrapper<TestKeyring> {
   async getAccounts(): Promise<KeyringAccount[]> {

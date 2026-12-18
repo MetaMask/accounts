@@ -24,7 +24,7 @@ import assert from 'assert';
 import { keccak256 } from 'ethereum-cryptography/keccak';
 import OldEthereumTx from 'ethereumjs-tx';
 
-import SimpleKeyring from '.';
+import SimpleKeyring from './index.js';
 
 const TYPE_STR = 'Simple Key Pair';
 

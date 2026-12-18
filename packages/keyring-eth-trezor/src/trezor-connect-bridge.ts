@@ -12,7 +12,7 @@ import type {
   TrezorConnectPublicAPI,
 } from '@trezor/connect-web' with { 'resolution-mode': 'import' };
 
-import type { TrezorBridge, ExtendedPublicKey } from './trezor-bridge';
+import type { TrezorBridge, ExtendedPublicKey } from './trezor-bridge.js';
 
 type TrezorConnect = TrezorConnectPublicAPI<ConnectDynamicSettings>;
 

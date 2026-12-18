@@ -1,4 +1,4 @@
-import { isScopeEqual, isScopeEqualToAny } from '.';
+import { isScopeEqual, isScopeEqualToAny } from './index.js';
 
 const ETH_EOA = 'eip155:0';
 const ETH_MAINNET = 'eip155:1';

@@ -1,4 +1,4 @@
-import { KeyringPublicClient } from '.';
+import { KeyringPublicClient } from './index.js';
 
 describe('KeyringPublicCient', () => {
   // IMPORTANT:

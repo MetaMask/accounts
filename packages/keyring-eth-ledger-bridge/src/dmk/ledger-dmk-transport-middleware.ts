@@ -2,7 +2,7 @@ import type { ContextModule } from '@ledgerhq/context-module';
 import type { DeviceManagementKit } from '@ledgerhq/device-management-kit';
 import { SignerEthBuilder } from '@ledgerhq/device-signer-kit-ethereum';
 
-import { createDefaultContextModule } from './default-context-module';
+import { createDefaultContextModule } from './default-context-module.js';
 
 type StartDiscoveringParameters = Parameters<
   DeviceManagementKit['startDiscovering']

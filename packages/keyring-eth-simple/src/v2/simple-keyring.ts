@@ -18,7 +18,7 @@ import type {
 import { EthKeyringMethod, EthKeyringWrapper } from '@metamask/keyring-sdk/v2';
 import type { AccountId } from '@metamask/keyring-utils';
 
-import type LegacySimpleKeyring from '../simple-keyring';
+import type LegacySimpleKeyring from '../simple-keyring.js';
 
 /**
  * Methods supported by SimpleKeyring EOA accounts.

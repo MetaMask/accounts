@@ -26,7 +26,7 @@ import { assert } from '@metamask/type-utils';
 import { mnemonicToSeedSync } from 'ethereum-cryptography/bip39';
 import { keccak256 } from 'ethereum-cryptography/keccak';
 
-import { HdKeyring } from '.';
+import { HdKeyring } from './index.js';
 
 // Sample account:
 const privKeyHex =

@@ -4,11 +4,11 @@ import {
   AccountCreationType,
   assertCreateAccountOptionIsSupported,
   CreateAccountOptionsStruct,
-} from '.';
+} from './index.js';
 import type {
   CreateAccountBip44DeriveIndexOptions,
   CreateAccountOptions,
-} from '.';
+} from './index.js';
 
 describe('CreateAccountOptionsStruct', () => {
   describe('valid account creation types', () => {

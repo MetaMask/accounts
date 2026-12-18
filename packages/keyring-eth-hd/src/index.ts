@@ -1,6 +1,6 @@
-export { HdKeyring } from './hd-keyring';
+export { HdKeyring } from './hd-keyring.js';
 export type {
   SerializedHDKeyringState,
   DeserializableHDKeyringState,
   HDKeyringAccountSelectionOptions,
-} from './hd-keyring';
+} from './hd-keyring.js';
