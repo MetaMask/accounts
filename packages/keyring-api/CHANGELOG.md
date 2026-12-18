@@ -7,11 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [Unreleased]
-
 ### Added
 
 - Add optional `version` field to `KeyringCapabilities` to allow keyrings to declare their API version ([#771](https://github.com/MetaMask/accounts/pull/771))
+
+## [24.4.2]
 
 ### Changed
 
